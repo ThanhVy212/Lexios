@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#312E81"/>
+            <stop offset="55%" stop-color="#4338CA"/>
+            <stop offset="100%" stop-color="#6D28D9"/>
+        </linearGradient>
+        <linearGradient id="personGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <linearGradient id="personAltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6EE7B7"/>
+            <stop offset="100%" stop-color="#10B981"/>
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1E1B4B" flood-opacity="0.32"/>
+        </filter>
+    </defs>
+
+    <!-- App icon base -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.14"/>
+
+    <!-- Subtle ambient accents -->
+    <circle cx="385" cy="126" r="18" fill="#C4B5FD" opacity="0.22"/>
+    <circle cx="126" cy="370" r="12" fill="#A7F3D0" opacity="0.25"/>
+
+    <g filter="url(#softShadow)">
+        <!-- Rear person: head and shoulders -->
+        <circle cx="342" cy="190" r="43" fill="url(#personAltGrad)"/>
+        <path d="M267 337
+             C270 284 300 253 342 253
+             C384 253 414 284 417 337
+             C418 352 407 363 392 363
+             H292
+             C277 363 266 352 267 337Z"
+              fill="url(#personAltGrad)"/>
+
+        <!-- Front person: head -->
+        <circle cx="214" cy="177" r="53" fill="url(#personGrad)"/>
+
+        <!-- Front person's shoulders and torso -->
+        <path d="M111 351
+             C115 281 153 238 214 238
+             C275 238 313 281 317 351
+             C318 369 305 382 287 382
+             H141
+             C123 382 110 369 111 351Z"
+              fill="url(#personGrad)"/>
+
+        <!-- Minimal face details -->
+        <path d="M196 185 Q201 190 206 185 M224 185 Q229 190 234 185"
+              fill="none" stroke="#92400E" stroke-width="5"
+              stroke-linecap="round" opacity="0.7"/>
+        <path d="M203 204 Q214 214 226 204"
+              fill="none" stroke="#92400E" stroke-width="5"
+              stroke-linecap="round" opacity="0.7"/>
+
+        <!-- Small collar detail -->
+        <path d="M187 243 L214 270 L241 243"
+              fill="none" stroke="#FFF7ED" stroke-width="9"
+              stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    </g>
+
+    <!-- Small connection spark: people and relationships -->
+    <path d="M256 112 L263 128 L280 135 L263 142 L256 159 L249 142 L232 135 L249 128Z"
+          fill="#FDE68A" opacity="0.95"/>
+</svg>

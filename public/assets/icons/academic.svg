@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#431407"/>
+            <stop offset="55%" stop-color="#C2410C"/>
+            <stop offset="100%" stop-color="#FBBF24"/>
+        </linearGradient>
+        <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4338CA"/>
+            <stop offset="100%" stop-color="#1E1B4B"/>
+        </linearGradient>
+        <linearGradient id="pageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#FFEDD5"/>
+        </linearGradient>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#431407" flood-opacity="0.45"/>
+        </filter>
+    </defs>
+
+    <!-- App icon base -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.15"/>
+
+    <!-- Ambient accents -->
+    <circle cx="420" cy="100" r="16" fill="#FEF3C7" opacity="0.25"/>
+    <circle cx="96" cy="420" r="12" fill="#FED7AA" opacity="0.3"/>
+
+    <g filter="url(#softShadow)">
+        <!-- Open book -->
+        <g transform="translate(0,18)">
+            <!-- Cover -->
+            <path d="M104 362 C165 348 216 352 256 378 C296 352 347 348 408 362 V238 H104 Z" fill="#9A3412"/>
+            <!-- Left page -->
+            <path d="M256 360 C220 336 170 332 120 344 V236 C170 224 220 228 256 252 Z" fill="url(#pageGrad)"/>
+            <!-- Right page -->
+            <path d="M256 360 C292 336 342 332 392 344 V236 C342 224 292 228 256 252 Z" fill="url(#pageGrad)"/>
+            <!-- Page lines -->
+            <g fill="none" stroke="#C2410C" stroke-width="5" stroke-linecap="round" opacity="0.45">
+                <path d="M146 262 C178 256 208 260 230 274"/>
+                <path d="M146 288 C178 282 208 286 230 300"/>
+                <path d="M146 314 C178 308 208 312 230 326"/>
+                <path d="M366 262 C334 256 304 260 282 274"/>
+                <path d="M366 288 C334 282 304 286 282 300"/>
+                <path d="M366 314 C334 308 304 312 282 326"/>
+            </g>
+            <!-- Spine -->
+            <line x1="256" y1="252" x2="256" y2="360" stroke="#C2410C" stroke-width="4" opacity="0.5"/>
+        </g>
+
+        <!-- Graduation cap -->
+        <g transform="translate(0,-24)">
+            <path d="M190 184 V224 C190 252 322 252 322 224 V184 L256 212 Z" fill="#312E81"/>
+            <polygon points="256,104 380,158 256,212 132,158" fill="url(#capGrad)"/>
+            <polygon points="256,104 380,158 256,212 132,158" fill="none"
+                     stroke="#A5B4FC" stroke-width="3" stroke-opacity="0.5" stroke-linejoin="round"/>
+            <!-- Tassel -->
+            <line x1="370" y1="162" x2="370" y2="222" stroke="url(#goldGrad)" stroke-width="7" stroke-linecap="round"/>
+            <rect x="361" y="218" width="18" height="28" rx="7" fill="url(#goldGrad)"/>
+            <circle cx="256" cy="158" r="9" fill="url(#goldGrad)"/>
+        </g>
+    </g>
+
+    <!-- Small sparkle -->
+    <path d="M118 128 L124 142 L138 148 L124 154 L118 168 L112 154 L98 148 L112 142Z"
+          fill="#FEF3C7" opacity="0.95"/>
+</svg>

@@ -1,193 +1,171 @@
-# Lexio — learn · play · remember
+<div align="center">
 
-Lexio is a vocabulary learning platform for IELTS / TOEIC learners. It combines a
-5,000+ word dictionary, illustrated flashcards, the **Golden review schedule**
-(spaced repetition), daily streaks, mini games and standard pronunciation.
+<img src="public/lexios-logo.webp" alt="Lexio — platypus mascot with graduation cap, glasses and a phone" width="420" />
+
+### learn · play · remember
+
+**Vocabulary learning built around the forgetting curve** — 8,012 words across 89 topic
+cards, illustrated flashcards, the five-round Golden review schedule, streak milestones and
+nine mini games. Vietnamese, English and Chinese UI.
+
+<img src="https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.4" />
+<img src="https://img.shields.io/badge/React-19.3-087EA4?style=flat-square&logo=react&logoColor=white" alt="React 19.3" />
+<img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" />
+<img src="https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" />
+<img src="https://img.shields.io/badge/ESLint-9-4B32C3?style=flat-square&logo=eslint&logoColor=white" alt="ESLint 9" />
+
+</div>
+
+---
+
+## At a glance
+
+| | |
+| :--- | ---: |
+| Dictionary | **8,012** entries · **89** topic cards · CEFR A1–C2 |
+| Review model | **5** Golden rounds, wrong answers restart at round 1 |
+| Mini games | **9** |
+| Streak tiers | ice + **5** fire tiers |
+| App languages | vi · en · zh |
+| Oxford audio | **4,487** entries with US/UK pronunciation |
 
 ## Features
 
-- **5,478 words, phrases and idioms** with Vietnamese meanings, English
-  definitions, example sentences and Oxford audio where available.
-- **Illustrated flashcards** — images from the seed dataset, Openverse search,
-  direct URLs or Cloudinary uploads.
-- **Retype step** — after learning each word you type it again to lock in the
-  spelling and meaning.
-- **Golden review schedule** — 15–20 minutes → 1 day → 3–4 days → 1 week →
-  1 month, with a 5-step memory-strength view.
-- **Daily streak + activity calendar** stored on your device.
-- **Six mini games** — matching pairs, word scramble, sentence builder,
-  listen & choose, fill in the blank and a 60-second speed quiz.
-- **Dictionary** with search, CEFR level, topic, word type and sorting filters.
-- **Manual word entry** with auto-translation, Openverse image search and
-  Cloudinary upload.
-- **Pronunciation** via Oxford audio, browser speech synthesis, Google TTS proxy
-  and optional ElevenLabs.
-- **App language** in Vietnamese, English and Chinese.
-- Responsive cream/violet UI with a custom Lexio logo and icon.
+### Learn
 
-## Tech stack
+- **Illustrated flashcards** — a photo per word when the dataset has one, otherwise the
+  flat topic glyph, so a card never shows a broken image.
+- **Retype step** — after each card you type the word again to lock in spelling and meaning.
+- **Topic picker** — 89 topic cards, each mapped to an icon in `public/assets/icons` and reused
+  by badges, filters, thumbnails and image fallbacks alike.
+- **Manual word entry** — auto-translation, image search, or paste an image URL.
 
-- Next.js 16 (App Router) + React 19
-- Tailwind CSS 4
-- MongoDB + Mongoose
-- Cloudinary (optional image uploads)
-- lucide-react icons
+### Review
 
-## Getting started
+- **Golden review schedule** — five rounds that match how memory decays, from a 20-minute
+  checkpoint to a one-month long-term pass (details below).
+- **“Cần ôn ngay” panel** — due words first, hardest words before easier ones (weights
+  error rate and repeat mistakes).
+- **Memory-strength view** — every word shows which of the five steps it currently sits on.
 
-```bash
-npm install
-cp .env.example .env.local   # Windows: copy .env.example .env.local
-npm run dev
-```
+### Play
 
-Open <http://localhost:3000>.
+Nine games, each played against a pool you pick — random words, words you have learned, or
+words that are due:
 
-The app works immediately **without MongoDB** by reading
-`src/data/words.json` (read-only seed data). Manual words are then stored in
-`.data/custom-words.json`. Add MongoDB to unlock the full database-backed
-dictionary.
-
-## Environment variables
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `MONGODB_URI` | recommended | MongoDB connection string. Without it Lexio uses the bundled JSON seed. |
-| `CLOUDINARY_CLOUD_NAME` | optional | Cloudinary cloud name for image uploads. |
-| `CLOUDINARY_API_KEY` | optional | Cloudinary API key. |
-| `CLOUDINARY_API_SECRET` | optional | Cloudinary API secret. |
-| `ELEVENLABS_API_KEY` | optional | Premium text-to-speech. Falls back to Google TTS / browser voice. |
-| `ELEVENLABS_VOICE_ID` | optional | ElevenLabs voice id. |
-| `SEED_SECRET` | optional | If set, `POST /api/seed?secret=...` requires it. |
-
-## MongoDB setup
-
-1. Create a free MongoDB Atlas cluster (or use a local MongoDB server).
-2. Put the connection string in `.env.local`:
-
-   ```env
-   MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/lexio
-   ```
-
-3. Seed the dataset:
-
-   ```bash
-   npm run seed
-   ```
-
-   You can also seed from the running app:
-   `POST /api/seed` (or use the **Đồng bộ kho từ** button in Settings).
-
-The app auto-seeds an empty database on the first read, so `npm run seed` is
-optional but faster and shows progress.
-
-## Dataset
-
-`src/data/words.json` contains **5,478** entries:
-
-| Level | Count |
+| Game | Practice |
 | --- | --- |
-| A1 | 500 |
-| A2 | ~857 |
-| B1 | ~960 |
-| B2 | ~1,814 |
-| C1 | ~1,314 |
-| C2 | 33 |
+| Thử thách chính tả · Spelling | hear the word, type it correctly |
+| Ghép cặp · Matching pairs | match words to meanings against the clock |
+| Trắc nghiệm nghĩa · Meaning quiz | pick the right meaning out of four |
+| Chọn từ theo ngữ cảnh · Context | choose the word that fits the sentence |
+| Xếp chữ · Scramble | rebuild the word from shuffled letters |
+| Ghép câu · Sentence builder | order words into a correct sentence |
+| Nghe & chọn · Listen & choose | identify the word you hear |
+| Điền từ · Fill in the blank | supply the missing word in an example |
+| Đấu tốc độ · Speed quiz | as many answers as possible in 60 seconds |
 
-- Every entry has an example sentence.
-- ~1,420 entries have Vietnamese example translations.
-- ~4,487 entries have Oxford US/UK audio URLs.
-- Entries include words, phrases, idioms and phrasal verbs across 26 topics.
+### Track
 
-The JSON is imported only on the server (`src/lib/server-words.ts`) and served
-through `/api/words`, so the 4 MB file never ships to the browser.
+- **Today’s goal** ring and bars, capped at 100% — extra activity never stretches the bar.
+- **Streak + activity calendar**, with milestone badges that take on a new look as the
+  streak grows.
+- **Level and step statistics** across everything you have learned.
+
+### Read, hear, switch language
+
+- **Dictionary** with search plus CEFR, topic, word-type and sort filters.
+- **Pronunciation** from Oxford audio, falling back to browser speech synthesis.
+- **Full i18n** — every screen, game and explanation exists in Vietnamese, English and Chinese;
+  meanings can be viewed in any of the three.
 
 ## Golden review schedule
 
-| Round | When | Meaning |
-| --- | --- | --- |
-| 1 | 15–20 minutes | Consolidate short-term memory |
-| 2 | 1 day | Recall before the first big drop |
-| 3 | 3–4 days | Strengthen storage |
-| 4 | 1 week | Weekly consolidation |
-| 5 | 1 month | Move into long-term memory |
+Five rounds, each with its own growth artwork: a cracking seed, a sapling, a rooted tree,
+a blossoming tree, and finally an old tree with ripe fruit and a long-term-memory badge.
 
-Correct answers advance a word to the next round. Wrong answers send it back to
-round 1. Progress, streaks and settings live in `localStorage`; vocabulary lives
-in MongoDB.
+| Round | Icon | When | Purpose |
+| :---: | :---: | --- | --- |
+| **1** | <img src="public/assets/icons/round1.svg" width="44" alt="Round 1 — seed" /> | 15–20 minutes | Stop the drop right after learning |
+| **2** | <img src="public/assets/icons/round2.svg" width="44" alt="Round 2 — sapling" /> | 1 day | Recall before the first big forgetting |
+| **3** | <img src="public/assets/icons/round3.svg" width="44" alt="Round 3 — rooted tree" /> | 3–4 days | Strengthen storage |
+| **4** | <img src="public/assets/icons/round4.svg" width="44" alt="Round 4 — blossoming tree" /> | 1 week | Weekly consolidation |
+| **5** | <img src="public/assets/icons/round5.svg" width="44" alt="Round 5 — old tree" /> | 1 month | Move into long-term memory |
 
-## Project structure
+A correct answer moves the word one round forward; round 5 marks it **mastered** and removes
+it from the queue. A wrong answer sends it straight back to round 1 — the schedule is
+deliberately unforgiving about half-remembered words.
 
-```
-src/
-  app/
-    page.tsx                 Dashboard
-    learn/page.tsx           Flashcard + retype session
-    review/page.tsx          Golden-schedule quiz
-    games/page.tsx           Game hub
-    vocabulary/page.tsx      Searchable dictionary
-    progress/page.tsx        Streak, calendar, level/step stats
-    add/page.tsx             Manual word entry
-    settings/page.tsx        Language, voice, goal, data source
-    api/
-      words/                 List/create words, get/update/delete by id
-      stats/                 Aggregate counts for dashboards
-      seed/                  Seed MongoDB
-      translate/             Google Translate proxy
-      images/                Openverse image search
-      upload/                Cloudinary upload
-      tts/                   ElevenLabs / Google TTS
-  components/
-    AppShell.tsx             Sidebar + mobile navigation
-    providers.tsx            Settings + progress contexts
-    ui.tsx                   Design system
-    games.tsx                Six game implementations
-    Logo.tsx                 Lexio logo
-  data/
-    words.json               Seed dataset
-    topics.ts                Topics + CEFR metadata
-  lib/
-    schedule.ts              Golden schedule logic
-    server-words.ts          MongoDB / JSON fallback queries
-    api.ts                   Client API helpers
-    i18n.ts                  vi / en / zh dictionaries
-    audio.ts                 Pronunciation helpers
-scripts/
-  seed.mjs                   CLI seeder
-```
+Rounds are tracked per word, so different words sit on different steps at the same time. As
+soon as anything is due, the dashboard's main action switches from learning to review.
 
-## API
+## Streak milestones
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `GET` | `/api/words` | Query words (`q`, `level`, `topic`, `type`, `source`, `page`, `limit`, `sort`, `ids`, `random`, `count`). |
-| `POST` | `/api/words` | Create a manual word. |
-| `GET` | `/api/words/:id` | Get one word. |
-| `PATCH` | `/api/words/:id` | Update a word. |
-| `DELETE` | `/api/words/:id` | Delete a word. |
-| `GET` | `/api/stats` | Aggregate word counts by level/topic/type/source. |
-| `GET` | `/api/seed` | Data-source status and word count. |
-| `POST` | `/api/seed` | Seed MongoDB. |
-| `GET` | `/api/translate?text=...&target=vi` | Translation proxy. |
-| `GET` | `/api/images?q=...` | Openverse image search. |
-| `POST` | `/api/upload` | Cloudinary image upload. |
-| `GET` | `/api/tts?text=...&accent=us` | Text-to-speech audio. |
+The streak badge ships in three renditions — `icon` (200×200 square glyph), `small` (200×80
+navbar pill) and `full` (400×200 sidebar card) — in five fire tiers, plus an ice badge for a
+streak that has broken. Fire surfaces sit on a dark violet gradient, the frozen state on a
+deep blue one, so the badge reads correctly even before you look at the number.
 
-## Scripts
+<div align="center">
 
+<img src="public/assets/streak-badge/ice-badge-icon.svg" width="42" alt="Broken streak — ice" />
+<img src="public/assets/streak-badge/fire-badge-icon-1.svg" width="42" alt="1–2 days" />
+<img src="public/assets/streak-badge/fire-badge-icon-2.svg" width="42" alt="3–6 days" />
+<img src="public/assets/streak-badge/fire-badge-icon-3.svg" width="42" alt="7–13 days" />
+<img src="public/assets/streak-badge/fire-badge-icon-4.svg" width="42" alt="14–29 days" />
+<img src="public/assets/streak-badge/fire-badge-icon-5.svg" width="42" alt="30+ days" />
+
+</div>
+
+| Streak | 0 | 1–2 | 3–6 | 7–13 | 14–29 | 30+ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Badge | ice | fire 1 | fire 2 | fire 3 | fire 4 | fire 5 |
+
+
+## Tech stack
+
+| Layer | Choice |
+| :--- | :--- |
+| Framework | Next.js 16.4 — App Router, server components, file-based metadata |
+| UI runtime | React 19.3 (client components for interactive sessions) |
+| Language | TypeScript 5, `strict` |
+| Styling | Tailwind CSS 4 with design tokens (`bg-cream`, `text-ink`, `card-surface`, `text-2xs`) in `globals.css` |
+| Icons & artwork | `lucide-react` for chrome, hand-authored SVG/WebP packs in `public/assets` |
+| Fonts | `Nunito` for UI text and `Baloo 2` for display headings, declared as `--font-sans` / `--font-display` tokens |
+| Tooling | Turbopack for `next dev`, webpack for `next build`, ESLint 9 with `eslint-config-next` |
+
+## Getting started
 ```bash
-npm run dev      # development server
-npm run build    # production build
-npm run start    # production server
-npm run lint     # ESLint
-npm run seed     # seed MongoDB from src/data/words.json
+The access link will be updated later.
 ```
+
+## Dataset
+
+The curated JSON lives outside `src/` so it never ships in the client bundle; it is parsed
+only on the server and served to the UI through the app's own endpoints.
+
+| CEFR | Entries |
+| :--- | ---: |
+| A1 | 501 |
+| A2 | 886 |
+| B1 | 1,100 |
+| B2 | 2,347 |
+| C1 | 2,479 |
+| C2 | 699 |
+| **Total** | **8,012** |
+
+Coverage:
+
+- 5,478 entries carry an example sentence, a picture and a meaning in Vietnamese.
+- 1,420 of those examples also have a Vietnamese translation.
+- 4,487 entries have Oxford US/UK audio URLs.
+- 2,534 sparser entries (word, meaning, level, topic, part of speech) keep the dictionary
+  broad without pretending to have assets they do not.
+- Word types: 6,683 words, 644 phrasal verbs, 360 idioms, 325 phrases.
 
 ## Notes
 
-- Progress is device-local. Clearing browser storage resets streaks and review
-  schedules.
-- When Cloudinary is not configured, image uploads return a helpful error —
-  paste an image URL or use Openverse search instead.
-- Oxford audio URLs are used directly when available; otherwise Lexio falls back
-  to browser speech synthesis and the TTS proxy.
+- Progress, streaks and settings live in `localStorage`; clearing site data resets them.
+- The daily goal is capped at 100% — `110/30` still reads as a finished day, not 367%.
+- Cards without a usable photo fall back to the topic glyph instead of a broken image.
+- Badge animations switch off entirely under `prefers-reduced-motion`.

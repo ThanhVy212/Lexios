@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0F172A"/>
+            <stop offset="55%" stop-color="#1D4ED8"/>
+            <stop offset="100%" stop-color="#06B6D4"/>
+        </linearGradient>
+        <linearGradient id="upGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6EE7B7"/>
+            <stop offset="100%" stop-color="#10B981"/>
+        </linearGradient>
+        <linearGradient id="downGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDA4AF"/>
+            <stop offset="100%" stop-color="#F43F5E"/>
+        </linearGradient>
+        <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+
+    <!-- App icon base -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.15"/>
+
+    <!-- Subtle grid lines -->
+    <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2">
+        <line x1="80" y1="260" x2="432" y2="260"/>
+        <line x1="80" y1="320" x2="432" y2="320"/>
+        <line x1="80" y1="380" x2="432" y2="380"/>
+    </g>
+
+    <g filter="url(#softShadow)">
+        <!-- Candlestick chart -->
+        <g stroke-linecap="round">
+            <line x1="150" y1="320" x2="150" y2="385" stroke="#FB7185" stroke-width="6"/>
+            <rect x="132" y="335" width="36" height="35" rx="8" fill="url(#downGrad)"/>
+
+            <line x1="215" y1="285" x2="215" y2="380" stroke="#34D399" stroke-width="6"/>
+            <rect x="197" y="300" width="36" height="65" rx="8" fill="url(#upGrad)"/>
+
+            <line x1="280" y1="252" x2="280" y2="355" stroke="#34D399" stroke-width="6"/>
+            <rect x="262" y="270" width="36" height="70" rx="8" fill="url(#upGrad)"/>
+
+            <line x1="345" y1="240" x2="345" y2="310" stroke="#FB7185" stroke-width="6"/>
+            <rect x="327" y="255" width="36" height="40" rx="8" fill="url(#downGrad)"/>
+
+            <line x1="410" y1="180" x2="410" y2="295" stroke="#34D399" stroke-width="6"/>
+            <rect x="392" y="200" width="36" height="80" rx="8" fill="url(#upGrad)"/>
+        </g>
+
+        <!-- Trend line and arrow -->
+        <path d="M240 215 L300 180 L340 195 L420 125" fill="none" stroke="#FEF3C7"
+              stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M386 122 H422 V158" fill="none" stroke="#FEF3C7"
+              stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Dollar coin -->
+        <circle cx="160" cy="175" r="58" fill="#B45309"/>
+        <circle cx="160" cy="169" r="58" fill="url(#coinGrad)"/>
+        <circle cx="160" cy="169" r="43" fill="none" stroke="#B45309" stroke-width="4" opacity="0.55"/>
+        <path d="M174 154 C174 140 146 140 146 156 C146 172 174 170 174 186 C174 200 146 200 146 187"
+              fill="none" stroke="#B45309" stroke-width="10" stroke-linecap="round"/>
+        <line x1="160" y1="132" x2="160" y2="206" stroke="#B45309" stroke-width="8" stroke-linecap="round"/>
+    </g>
+
+    <!-- Small sparkle -->
+    <path d="M410 82 L415 94 L427 99 L415 104 L410 116 L405 104 L393 99 L405 94Z"
+          fill="#FDE68A" opacity="0.95"/>
+    <circle cx="96" cy="430" r="10" fill="#A7F3D0" opacity="0.3"/>
+</svg>

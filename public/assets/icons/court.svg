@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9CA3AF"/><stop offset="100%" stop-color="#374151"/>
+        </linearGradient>
+        <filter id="sh4" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#111827" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg4)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh4)">
+        <!-- Bậc thềm -->
+        <rect x="130" y="380" width="252" height="20" rx="6" fill="#FFF"/>
+        <rect x="150" y="356" width="212" height="20" rx="6" fill="#FFF" opacity="0.8"/>
+        <!-- Cột tòa án -->
+        <rect x="170" y="220" width="24" height="136" fill="#FFF"/>
+        <rect x="244" y="220" width="24" height="136" fill="#FFF"/>
+        <rect x="318" y="220" width="24" height="136" fill="#FFF"/>
+        <!-- Mái trước -->
+        <path d="M130 220 L256 140 L382 220 Z" fill="#FFF"/>
+        <path d="M150 220 H362" stroke="#6B7280" stroke-width="6"/>
+        <!-- Biểu tượng cân công lý nhỏ trên mái -->
+        <path d="M256 140 V120 M236 120 H276" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+        <path d="M240 130 L236 140 M276 130 L280 140" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="256" cy="110" r="6" fill="#FDE047"/>
+        <!-- Cửa chính -->
+        <rect x="230" y="300" width="52" height="56" rx="6" fill="#374151" opacity="0.4"/>
+        <!-- Cửa sổ hai bên -->
+        <rect x="200" y="260" width="24" height="40" rx="4" fill="#374151" opacity="0.3"/>
+        <rect x="288" y="260" width="24" height="40" rx="4" fill="#374151" opacity="0.3"/>
+    </g>
+</svg>

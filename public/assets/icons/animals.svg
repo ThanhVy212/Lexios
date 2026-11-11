@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgAnimals" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8B5CF6"/>
+            <stop offset="100%" stop-color="#6D28D9"/>
+        </linearGradient>
+        <linearGradient id="catGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#EDE9FE"/>
+        </linearGradient>
+        <filter id="catShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#4C1D95" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+
+
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgAnimals)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.2"/>
+
+    <circle cx="400" cy="120" r="14" fill="#DDD6FE" opacity="0.35"/>
+    <circle cx="120" cy="400" r="10" fill="#DDD6FE" opacity="0.35"/>
+
+
+    <g filter="url(#catShadow)">
+
+        <path d="M170 210 L150 130 L222 176 Z" fill="url(#catGrad)"/>
+        <path d="M178 200 L166 152 L210 180 Z" fill="#F9A8D4"/>
+
+
+        <path d="M342 210 L362 130 L290 176 Z" fill="url(#catGrad)"/>
+        <path d="M334 200 L346 152 L302 180 Z" fill="#F9A8D4"/>
+
+        <ellipse cx="256" cy="256" rx="110" ry="100" fill="url(#catGrad)"/>
+
+
+        <ellipse cx="214" cy="240" rx="20" ry="26" fill="#4C1D95"/>
+        <ellipse cx="214" cy="234" rx="7" ry="9" fill="#FFFFFF"/>
+        <circle cx="220" cy="248" r="4" fill="#FFFFFF" opacity="0.8"/>
+
+
+        <ellipse cx="298" cy="240" rx="20" ry="26" fill="#4C1D95"/>
+        <ellipse cx="298" cy="234" rx="7" ry="9" fill="#FFFFFF"/>
+        <circle cx="304" cy="248" r="4" fill="#FFFFFF" opacity="0.8"/>
+
+
+        <path d="M246 278 L266 278 L256 292 Z" fill="#F472B6"/>
+
+        <path d="M256 292 V306 M256 306 C248 316 236 316 230 308 M256 306 C264 316 276 316 282 308"
+              fill="none" stroke="#6D28D9" stroke-width="5" stroke-linecap="round"/>
+
+
+        <path d="M180 280 L140 270 M180 296 L138 296 M182 312 L142 322"
+              stroke="#A78BFA" stroke-width="4" stroke-linecap="round"/>
+
+        <path d="M332 280 L372 270 M332 296 L374 296 M330 312 L370 322"
+              stroke="#A78BFA" stroke-width="4" stroke-linecap="round"/>
+
+        <path d="M196 350 C196 330 316 330 316 350 L316 400 C316 420 196 420 196 400 Z"
+              fill="url(#catGrad)"/>
+
+        <rect x="212" y="392" width="34" height="52" rx="17" fill="#FFFFFF"/>
+        <rect x="266" y="392" width="34" height="52" rx="17" fill="#FFFFFF"/>
+
+        <path d="M316 380 C356 380 380 356 372 316 C366 288 340 286 336 308"
+              fill="none" stroke="#DDD6FE" stroke-width="20" stroke-linecap="round"/>
+    </g>
+</svg>

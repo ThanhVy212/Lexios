@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0B1020"/>
+            <stop offset="55%" stop-color="#6D28D9"/>
+            <stop offset="100%" stop-color="#22D3EE"/>
+        </linearGradient>
+        <linearGradient id="coreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#67E8F9"/>
+            <stop offset="100%" stop-color="#8B5CF6"/>
+        </linearGradient>
+        <linearGradient id="pinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0B1020" flood-opacity="0.45"/>
+        </filter>
+    </defs>
+
+    <!-- App icon base -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.15"/>
+
+    <!-- Circuit traces -->
+    <g fill="none" stroke="#A5F3FC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
+        <path d="M202 128 V100 H140"/>
+        <path d="M322 128 V100 H372"/>
+        <path d="M128 282 H96 V340"/>
+        <path d="M384 230 H420 V170"/>
+        <path d="M242 384 V412 H300"/>
+    </g>
+    <g fill="#FDE68A">
+        <circle cx="140" cy="100" r="9"/>
+        <circle cx="372" cy="100" r="9"/>
+        <circle cx="96" cy="340" r="9"/>
+        <circle cx="420" cy="170" r="9"/>
+        <circle cx="300" cy="412" r="9"/>
+    </g>
+
+    <g filter="url(#softShadow)">
+        <!-- Chip pins -->
+        <g fill="url(#pinGrad)">
+            <rect x="196" y="128" width="12" height="32" rx="5"/>
+            <rect x="236" y="128" width="12" height="32" rx="5"/>
+            <rect x="276" y="128" width="12" height="32" rx="5"/>
+            <rect x="316" y="128" width="12" height="32" rx="5"/>
+
+            <rect x="196" y="352" width="12" height="32" rx="5"/>
+            <rect x="236" y="352" width="12" height="32" rx="5"/>
+            <rect x="276" y="352" width="12" height="32" rx="5"/>
+            <rect x="316" y="352" width="12" height="32" rx="5"/>
+
+            <rect x="128" y="196" width="32" height="12" rx="5"/>
+            <rect x="128" y="236" width="32" height="12" rx="5"/>
+            <rect x="128" y="276" width="32" height="12" rx="5"/>
+            <rect x="128" y="316" width="32" height="12" rx="5"/>
+
+            <rect x="352" y="196" width="32" height="12" rx="5"/>
+            <rect x="352" y="236" width="32" height="12" rx="5"/>
+            <rect x="352" y="276" width="32" height="12" rx="5"/>
+            <rect x="352" y="316" width="32" height="12" rx="5"/>
+        </g>
+
+        <!-- Chip body -->
+        <rect x="156" y="156" width="200" height="200" rx="36" fill="#0F172A"/>
+        <rect x="156" y="156" width="200" height="200" rx="36" fill="none"
+              stroke="#67E8F9" stroke-width="5" stroke-opacity="0.7"/>
+
+        <!-- Core -->
+        <rect x="196" y="196" width="120" height="120" rx="24" fill="url(#coreGrad)"/>
+
+        <!-- Code symbol </> -->
+        <g fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M238 228 L216 256 L238 284"/>
+            <path d="M274 228 L296 256 L274 284"/>
+            <path d="M266 224 L246 288"/>
+        </g>
+    </g>
+
+    <!-- Small sparkle -->
+    <path d="M420 84 L425 96 L437 101 L425 106 L420 118 L415 106 L403 101 L415 96Z"
+          fill="#FDE68A" opacity="0.95"/>
+    <circle cx="92" cy="130" r="10" fill="#C4B5FD" opacity="0.35"/>
+</svg>

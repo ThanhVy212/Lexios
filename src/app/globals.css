@@ -1,26 +1,277 @@
 @import "tailwindcss";
 
+@theme {
+  --color-cream: #fbf8f3;
+  --color-paper: #fffdf9;
+  --color-ink: #211a36;
+  --color-muted: #746d8a;
+  --color-line: #eee7dc;
+  --color-primary: #6c4cf1;
+  --color-primary-soft: #ede8ff;
+  --color-primary-deep: #4d2fd6;
+  --color-coral: #ff7a59;
+  --color-coral-soft: #fff0eb;
+  --color-mint: #37b8ae;
+  --color-mint-soft: #e6f8f6;
+  --color-sun: #ffd166;
+  --color-sun-soft: #fff7dd;
+  --color-sky: #4aa8ff;
+  --font-sans: "Nunito", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Baloo 2", "Nunito", "Segoe UI", sans-serif;
+  --shadow-soft: 0 18px 50px -24px rgba(57, 38, 112, 0.35);
+  --shadow-card: 0 10px 30px -18px rgba(57, 38, 112, 0.28);
+
+  /* Typography scale — labels sit close to the Tailwind defaults so dense
+     UI chrome stays readable without looking oversized. */
+  --text-3xs: 0.6875rem;
+  --text-3xs--line-height: 1.4;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.45;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 1.8125rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.125rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1.1;
+  --text-6xl: 3rem;
+  --text-6xl--line-height: 1.05;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbf8f3;
+  --foreground: #211a36;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(108, 76, 241, 0.12), transparent 60%),
+    radial-gradient(900px 600px at -10% 20%, rgba(255, 209, 102, 0.2), transparent 55%),
+    #fbf8f3;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Browsers draw buttons with a plain arrow cursor; every control here is
+   clickable, topic cards included. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+::selection {
+  background: #d9ccff;
+  color: #2b1d63;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #ded4c7;
+  border-radius: 999px;
+  border: 3px solid #fbf8f3;
+}
+
+@utility card-surface {
+  background: rgba(255, 253, 249, 0.92);
+  border: 1px solid #eee7dc;
+  box-shadow: 0 10px 30px -18px rgba(57, 38, 112, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+/* Native selects share one look with the rest of the filter chrome. */
+@utility select-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23746d8a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.95rem;
+  padding-right: 2.1rem;
+  cursor: pointer;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+.gradient-text {
+  background: linear-gradient(120deg, #6c4cf1 0%, #a855f7 45%, #ff7a59 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Clipped text paints the gradient inside the inline box only, so tall
+     display glyphs can lose their tips. A tiny bleed keeps them whole. */
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+.mesh-hero {
+  background:
+    radial-gradient(600px 260px at 15% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(500px 300px at 90% 20%, rgba(255, 209, 102, 0.5), transparent 60%),
+    linear-gradient(135deg, #6c4cf1 0%, #7c5cfc 40%, #b16cff 100%);
+}
+
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+  animation: pop 0.35s ease-out both;
+}
+
+@keyframes fade-up {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-fade-up {
+  animation: fade-up 0.45s ease-out both;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.animate-shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes streak-glow {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.animate-streak-glow {
+  animation: streak-glow 5s ease-in-out infinite;
+}
+
+/* Badge glyphs are 20-32px wide, so the artwork's own spark/flicker motion is
+   sub-pixel. These pulses make the milestone icon visibly alive at that size. */
+@keyframes streak-icon-fire {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(255, 176, 64, 0.35)); }
+  50% { transform: scale(1.1); filter: drop-shadow(0 0 8px rgba(255, 140, 40, 0.8)); }
+}
+.animate-streak-icon-fire {
+  animation: streak-icon-fire 1.9s ease-in-out infinite;
+}
+
+@keyframes streak-icon-ice {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(125, 211, 252, 0.35)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.75)); }
+}
+.animate-streak-icon-ice {
+  animation: streak-icon-ice 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-streak-icon-fire,
+  .animate-streak-icon-ice {
+    animation: none;
+  }
+}
+
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(120px) rotate(240deg); opacity: 0; }
+}
+.animate-confetti {
+  animation: confetti 1.2s ease-out forwards;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(108, 76, 241, 0.35); }
+  70% { box-shadow: 0 0 0 14px rgba(108, 76, 241, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(108, 76, 241, 0); }
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2s infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 30s linear infinite;
 }

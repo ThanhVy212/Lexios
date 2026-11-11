@@ -1,0 +1,656 @@
+"use client";
+
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Check, ChevronDown, Volume2, X, Loader2 } from "lucide-react";
+import { useSettings } from "@/components/providers";
+import { LEVELS, topicInfo, topicName } from "@/data/topics";
+import type { Level, Word } from "@/lib/types";
+import { pronounceWord } from "@/lib/audio";
+import { cn, percent } from "@/lib/utils";
+
+export function Button({
+  children,
+  variant = "primary",
+  size = "md",
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "ghost" | "outline" | "danger" | "soft";
+  size?: "sm" | "md" | "lg";
+}) {
+  const variants = {
+    primary:
+      "bg-primary text-white shadow-[0_12px_24px_-12px_rgba(108,76,241,0.8)] hover:bg-primary-deep active:scale-[0.98]",
+    secondary: "bg-ink text-white hover:bg-[#33294f] active:scale-[0.98]",
+    ghost: "bg-transparent text-ink hover:bg-[#f2ede4]",
+    outline: "border border-line bg-paper text-ink hover:border-primary/40 hover:bg-primary-soft/50",
+    danger: "bg-coral text-white hover:bg-[#f06a49] active:scale-[0.98]",
+    soft: "bg-primary-soft text-primary hover:bg-[#e3dbff]",
+  };
+  const sizes = {
+    sm: "h-9 px-3 text-xs rounded-xl gap-1.5",
+    md: "h-10 px-4 text-xs rounded-2xl gap-2",
+    lg: "h-12 px-5 text-sm rounded-2xl gap-2",
+  };
+  return (
+    <button
+      className={cn(
+        "inline-flex items-center justify-center font-bold outline-none transition-all duration-200 focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-45",
+        variants[variant],
+        sizes[size],
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Card({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className={cn("card-surface rounded-[26px]", onClick && "cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-soft", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function Badge({
+  children,
+  className,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  className?: string;
+  tone?: "neutral" | "primary" | "mint" | "coral" | "sun" | "sky";
+}) {
+  const tones = {
+    neutral: "bg-[#f3efe8] text-muted",
+    primary: "bg-primary-soft text-primary",
+    mint: "bg-mint-soft text-[#178f86]",
+    coral: "bg-coral-soft text-[#d95736]",
+    sun: "bg-sun-soft text-[#a67800]",
+    sky: "bg-sky-50 text-sky-600",
+  };
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-extrabold", tones[tone], className)}>
+      {children}
+    </span>
+  );
+}
+
+export function LevelBadge({ level, className }: { level: Level; className?: string }) {
+  const { language } = useSettings();
+  const info = LEVELS[level] ?? LEVELS.B1;
+  return (
+    <span
+      title={language === "en" ? info.en : language === "zh" ? info.zh : info.vi}
+      className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-extrabold", info.bg, info.color, className)}
+    >
+      {level}
+    </span>
+  );
+}
+
+export function TopicBadge({ topic, className }: { topic: string; className?: string }) {
+  const { language } = useSettings();
+  const info = topicInfo(topic);
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full bg-[#f3efe8] px-2 py-0.5 text-2xs font-bold text-muted", className)}>
+      {/* Same artwork as the topic pickers, so badges and filters agree. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={info.icon} alt="" loading="lazy" className="h-4 w-4 shrink-0 rounded-[5px] object-cover" />
+      {topicName(topic, language)}
+    </span>
+  );
+}
+
+export function ProgressBar({
+  value,
+  total,
+  className,
+  barClassName,
+}: {
+  value: number;
+  total: number;
+  className?: string;
+  barClassName?: string;
+}) {
+  const pct = percent(value, total);
+  return (
+    <div className={cn("h-2.5 w-full overflow-hidden rounded-full bg-[#eee8de]", className)}>
+      <div
+        className={cn("h-full rounded-full bg-gradient-to-r from-primary to-[#a855f7] transition-all duration-700", barClassName)}
+        style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+      />
+    </div>
+  );
+}
+
+export function ProgressRing({
+  value,
+  size = 96,
+  stroke = 8,
+  color = "#6c4cf1",
+  track = "#eee8de",
+  children,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  track?: string;
+  children?: ReactNode;
+}) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
+  return (
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="transition-all duration-1000"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+}
+
+export function StatCard({
+  icon,
+  label,
+  value,
+  tone = "primary",
+  hint,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  tone?: "primary" | "mint" | "coral" | "sun" | "sky";
+  hint?: string;
+}) {
+  const tones = {
+    primary: "bg-primary-soft text-primary",
+    mint: "bg-mint-soft text-[#178f86]",
+    coral: "bg-coral-soft text-[#d95736]",
+    sun: "bg-sun-soft text-[#a67800]",
+    sky: "bg-sky-50 text-sky-600",
+  };
+  return (
+    <div className="card-surface rounded-[22px] p-4">
+      <div className={cn("mb-3 flex h-10 w-10 items-center justify-center rounded-2xl", tones[tone])}>{icon}</div>
+      <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className="mt-1 font-display text-2xl font-extrabold text-ink">{value}</p>
+      {hint && <p className="mt-0.5 text-xs font-medium text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+export function WordImage({
+  word,
+  className,
+}: {
+  word: Pick<Word, "word" | "topic" | "imageUrl">;
+  className?: string;
+}) {
+  const info = topicInfo(word.topic);
+  // Word photos first, then the very same flat topic glyph the pickers use.
+  const candidates = [word.imageUrl, info.icon].filter(Boolean) as string[];
+  const [attempt, setAttempt] = useState({ key: "", index: 0 });
+  const key = candidates.join("|");
+  const index = attempt.key === key ? attempt.index : 0;
+  const source = candidates[index];
+
+  if (!source) {
+    return <div className={cn("bg-cream", className)} />;
+  }
+
+  const isIcon = source === info.icon;
+
+  return (
+    <div
+      className={cn(
+        "overflow-hidden",
+        isIcon ? "flex items-center justify-center bg-cream" : "bg-[#f1ece4]",
+        className
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={source}
+        alt={word.word}
+        loading="lazy"
+        onError={() => setAttempt({ key, index: index + 1 })}
+        className={
+          isIcon
+            ? "h-full w-full object-contain p-2.5"
+            : "h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+        }
+      />
+    </div>
+  );
+}
+
+export function AudioButton({
+  word,
+  slow = false,
+  className,
+  label,
+}: {
+  word: Pick<Word, "word" | "audioUs" | "audioUk">;
+  slow?: boolean;
+  className?: string;
+  label?: string;
+}) {
+  const { settings, t } = useSettings();
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        pronounceWord(word.word, {
+          audioUs: word.audioUs,
+          audioUk: word.audioUk,
+          settings: { accent: settings.accent, rate: slow ? 0.55 : settings.rate },
+          preferTts: slow,
+        });
+      }}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition-all active:scale-95",
+        slow
+          ? "bg-sky-50 text-sky-600 hover:bg-sky-100"
+          : "bg-primary-soft text-primary hover:bg-[#e3dbff]",
+        className
+      )}
+      title={label ?? t("common.listen")}
+    >
+      <Volume2 size={15} />
+      {label}
+    </button>
+  );
+}
+
+/** Text-to-speech button for example sentences and other free text. */
+export function SpeakButton({
+  text,
+  label,
+  className,
+}: {
+  text: string;
+  label?: string;
+  className?: string;
+}) {
+  const { settings, t } = useSettings();
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        pronounceWord(text, {
+          settings: { accent: settings.accent, rate: settings.rate },
+          preferTts: true,
+        });
+      }}
+      title={label ?? t("common.listen")}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-xl bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-600 transition-all hover:bg-sky-100 active:scale-95",
+        className
+      )}
+    >
+      <Volume2 size={15} />
+      {label}
+    </button>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  children,
+  title,
+  wide = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  title?: ReactNode;
+  wide?: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+      <div
+        className={cn(
+          "animate-pop max-h-[92vh] w-full overflow-y-auto rounded-t-[30px] bg-paper p-5 shadow-soft sm:rounded-[30px] sm:p-6",
+          wide ? "sm:max-w-4xl" : "sm:max-w-xl"
+        )}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="font-display text-xl font-extrabold text-ink">{title}</div>
+          <button onClick={onClose} className="rounded-xl bg-[#f3efe8] p-2 text-muted transition-colors hover:bg-[#e9e2d7]">
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function EmptyState({
+  emoji = "🌱",
+  title,
+  description,
+  action,
+}: {
+  emoji?: string;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-[26px] border border-dashed border-line bg-paper/70 px-6 py-14 text-center">
+      <div className="mb-4 text-5xl">{emoji}</div>
+      <h3 className="font-display text-xl font-extrabold text-ink">{title}</h3>
+      {description && <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return <Loader2 className={cn("animate-spin text-primary", className)} size={20} />;
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  options: Array<{ value: T; label: ReactNode }>;
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("inline-flex flex-wrap gap-1 rounded-xl border border-line bg-[#f4efe7] p-1", className)}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
+          className={cn(
+            "rounded-lg px-3 py-1.5 text-2xs font-extrabold outline-none transition-all focus-visible:ring-2 focus-visible:ring-primary/30",
+            value === option.value
+              ? "bg-paper text-primary shadow-sm ring-1 ring-primary/15"
+              : "text-muted hover:bg-paper/70 hover:text-ink"
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  /** Optional square artwork shown before the label (topic icons). */
+  icon?: string;
+}
+
+/**
+ * Filter dropdown. Native selects keep the OS chrome and cannot show artwork,
+ * so the same options are rendered as a small listbox instead.
+ */
+export function Select({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  size = "md",
+  className,
+}: {
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  ariaLabel?: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const active = options.find((option) => option.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  // Open the list at the current choice instead of the very top.
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+
+  const face = (option: SelectOption | undefined) => (
+    <>
+      {option?.icon && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={option.icon} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-lg object-cover" />
+      )}
+      <span className="min-w-0 truncate">{option?.label ?? ""}</span>
+    </>
+  );
+
+  return (
+    <div ref={rootRef} className={cn("relative", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((previous) => !previous)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-2xl border bg-cream px-3 text-left font-bold text-ink outline-none transition-all",
+          size === "sm" ? "h-9 text-2xs" : "h-11 text-xs",
+          open
+            ? "border-primary/50 ring-4 ring-primary/10"
+            : "border-line hover:border-primary/30 focus-visible:border-primary/40 focus-visible:ring-4 focus-visible:ring-primary/10"
+        )}
+      >
+        {face(active)}
+        <ChevronDown
+          size={15}
+          className={cn("ml-auto shrink-0 text-muted transition-transform duration-200", open && "rotate-180 text-primary")}
+        />
+      </button>
+
+      {open && (
+        <div
+          ref={listRef}
+          role="listbox"
+          aria-label={ariaLabel}
+          className="animate-pop absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-paper p-1.5 shadow-[0_22px_45px_-24px_rgba(57,38,112,0.45)]"
+        >
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-bold transition-colors",
+                  selected ? "bg-primary-soft text-primary" : "text-ink hover:bg-cream"
+                )}
+              >
+                {face(option)}
+                <Check size={14} className={cn("ml-auto shrink-0", selected ? "opacity-100" : "opacity-0")} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type CharInputState = "idle" | "correct" | "wrong";
+
+/**
+ * CAPTCHA-style character boxes. The real input is transparent and covers the
+ * boxes, so tapping anywhere focuses it and mobile keyboards keep working.
+ */
+export function CharInput({
+  value,
+  onChange,
+  length,
+  disabled = false,
+  state = "idle",
+  autoFocus = false,
+  submitOnEnter = true,
+  onSubmit,
+  revealed,
+  label,
+  className,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  length: number;
+  disabled?: boolean;
+  state?: CharInputState;
+  autoFocus?: boolean;
+  submitOnEnter?: boolean;
+  onSubmit?: () => void;
+  /** Hint letters shown in the box at the given index. */
+  revealed?: Record<number, string>;
+  label?: string;
+  className?: string;
+}) {
+  const chars = value.split("");
+  const activeIndex = chars.length >= length ? -1 : chars.length;
+
+  const boxTone = (index: number, filled: boolean) => {
+    if (state === "correct" && filled) return "border-mint bg-mint-soft/50 text-[#178f86]";
+    if (state === "wrong" && filled) return "border-coral bg-coral-soft/60 text-[#d95736]";
+    if (revealed && revealed[index]) return "border-sun bg-sun-soft/70 text-[#a67800]";
+    if (filled) return "border-primary bg-paper text-ink";
+    return "border-line bg-cream/70 text-ink";
+  };
+
+  return (
+    <div className={cn("relative", className)}>
+      <div
+        className={cn(
+          "flex flex-wrap justify-center gap-1.5 sm:gap-2",
+          state === "wrong" && "animate-shake"
+        )}
+        aria-hidden="true"
+      >
+        {Array.from({ length }).map((_, index) => {
+          const typed = chars[index] ?? "";
+          const hint = revealed?.[index] ?? "";
+          const shown = typed || hint;
+          const isActive = index === activeIndex && !disabled && state === "idle";
+          return (
+            <span
+              key={index}
+              className={cn(
+                "flex h-12 w-9 items-center justify-center rounded-xl border-b-4 font-display text-xl font-extrabold transition-all sm:h-14 sm:w-10 sm:text-2xl",
+                boxTone(index, Boolean(shown)),
+                isActive && "ring-4 ring-primary/15",
+                hint && !typed && "opacity-80"
+              )}
+            >
+              {isActive ? (
+                <span className="h-6 w-0.5 animate-pulse rounded-full bg-primary/70 sm:h-7" />
+              ) : shown === " " ? (
+                <span className="text-base text-muted/60">·</span>
+              ) : (
+                shown
+              )}
+            </span>
+          );
+        })}
+      </div>
+
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value.slice(0, length))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && submitOnEnter) {
+            event.preventDefault();
+            onSubmit?.();
+          }
+        }}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        inputMode="text"
+        aria-label={label ?? "Spell the word"}
+        className="absolute inset-0 h-full w-full cursor-text rounded-xl bg-transparent text-transparent opacity-0 outline-none"
+      />
+    </div>
+  );
+}

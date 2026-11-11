@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg6" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#64748B"/><stop offset="100%" stop-color="#1E293B"/>
+        </linearGradient>
+        <linearGradient id="domeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#CBD5E1"/>
+        </linearGradient>
+        <filter id="sh6" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.45"/>
+        </filter>
+    </defs>
+
+    <!-- Nền app icon -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg6)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.2"/>
+
+    <!-- Điểm nhấn nền -->
+    <circle cx="400" cy="120" r="12" fill="#E2E8F0" opacity="0.3"/>
+    <circle cx="120" cy="400" r="10" fill="#E2E8F0" opacity="0.3"/>
+
+    <g filter="url(#sh6)">
+        <!-- Bậc thềm -->
+        <rect x="130" y="392" width="252" height="20" rx="6" fill="#FFF"/>
+        <rect x="150" y="368" width="212" height="20" rx="6" fill="#FFF" opacity="0.85"/>
+
+        <!-- Thân tòa nhà -->
+        <rect x="160" y="230" width="192" height="138" fill="#FFF"/>
+
+        <!-- Cột trụ -->
+        <rect x="178" y="250" width="18" height="118" fill="#CBD5E1"/>
+        <rect x="216" y="250" width="18" height="118" fill="#CBD5E1"/>
+        <rect x="278" y="250" width="18" height="118" fill="#CBD5E1"/>
+        <rect x="316" y="250" width="18" height="118" fill="#CBD5E1"/>
+
+        <!-- Mái vòm (dome) -->
+        <path d="M160 230 C160 160 256 120 256 120 C256 120 352 160 352 230 Z"
+              fill="url(#domeGrad)"/>
+        <path d="M180 230 C180 180 256 145 256 145 C256 145 332 180 332 230"
+              fill="none" stroke="#94A3B8" stroke-width="5" opacity="0.7"/>
+
+        <!-- Đỉnh vòm -->
+        <circle cx="256" cy="120" r="10" fill="#FDE047"/>
+        <rect x="252" y="100" width="8" height="16" rx="4" fill="#FFF"/>
+
+        <!-- Cửa chính -->
+        <path d="M230 368 V310 C230 292 282 292 282 310 V368 Z"
+              fill="#334155" opacity="0.45"/>
+        <circle cx="270" cy="340" r="4" fill="#FFF"/>
+
+        <!-- Cửa sổ hai bên -->
+        <rect x="196" y="286" width="24" height="40" rx="4" fill="#94A3B8" opacity="0.4"/>
+        <rect x="292" y="286" width="24" height="40" rx="4" fill="#94A3B8" opacity="0.4"/>
+
+        <!-- Biểu tượng quyền lực: Khiên + Ngôi sao (trung tính) -->
+        <path d="M256 250 C230 250 220 270 220 290 C220 320 256 345 256 345 C256 345 292 320 292 290 C292 270 282 250 256 250 Z"
+              fill="#1E293B" opacity="0.85"/>
+        <path d="M256 272 L262 288 L280 290 L266 302 L270 320 L256 310 L242 320 L246 302 L232 290 L250 288 Z"
+              fill="#FDE047"/>
+    </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+    <defs>
+        <filter id="glow-snow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+        <style>
+            @keyframes fall {
+            0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(80px) translateX(10px); opacity: 0; }
+            }
+            @keyframes pulse-ice {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            }
+            .snow { fill: #ffffff; animation: fall linear infinite; }
+            .icon-ice { fill: none; stroke: #a8e6cf; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: pulse-ice 3s ease-in-out infinite; }
+        </style>
+    </defs>
+
+    <!-- Hào quang tròn phía sau (xóa bỏ viền vuông) -->
+    <circle cx="50" cy="50" r="40" fill="#88c0d0" opacity="0.2" filter="url(#glow-snow)" />
+
+    <!-- Icon bông tuyết to ở giữa -->
+    <g transform="translate(50, 50) scale(2)">
+        <path class="icon-ice" d="M0 -15 L0 15 M-15 0 L15 0 M-10 -10 L10 10 M-10 10 L10 -10" />
+        <circle cx="0" cy="-15" r="2.5" fill="#a8e6cf" />
+        <circle cx="0" cy="15" r="2.5" fill="#a8e6cf" />
+        <circle cx="-15" cy="0" r="2.5" fill="#a8e6cf" />
+        <circle cx="15" cy="0" r="2.5" fill="#a8e6cf" />
+    </g>
+
+    <!-- Tuyết rơi -->
+    <g filter="url(#glow-snow)">
+        <circle class="snow" cx="20" cy="10" r="2" style="animation-duration: 3s;" />
+        <circle class="snow" cx="80" cy="20" r="1.5" style="animation-duration: 4s; animation-delay: 1s;" />
+        <circle class="snow" cx="30" cy="60" r="2.5" style="animation-duration: 3.5s; animation-delay: 2s;" />
+        <circle class="snow" cx="70" cy="70" r="2" style="animation-duration: 5s; animation-delay: 0.5s;" />
+    </g>
+</svg>

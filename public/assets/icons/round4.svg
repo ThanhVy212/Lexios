@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgUnified" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F0FDF4"/><stop offset="100%" stop-color="#DCFCE7"/>
+        </linearGradient>
+        <filter id="sh4" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#166534" flood-opacity="0.15"/>
+        </filter>
+    </defs>
+    <!-- Nền đồng nhất -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgUnified)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#22C55E" stroke-width="2" opacity="0.3"/>
+
+    <g filter="url(#sh4)">
+        <!-- Mặt đất -->
+        <path d="M90 370 Q256 340 422 370 V400 H90 Z" fill="#A3E635" opacity="0.4"/>
+        <!-- Thân cây to khỏe -->
+        <path d="M256 370 V200" stroke="#16A34A" stroke-width="20" stroke-linecap="round"/>
+        <!-- Cành cây -->
+        <path d="M256 280 L200 240 M256 260 L312 220 M256 240 L220 200" stroke="#16A34A" stroke-width="10" stroke-linecap="round"/>
+        <!-- Tán lá lớn -->
+        <circle cx="256" cy="160" r="80" fill="#16A34A"/>
+        <circle cx="190" cy="200" r="60" fill="#22C55E" opacity="0.9"/>
+        <circle cx="322" cy="200" r="60" fill="#22C55E" opacity="0.9"/>
+        <circle cx="256" cy="240" r="50" fill="#4ADE80" opacity="0.8"/>
+        <!-- Hoa nở rộ (Màu vàng) -->
+        <circle cx="220" cy="160" r="12" fill="#FDE047"/>
+        <circle cx="290" cy="140" r="12" fill="#FDE047"/>
+        <circle cx="280" cy="220" r="10" fill="#FDE047"/>
+        <circle cx="200" cy="240" r="10" fill="#FDE047"/>
+        <!-- Cánh hoa -->
+        <path d="M220 148 C215 140 225 140 220 148 M220 172 C215 180 225 180 220 172" fill="none" stroke="#CA8A04" stroke-width="3" stroke-linecap="round"/>
+        <path d="M290 128 C285 120 295 120 290 128 M290 152 C285 160 295 160 290 152" fill="none" stroke="#CA8A04" stroke-width="3" stroke-linecap="round"/>
+        <!-- Lịch 7 ngày góc phải -->
+        <rect x="360" y="120" width="80" height="80" rx="12" fill="#22C55E" opacity="0.1"/>
+        <rect x="360" y="120" width="80" height="24" rx="12" fill="#22C55E" opacity="0.2"/>
+        <path d="M380 160 H420 M380 175 H410 M380 190 H420" stroke="#15803D" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+        <!-- Dấu sao vàng -->
+        <path d="M400 240 L404 252 L416 256 L404 260 L400 272 L396 260 L384 256 L396 252 Z" fill="#FDE047"/>
+    </g>
+</svg>
