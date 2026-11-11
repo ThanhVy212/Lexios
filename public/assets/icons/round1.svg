@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgUnified" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F0FDF4"/><stop offset="100%" stop-color="#DCFCE7"/>
+        </linearGradient>
+        <filter id="sh1" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#166534" flood-opacity="0.15"/>
+        </filter>
+    </defs>
+    <!-- Nền đồng nhất -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgUnified)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#22C55E" stroke-width="2" opacity="0.3"/>
+
+    <g filter="url(#sh1)">
+        <!-- Mặt đất -->
+        <path d="M120 360 Q256 320 392 360 V400 H120 Z" fill="#A3E635" opacity="0.4"/>
+        <path d="M120 360 Q256 320 392 360" fill="none" stroke="#65A30D" stroke-width="6" stroke-linecap="round"/>
+        <!-- Hạt giống nứt -->
+        <path d="M230 360 C230 340 282 340 282 360 C282 380 230 380 230 360 Z" fill="#78350F"/>
+        <path d="M256 345 L256 360" stroke="#F0FDF4" stroke-width="4" stroke-linecap="round"/>
+        <!-- Mầm cây nhú lên -->
+        <path d="M256 345 C256 300 230 280 200 280 C200 310 230 330 256 345" fill="#84CC16"/>
+        <path d="M256 345 C256 310 280 290 310 290 C310 320 280 335 256 345" fill="#A3E635" opacity="0.8"/>
+        <path d="M256 345 V270" stroke="#65A30D" stroke-width="8" stroke-linecap="round"/>
+        <!-- Giọt sương -->
+        <path d="M210 300 C210 290 220 285 220 300 C220 310 210 315 210 300 Z" fill="#BEF264" opacity="0.8"/>
+        <!-- Đồng hồ nhỏ góc phải (15-20 phút) -->
+        <circle cx="370" cy="160" r="40" fill="#22C55E" opacity="0.1"/>
+        <path d="M370 140 V160 L385 170" fill="none" stroke="#15803D" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="370" cy="160" r="6" fill="#15803D"/>
+        <!-- Tia sáng nhỏ -->
+        <path d="M150 160 L160 170 M380 240 L390 250 M160 240 L150 250" stroke="#A3E635" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+</svg>

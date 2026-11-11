@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <!-- Background Gradient -->
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4F46E5" />
+            <stop offset="50%" stop-color="#6366F1" />
+            <stop offset="100%" stop-color="#8B5CF6" />
+        </linearGradient>
+
+        <!-- Warm Sunshine Gradient -->
+        <linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE047" />
+            <stop offset="100%" stop-color="#F59E0B" />
+        </linearGradient>
+
+        <!-- Leaf Green Gradient -->
+        <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#34D399" />
+            <stop offset="100%" stop-color="#10B981" />
+        </linearGradient>
+
+        <!-- Gentle Shadow -->
+        <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+            <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#1E1B4B" flood-opacity="0.3" />
+        </filter>
+
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+    </defs>
+
+    <!-- App Icon Base (Squircle) -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)" />
+
+    <!-- Subtle Inner Border Highlight -->
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.15" />
+
+    <!-- Morning Sun (Daily Life Energy) -->
+    <circle cx="340" cy="180" r="44" fill="url(#sunGrad)" filter="url(#glow)" />
+
+    <!-- Central House Outline (Home & Daily Living) -->
+    <g filter="url(#softShadow)">
+        <!-- Main House Structure -->
+        <path d="M168 250 L256 172 L344 250 V340 C344 346.627 338.627 352 332 352 H180 C173.373 352 168 346.627 168 340 Z"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="20"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+
+        <!-- Cozy Chimney -->
+        <path d="M304 200 V164 H328 V222"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="16"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+
+        <!-- Arched Open Door (Welcoming Life) -->
+        <path d="M232 352 V284 C232 270.745 242.745 260 256 260 C269.255 260 280 270.745 280 284 V352"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="18"
+              stroke-linecap="round" />
+
+        <!-- Gentle Roof Overhang / Extended Gable -->
+        <path d="M144 268 L256 168 L368 268"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="22"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+    </g>
+
+    <!-- Vitality & Growth (Leaf Element on Side) -->
+    <g filter="url(#softShadow)">
+        <path d="M140 350 C140 310 180 290 200 290 C200 330 160 350 140 350 Z"
+              fill="url(#leafGrad)" />
+        <!-- Leaf Stem / Vein -->
+        <path d="M148 345 Q170 325 194 296"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-opacity="0.8" />
+    </g>
+
+    <!-- Small Coffee Cup / Routine Life Accent Dot -->
+    <circle cx="256" cy="226" r="6" fill="#FDE047" />
+</svg>

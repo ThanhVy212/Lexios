@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg11" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#78350F"/>
+        </linearGradient>
+        <filter id="sh11" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#451A03" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg11)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh11)">
+        <!-- Huy chương vàng -->
+        <circle cx="256" cy="220" r="70" fill="#FFF"/>
+        <circle cx="256" cy="220" r="54" fill="#FDE047"/>
+        <path d="M256 190 L264 210 L286 212 L270 226 L274 248 L256 236 L238 248 L242 226 L226 212 L248 210 Z" fill="#FFF"/>
+        <!-- Dải ruy băng -->
+        <path d="M220 280 L190 360 L220 380 L230 340 Z" fill="#FFF" opacity="0.7"/>
+        <path d="M292 280 L322 360 L292 380 L282 340 Z" fill="#FFF" opacity="0.7"/>
+        <!-- Quả bóng nhỏ góc trái -->
+        <circle cx="130" cy="340" r="30" fill="#FFF" opacity="0.8"/>
+        <path d="M130 310 V370 M100 340 H160 M110 320 L150 360 M150 320 L110 360" stroke="#78350F" stroke-width="4" opacity="0.4"/>
+        <!-- Vợt cầu lông góc phải -->
+        <ellipse cx="390" cy="200" rx="20" ry="30" fill="none" stroke="#FFF" stroke-width="6" transform="rotate(30 390 200)"/>
+        <path d="M400 220 L420 280" stroke="#FFF" stroke-width="8" stroke-linecap="round"/>
+        <path d="M385 190 L395 210 M395 185 L405 205" stroke="#FFF" stroke-width="3" opacity="0.5"/>
+    </g>
+</svg>

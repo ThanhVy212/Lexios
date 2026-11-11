@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg12" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#CA8A04"/>
+        </linearGradient>
+        <filter id="sh12" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#713F12" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg12)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh12)">
+        <!-- Khuôn mặt người nổi tiếng -->
+        <circle cx="256" cy="220" r="70" fill="#FFF"/>
+        <!-- Kính râm -->
+        <rect x="200" y="200" width="40" height="30" rx="8" fill="#1F2937"/>
+        <rect x="272" y="200" width="40" height="30" rx="8" fill="#1F2937"/>
+        <path d="M240 215 H272" stroke="#1F2937" stroke-width="6"/>
+        <!-- Nụ cười -->
+        <path d="M226 260 Q256 280 286 260" fill="none" stroke="#CA8A04" stroke-width="6" stroke-linecap="round"/>
+        <!-- Thân -->
+        <path d="M170 360 C170 300 200 280 256 280 C312 280 342 300 342 360 Z" fill="#FFF"/>
+        <!-- Ngôi sao lớn phía trên -->
+        <path d="M256 100 L270 130 L302 132 L278 154 L284 186 L256 170 L228 186 L234 154 L210 132 L242 130 Z" fill="#FFF"/>
+        <!-- Ống kính máy ảnh nhỏ góc phải -->
+        <circle cx="380" cy="180" r="30" fill="#FFF" opacity="0.8"/>
+        <circle cx="380" cy="180" r="18" fill="#CA8A04" opacity="0.5"/>
+        <circle cx="380" cy="180" r="8" fill="#FFF"/>
+    </g>
+</svg>

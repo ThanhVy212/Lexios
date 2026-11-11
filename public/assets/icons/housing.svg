@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg15" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#064E3B"/>
+        </linearGradient>
+        <filter id="sh15" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#022C22" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg15)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh15)">
+        <!-- Mái nhà -->
+        <path d="M130 250 L256 140 L382 250 Z" fill="#F87171"/>
+        <path d="M150 250 L256 160 L362 250" fill="none" stroke="#FFF" stroke-width="6" opacity="0.4"/>
+        <!-- Ống khói -->
+        <rect x="310" y="160" width="30" height="60" fill="#FFF"/>
+        <path d="M305 160 H345" stroke="#FFF" stroke-width="8" stroke-linecap="round"/>
+        <!-- Khói -->
+        <circle cx="330" cy="140" r="8" fill="#FFF" opacity="0.6"/>
+        <circle cx="345" cy="120" r="10" fill="#FFF" opacity="0.4"/>
+        <!-- Thân nhà -->
+        <rect x="160" y="250" width="192" height="150" fill="#FFF"/>
+        <!-- Cửa chính -->
+        <rect x="230" y="320" width="52" height="80" rx="8" fill="#047857" opacity="0.5"/>
+        <circle cx="270" cy="360" r="4" fill="#FFF"/>
+        <!-- Cửa sổ -->
+        <rect x="190" y="280" width="40" height="40" rx="4" fill="#BAE6FD"/>
+        <path d="M210 280 V320 M190 300 H230" stroke="#FFF" stroke-width="4"/>
+        <rect x="282" y="280" width="40" height="40" rx="4" fill="#BAE6FD"/>
+        <path d="M302 280 V320 M282 300 H322" stroke="#FFF" stroke-width="4"/>
+        <!-- Hàng rào -->
+        <path d="M120 400 H392" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+        <path d="M140 400 V370 M180 400 V370 M320 400 V370 M360 400 V370" stroke="#FFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+    </g>
+</svg>

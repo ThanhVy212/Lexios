@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#92400E"/>
+        </linearGradient>
+        <filter id="sh2" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#78350F" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg2)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh2)">
+        <!-- Bản vẽ nền -->
+        <rect x="150" y="180" width="212" height="180" rx="8" fill="#FFF" opacity="0.3" transform="rotate(5 256 270)"/>
+        <!-- Tòa nhà chính -->
+        <rect x="170" y="220" width="172" height="160" fill="#FFF"/>
+        <!-- Mái vòm -->
+        <path d="M170 220 C170 160 256 120 256 120 C256 120 342 160 342 220 Z" fill="#FFF"/>
+        <path d="M190 220 C190 180 256 150 256 150 C256 150 322 180 322 220" fill="none" stroke="#F59E0B" stroke-width="6"/>
+        <!-- Cột trụ -->
+        <rect x="190" y="240" width="20" height="140" fill="#FDE68A"/>
+        <rect x="246" y="240" width="20" height="140" fill="#FDE68A"/>
+        <rect x="302" y="240" width="20" height="140" fill="#FDE68A"/>
+        <!-- Cửa chính -->
+        <path d="M230 380 V310 C230 290 282 290 282 310 V380 Z" fill="#92400E" opacity="0.5"/>
+        <!-- Nét vẽ kỹ thuật -->
+        <path d="M150 400 H362" stroke="#FFF" stroke-width="4" stroke-dasharray="8 6" opacity="0.6"/>
+        <circle cx="256" cy="180" r="8" fill="#FDE047"/>
+    </g>
+</svg>

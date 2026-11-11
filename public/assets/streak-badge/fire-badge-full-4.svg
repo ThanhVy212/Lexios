@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="100%" height="100%">
+    <defs>
+        <radialGradient id="fireGlowFull4" cx="50%" cy="100%" r="100%">
+            <stop offset="0%" stop-color="#FFF" stop-opacity="0.9"/>
+            <stop offset="20%" stop-color="#FDE047" stop-opacity="0.7"/>
+            <stop offset="50%" stop-color="#EF4444" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#450A0A" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="blurFull4" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="12"/>
+        </filter>
+        <filter id="blurSmokeFull4" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="20"/>
+        </filter>
+
+        <style>
+            @keyframes infernoFull4 {
+            0%, 100% { transform: scale(1.05) rotate(-3deg); }
+            25% { transform: scale(1.15) rotate(2deg); }
+            50% { transform: scale(1.1) rotate(-1deg); }
+            75% { transform: scale(1.02) rotate(3deg); }
+            }
+            @keyframes riseSparkFull4 {
+            0% { transform: translateY(0) scale(2.5); opacity: 1; }
+            100% { transform: translateY(-100px) scale(0); opacity: 0; }
+            }
+            @keyframes smokeFull4 {
+            0% { transform: translateY(0) scale(1); opacity: 0.5; }
+            100% { transform: translateY(-80px) scale(2); opacity: 0; }
+            }
+            .flame-f4 { animation: infernoFull4 0.4s infinite ease-in-out; transform-origin: bottom center; }
+            .spark-f4 { animation: riseSparkFull4 0.8s infinite linear; }
+            .spark-f4:nth-child(even) { animation-delay: 0.4s; }
+            .smoke-f4 { animation: smokeFull4 1.5s infinite ease-out; transform-origin: center; }
+        </style>
+    </defs>
+
+    <rect x="0" y="0" width="400" height="200" fill="url(#fireGlowFull4)"/>
+    <rect x="4" y="4" width="392" height="192" rx="30" fill="none" stroke="#EF4444" stroke-width="8" opacity="0.6" filter="url(#blurFull4)"/>
+
+    <ellipse cx="100" cy="30" rx="80" ry="50" fill="#991B1B" class="smoke-f4"/>
+    <ellipse cx="300" cy="20" rx="90" ry="60" fill="#7F1D1D" class="smoke-f4" style="animation-delay: 0.7s;"/>
+    <ellipse cx="200" cy="10" rx="120" ry="40" fill="#450A0A" class="smoke-f4" style="animation-delay: 0.3s;"/>
+
+    <g filter="url(#blurFull4)" class="flame-f4">
+        <path d="M10 180 Q60 40 120 100 Q160 0 200 80 Q240 -20 280 100 Q340 40 390 180 Z" fill="#B91C1C" opacity="0.9"/>
+        <path d="M30 180 Q80 60 140 120 Q180 20 220 100 Q260 40 300 120 Q350 80 370 180 Z" fill="#EF4444"/>
+        <path d="M60 180 Q110 80 160 140 Q200 50 240 120 Q280 80 320 160 Q350 130 360 180 Z" fill="#F97316"/>
+        <path d="M120 180 Q160 120 190 160 Q220 90 250 140 Q280 120 300 180 Z" fill="#FDE047"/>
+        <path d="M170 180 Q190 150 200 170 Q210 140 230 180 Z" fill="#FFF"/>
+    </g>
+
+    <g fill="#FDE047">
+        <circle cx="40" cy="80" r="3.5" class="spark-f4"/>
+        <circle cx="100" cy="50" r="4" class="spark-f4"/>
+        <circle cx="180" cy="30" r="5" class="spark-f4"/>
+        <circle cx="260" cy="40" r="4.5" class="spark-f4"/>
+        <circle cx="340" cy="70" r="3" class="spark-f4"/>
+        <circle cx="70" cy="20" r="3" class="spark-f4"/>
+        <circle cx="220" cy="10" r="4" class="spark-f4"/>
+        <circle cx="310" cy="20" r="2.5" class="spark-f4"/>
+    </g>
+</svg>

@@ -1,0 +1,97 @@
+export type Level = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+
+export type WordType = "word" | "phrase" | "idiom" | "phrasal-verb";
+
+/** Normalised part-of-speech bucket used by the session filters. */
+export type PosClass = "noun" | "verb" | "adjective" | "adverb" | "other";
+
+export type Source = "oxford" | "cefr" | "curated" | "manual" | "seed";
+
+export interface Word {
+  id: string;
+  word: string;
+  phoneticUs: string;
+  phoneticUk: string;
+  meaning: string;
+  /** Cached translations of `meaning`, filled by the localize API. */
+  meaningEn?: string;
+  meaningZh?: string;
+  definition: string;
+  example: string;
+  exampleTranslation: string;
+  level: Level;
+  topic: string;
+  partOfSpeech: string;
+  posClass?: PosClass;
+  type: WordType;
+  imageUrl: string;
+  imageCredit: string;
+  audioUs: string;
+  audioUk: string;
+  synonyms: string[];
+  antonyms: string[];
+  collocations: string[];
+  source: Source;
+  createdAt: string;
+}
+
+export interface WordProgress {
+  wordId: string;
+  step: number;
+  mastered: boolean;
+  learnedAt: string;
+  lastReviewedAt: string;
+  nextReviewAt: string;
+  timesCorrect: number;
+  timesWrong: number;
+  lastResult?: "correct" | "wrong";
+  /** Cached metadata so dashboards do not need to re-fetch every learned word. */
+  level?: Level;
+  topic?: string;
+  word?: string;
+}
+
+export interface StudyLog {
+  date: string;
+  newWords: number;
+  reviews: number;
+  correct: number;
+  wrong: number;
+  /** Spelling (retype) attempts, tracked separately from meaning accuracy. */
+  spellingCorrect?: number;
+  spellingWrong?: number;
+}
+
+export interface AppSettings {
+  language: "vi" | "en" | "zh";
+  accent: "us" | "uk";
+  rate: number;
+  dailyGoal: number;
+  theme: "light" | "dark";
+}
+
+export interface ProgressState {
+  wordProgress: Record<string, WordProgress>;
+  logs: Record<string, StudyLog>;
+}
+
+export interface WordFilters {
+  q?: string;
+  level?: Level | "all";
+  topic?: string;
+  type?: WordType | "all";
+  pos?: PosClass | "all";
+  source?: Source | "all";
+  page?: number;
+  limit?: number;
+  sort?: "az" | "za" | "level" | "newest";
+}
+
+export interface WordsResponse {
+  words: Word[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  source: "mongodb" | "offline";
+}

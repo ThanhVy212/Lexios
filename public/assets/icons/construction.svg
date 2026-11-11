@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#EF4444"/><stop offset="100%" stop-color="#991B1B"/>
+        </linearGradient>
+        <filter id="sh3" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#7F1D1D" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg3)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh3)">
+        <!-- Cần cẩu -->
+        <path d="M340 360 V160 L260 180" fill="none" stroke="#FFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M340 160 H380" stroke="#FFF" stroke-width="10" stroke-linecap="round"/>
+        <path d="M380 160 V220" stroke="#FFF" stroke-width="6" stroke-dasharray="8 6"/>
+        <!-- Mũ bảo hộ -->
+        <path d="M140 260 C140 200 200 180 230 180 C260 180 320 200 320 260 Z" fill="#FDE047"/>
+        <rect x="120" y="260" width="220" height="24" rx="12" fill="#FFF"/>
+        <path d="M220 200 V260" stroke="#FFF" stroke-width="6"/>
+        <!-- Gạch -->
+        <rect x="160" y="320" width="60" height="30" rx="4" fill="#FFF"/>
+        <rect x="226" y="320" width="60" height="30" rx="4" fill="#FFF" opacity="0.8"/>
+        <rect x="190" y="354" width="60" height="30" rx="4" fill="#FFF" opacity="0.9"/>
+        <!-- Xẻng -->
+        <path d="M360 380 L400 340" stroke="#FFF" stroke-width="10" stroke-linecap="round"/>
+        <path d="M390 330 L420 360 L400 380 L370 350 Z" fill="#FFF"/>
+    </g>
+</svg>

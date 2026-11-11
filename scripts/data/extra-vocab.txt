@@ -1,0 +1,3307 @@
+# Lexio vocabulary additions
+# Format: word|Vietnamese meaning|part of speech|CEFR level|topic|type
+# type: word | phrase | idiom | phrasal-verb
+# ---------------------------------------------------------------------------
+abate|giảm bớt, dịu đi|verb|C1|environment|word
+abdicate|thoái vị, từ bỏ|verb|C2|government|word
+aberration|lệch lạc, điều bất thường|noun|C2|academic|word
+abhor|căm ghét|verb|C2|emotions|word
+abject|thảm hại, khốn khổ|adjective|C2|society|word
+abjure|từ bỏ (quan điểm)|verb|C2|academic|word
+ablaze|bùng cháy|adjective|C1|society|word
+abnegation|sự từ bỏ, hy sinh|noun|C2|academic|word
+abode|nơi cư trú|noun|C2|home|word
+abolish|xóa bỏ, bãi bỏ|verb|B2|law|word
+abolition|sự bãi bỏ|noun|C1|history|word
+abominable|đáng ghê tởm|adjective|C2|emotions|word
+aboriginal|bản địa, thổ dân|adjective|C1|culture|word
+abound|nhiều, dồi dào|verb|C1|nature|word
+abrasive|thô ráp; khiếm nhã|adjective|C1|people|word
+abridge|rút gọn|verb|C1|academic|word
+abrupt|đột ngột, cộc lốc|adjective|B2|communication|word
+abscond|bỏ trốn (mang theo tiền)|verb|C2|crime|word
+absolve|tha bổng, miễn trách|verb|C2|law|word
+abstain|kiêng, không tham gia|verb|C1|health|word
+abstention|sự kiêng cữ; sự bỏ phiếu trắng|noun|C2|government|word
+abstinence|sự kiêng cữ|noun|C2|unhealthy-habits|word
+abstract|trừu tượng|adjective|B2|academic|word
+abstruse|khó hiểu, thâm sâu|adjective|C2|academic|word
+abundant|phong phú, dồi dào|adjective|B2|environment|word
+abuse|lạm dụng|verb|B2|society|word
+abysmal|cực kỳ tồi tệ|adjective|C2|society|word
+accede|đồng ý, nhậm chức|verb|C2|government|word
+accessible|dễ tiếp cận|adjective|B2|education|word
+accessory|phụ kiện|noun|B1|clothes|word
+acclaim|hoan nghênh|verb|C1|art|word
+acclimatize|thích nghi khí hậu|verb|C1|travel|word
+accolade|vinh dự, lời khen|noun|C2|work|word
+accommodate|đáp ứng, chứa được|verb|B2|home|word
+accomplice|kẻ đồng phạm|noun|C1|crime|word
+accord|sự đồng thuận; ban cho|noun|C1|government|word
+accountability|trách nhiệm giải trình|noun|B2|government|word
+accredited|được công nhận|adjective|C1|education|word
+accretion|sự bồi tụ, tích lũy|noun|C2|science|word
+accrue|tích lũy (lợi nhuận)|verb|C2|economy|word
+accumulate|tích lũy|verb|B2|academic|word
+acerbic|chua cay, gay gắt|adjective|C2|communication|word
+acknowledge|thừa nhận|verb|B1|communication|word
+acquaint|giới thiệu, làm quen|verb|C1|people|word
+acquiesce|miễn cưỡng đồng ý|verb|C2|communication|word
+acquisition|sự tiếp thu, mua lại|noun|B2|business|word
+acrimonious|gay gắt, thù địch|adjective|C2|communication|word
+acute|cấp tính; sắc bén|adjective|B2|diseases|word
+adamant|cương quyết|adjective|C1|people|word
+adapt|thích nghi|verb|B1|environment|word
+addiction|sự nghiện|noun|B2|mental-health|word
+adept|thành thạo|adjective|C1|education|word
+adequate|đầy đủ, tương xứng|adjective|B2|academic|word
+adhere|tuân thủ, bám dính|verb|C1|law|word
+adherent|người ủng hộ|noun|C2|society|word
+adjacent|liền kề|adjective|C1|architecture|word
+adjudicate|xét xử, phân xử|verb|C2|courts|word
+administer|quản lý; cấp phát|verb|B2|government|word
+admirable|đáng khâm phục|adjective|B2|people|word
+admonish|khiển trách|verb|C1|communication|word
+adolescent|thanh thiếu niên|noun|B2|people|word
+adopt|áp dụng; nhận nuôi|verb|B2|family|word
+adorn|trang trí|verb|C1|art|word
+adroit|khéo léo|adjective|C2|design|word
+adulation|sự xu nịnh, hâm mộ|noun|C2|celebrities|word
+adulterate|làm giả, pha tạp|verb|C2|food-industry|word
+advent|sự xuất hiện|noun|C1|history|word
+adversarial|đối kháng|adjective|C2|law|word
+adverse|bất lợi|adjective|B2|health|word
+advocate|ủng hộ, người ủng hộ|verb|B2|society|word
+aesthetic|thẩm mỹ|adjective|B2|art|word
+affable|thân thiện|adjective|C1|people|word
+affidavit|bản khai có tuyên thệ|noun|C2|courts|word
+affiliation|sự liên kết|noun|C2|society|word
+affinity|sự đồng điệu, mối quan hệ|noun|C1|emotions|word
+affluent|giàu có|adjective|B2|society|word
+affordability|khả năng chi trả|noun|B2|economy|word
+aftermath|hậu quả|noun|B2|natural-disasters|word
+aggravate|làm trầm trọng thêm|verb|B2|health|word
+aggregate|tổng hợp|noun|C1|academic|word
+agile|nhanh nhẹn|adjective|C1|fitness|word
+agitate|kích động; khuấy động|verb|C1|society|word
+agnostic|bất khả tri|adjective|C2|society|word
+agrarian|nông nghiệp|adjective|C2|rural-life|word
+alacrity|sự sốt sắng|noun|C2|people|word
+albeit|mặc dù|conjunction|C1|academic|word
+alienate|làm xa lánh|verb|C1|society|word
+alleviate|làm nhẹ bớt|verb|C1|health|word
+allocate|phân bổ|verb|B2|government|word
+allude|ám chỉ|verb|C2|communication|word
+allure|sự lôi cuốn|noun|C2|marketing|word
+aloof|xa cách|adjective|C1|people|word
+altruism|lòng vị tha|noun|C1|society|word
+ambivalent|lưỡng lự, mâu thuẫn|adjective|C1|emotions|word
+amenable|dễ chịu, sẵn lòng|adjective|C2|communication|word
+amend|sửa đổi (luật)|verb|C1|law|word
+amenity|tiện nghi|noun|C1|home|word
+amiable|dễ thương, hòa nhã|adjective|C1|people|word
+ample|dư dả, rộng|adjective|B2|home|word
+amplify|khuếch đại, mở rộng|verb|C1|science|word
+anachronism|điều lỗi thời|noun|C2|history|word
+analogy|phép so sánh tương đồng|noun|C1|academic|word
+anarchy|tình trạng vô chính phủ|noun|C2|government|word
+anatomy|giải phẫu|noun|C1|body|word
+ancestry|tổ tiên, nguồn gốc|noun|C1|history|word
+anecdotal|dựa trên giai thoại|adjective|C1|academic|word
+anguish|nỗi đau đớn|noun|C1|emotions|word
+animate|làm sống động|verb|C1|technology|word
+animosity|sự thù địch|noun|C2|society|word
+annex|sáp nhập (lãnh thổ)|verb|C2|history|word
+annihilate|tiêu diệt hoàn toàn|verb|C2|history|word
+annotate|chú thích|verb|C1|academic|word
+anomaly|điều dị thường|noun|C2|science|word
+anonymous|ẩn danh|adjective|B2|media|word
+antagonize|gây thù địch|verb|C1|communication|word
+antecedent|tiền lệ, điều đứng trước|noun|C2|academic|word
+anticipate|dự đoán, mong đợi|verb|B1|business|word
+antipathy|ác cảm|noun|C2|emotions|word
+antiquated|lỗi thời|adjective|C2|design|word
+apathy|sự thờ ơ|noun|C1|society|word
+apex|đỉnh cao|noun|C1|business|word
+apiece|mỗi phần, mỗi cái|adverb|C1|shopping|word
+appal|làm kinh hoàng|verb|C1|emotions|word
+apparel|trang phục|noun|C1|clothes|word
+appease|xoa dịu|verb|C2|communication|word
+appendix|phụ lục|noun|B2|academic|word
+appraisal|đánh giá|noun|C1|workplace|word
+apprehend|bắt giữ; lĩnh hội|verb|C1|crime|word
+apprehensive|lo lắng|adjective|C1|emotions|word
+apprentice|người học việc|noun|B2|jobs|word
+apprise|thông báo cho ai|verb|C2|communication|word
+approachable|dễ gần|adjective|B2|people|word
+appropriate|phù hợp; chiếm đoạt|adjective|B1|academic|word
+aptitude|năng khiếu|noun|C1|education|word
+arbitrary|tùy tiện|adjective|C1|law|word
+arbitration|trọng tài phân xử|noun|C2|law|word
+archaic|cổ xưa|adjective|C1|history|word
+ardent|hăng hái, nhiệt thành|adjective|C2|emotions|word
+arduous|gian nan|adjective|C1|work|word
+aristocracy|tầng lớp quý tộc|noun|C2|history|word
+arrogant|kiêu ngạo|adjective|B2|people|word
+articulate|diễn đạt rõ ràng|verb|B2|communication|word
+ascend|đi lên, thăng tiến|verb|B2|travel|word
+ascertain|xác định chắc chắn|verb|C1|academic|word
+ascetic|khổ hạnh|adjective|C2|lifestyle|word
+aspersion|lời vu khống|noun|C2|communication|word
+aspiration|khát vọng|noun|B2|personal-life|word
+assemble|lắp ráp, tập hợp|verb|B2|construction|word
+assert|khẳng định|verb|B2|communication|word
+assess|đánh giá|verb|B1|education|word
+asset|tài sản, lợi thế|noun|B2|economy|word
+assiduous|cần mẫn|adjective|C2|workplace|word
+assimilate|đồng hóa, tiếp thu|verb|C1|culture|word
+assuage|làm dịu|verb|C2|health|word
+assumption|giả định|noun|B2|academic|word
+astute|sắc sảo, tinh ý|adjective|C1|business|word
+attain|đạt được|verb|B2|education|word
+attenuate|làm suy yếu|verb|C2|science|word
+attest|chứng thực|verb|C2|law|word
+attribute|quy cho, thuộc tính|verb|B2|academic|word
+attrition|sự hao mòn, giảm dần|noun|C2|workplace|word
+audacious|táo bạo|adjective|C2|people|word
+augment|tăng thêm|verb|C1|economy|word
+auspicious|may mắn, tốt lành|adjective|C2|culture|word
+austere|khắc khổ, giản dị|adjective|C2|lifestyle|word
+authentic|chính gốc, xác thực|adjective|B1|culture|word
+authoritarian|độc đoán|adjective|C1|government|word
+authorize|ủy quyền, cho phép|verb|B2|law|word
+automate|tự động hóa|verb|B2|technology|word
+autonomy|quyền tự chủ|noun|C1|government|word
+avail|lợi ích; tận dụng|verb|C2|work|word
+avalanche|trận lở tuyết|noun|B2|natural-disasters|word
+avarice|lòng tham lam|noun|C2|economy|word
+averse|không thích, ác cảm|adjective|C1|emotions|word
+avert|ngăn chặn; quay đi|verb|C1|natural-disasters|word
+avid|say mê|adjective|C1|sports|word
+awry|sai lệch|adjective|C2|personal-life|word
+backlash|phản ứng dữ dội|noun|C1|society|word
+baffle|làm bối rối|verb|C1|communication|word
+baleful|đầy ác ý|adjective|C2|emotions|word
+balloon|tăng vọt|verb|C1|economy|word
+banal|tầm thường, nhạt nhẽo|adjective|C2|communication|word
+bankrupt|phá sản|adjective|B2|economy|word
+barrage|loạt dồn dập|noun|C2|media|word
+barren|cằn cỗi, hiếm muộn|adjective|C1|rural-life|word
+barter|trao đổi hàng hóa|verb|C2|economy|word
+belittle|coi nhẹ, hạ thấp|verb|C1|communication|word
+belligerent|hiếu chiến|adjective|C2|society|word
+benefactor|ân nhân, nhà tài trợ|noun|C1|society|word
+beneficiary|người thụ hưởng|noun|C1|law|word
+benevolent|nhân từ|adjective|C1|people|word
+bequeath|để lại (di sản)|verb|C2|law|word
+berate|mắng mỏ|verb|C2|communication|word
+bereft|trơ trọi, mất mát|adjective|C2|emotions|word
+bewilder|làm hoang mang|verb|C1|emotions|word
+bias|thành kiến|noun|B2|media|word
+bilateral|song phương|adjective|C1|government|word
+bizarre|kỳ quái|adjective|B2|society|word
+blatant|trắng trợn|adjective|C1|law|word
+bleak|ảm đạm, khắc nghiệt|adjective|C1|climate-change|word
+blight|tai họa; làm hư hại|noun|C2|rural-life|word
+blissful|hạnh phúc viên mãn|adjective|C1|emotions|word
+blunder|lỗi ngớ ngẩn|noun|C1|workplace|word
+boastful|khoe khoang|adjective|C1|people|word
+bolster|củng cố|verb|C1|economy|word
+bombard|oanh tạc; dồn dập|verb|C2|media|word
+boon|điều có lợi|noun|C2|economy|word
+booming|đang bùng nổ|adjective|C1|economy|word
+boycott|tẩy chay|verb|C1|society|word
+breach|vi phạm; lỗ hổng|noun|C1|law|word
+breadth|bề rộng, phạm vi|noun|C1|academic|word
+breakthrough|bước đột phá|noun|B2|science|word
+brevity|sự ngắn gọn|noun|C2|communication|word
+brink|bờ vực|noun|C1|environment|word
+brisk|nhanh nhẹn, sôi nổi|adjective|C1|fitness|word
+brittle|giòn, dễ vỡ|adjective|C1|construction|word
+broach|đề cập (vấn đề)|verb|C2|communication|word
+brunt|phần nặng nhất (cú sốc)|noun|C2|natural-disasters|word
+brusque|cộc cằn|adjective|C2|communication|word
+buffer|vùng đệm, giảm sốc|noun|C1|environment|word
+bulk|khối lượng lớn|noun|B2|shopping|word
+bulwark|thành lũy, chỗ dựa|noun|C2|law|word
+buoyant|hồ hởi; nổi|adjective|C2|economy|word
+bureaucracy|bộ máy quan liêu|noun|C1|government|word
+burgeoning|đang phát triển nhanh|adjective|C2|population|word
+burden|gánh nặng|noun|B1|society|word
+bypass|đi đường vòng, bỏ qua|verb|C1|traffic|word
+cajole|dỗ ngon dỗ ngọt|verb|C2|communication|word
+calamity|thảm họa|noun|C1|natural-disasters|word
+callous|nhẫn tâm|adjective|C2|emotions|word
+camaraderie|tình đồng đội|noun|C2|workplace|word
+candid|thẳng thắn|adjective|C1|communication|word
+candour|sự thẳng thắn|noun|C2|communication|word
+cannibalize|tự hủy hoại nguồn lực|verb|C2|business|word
+canvas|vải bạt, khung vẽ|noun|C1|art|word
+capitulate|đầu hàng|verb|C2|government|word
+capricious|thất thường|adjective|C2|people|word
+captivate|quyến rũ, mê hoặc|verb|C1|art|word
+cardinal|quan trọng nhất|adjective|C2|academic|word
+carefree|vô tư|adjective|B2|personal-life|word
+carnage|sự tàn sát|noun|C2|history|word
+catalyst|chất xúc tác, nhân tố thúc đẩy|noun|C1|science|word
+catastrophe|thảm họa|noun|B2|natural-disasters|word
+categorical|dứt khoát, tuyệt đối|adjective|C2|communication|word
+cater|phục vụ nhu cầu|verb|B2|food-industry|word
+cautionary|mang tính cảnh báo|adjective|C1|health|word
+cavity|lỗ hổng, sâu răng|noun|C1|diseases|word
+cease|chấm dứt|verb|B2|law|word
+celebrity|người nổi tiếng|noun|B1|celebrities|word
+censor|kiểm duyệt|verb|C1|press|word
+censure|khiển trách chính thức|verb|C2|government|word
+cerebral|thuộc trí tuệ|adjective|C2|academic|word
+cessation|sự ngừng lại|noun|C2|health|word
+champion|ủng hộ mạnh mẽ|verb|C1|society|word
+chaotic|hỗn loạn|adjective|B2|society|word
+charisma|sức hút cá nhân|noun|C1|people|word
+charter|hiến chương, thuê bao|noun|C1|law|word
+cherish|trân trọng|verb|B2|family|word
+chide|trách mắng nhẹ|verb|C2|communication|word
+chronic|mãn tính, kéo dài|adjective|B2|diseases|word
+chronological|theo thứ tự thời gian|adjective|C1|history|word
+circumvent|lách tránh|verb|C2|law|word
+civic|thuộc công dân|adjective|C1|society|word
+clandestine|bí mật, lén lút|adjective|C2|crime|word
+clarify|làm rõ|verb|B1|communication|word
+clemency|sự khoan hồng|noun|C2|law|word
+cliché|sáo ngữ|noun|C1|communication|word
+clinical|lâm sàng, khách quan|adjective|C1|health|word
+clout|ảnh hưởng, quyền lực|noun|C2|media|word
+clumsy|vụng về|adjective|B2|body|word
+coalition|liên minh|noun|C1|government|word
+coerce|cưỡng ép|verb|C2|law|word
+cogent|thuyết phục, chặt chẽ|adjective|C2|academic|word
+cognitive|thuộc nhận thức|adjective|C1|education|word
+coherent|mạch lạc|adjective|B2|communication|word
+cohesion|sự gắn kết|noun|C1|society|word
+coincide|trùng hợp|verb|B2|time|word
+collaborate|hợp tác|verb|B1|workplace|word
+collateral|tài sản thế chấp; kèm theo|noun|C2|economy|word
+colleague|đồng nghiệp|noun|B1|workplace|word
+commemorate|kỷ niệm, tưởng niệm|verb|C1|history|word
+commend|khen ngợi; giao phó|verb|C1|workplace|word
+commensurate|tương xứng|adjective|C2|economy|word
+commiserate|chia buồn|verb|C2|emotions|word
+commodity|hàng hóa|noun|C1|economy|word
+compassion|lòng trắc ẩn|noun|B2|emotions|word
+compatible|tương thích|adjective|B2|technology|word
+compel|buộc phải|verb|C1|law|word
+compensate|bù đắp, đền bù|verb|B2|workplace|word
+competent|có năng lực|adjective|B2|workplace|word
+compile|biên soạn, tổng hợp|verb|B2|academic|word
+complacent|tự mãn|adjective|C1|workplace|word
+complement|bổ sung|verb|B2|business|word
+compliance|sự tuân thủ|noun|C1|law|word
+comply|tuân thủ|verb|B2|law|word
+component|thành phần|noun|B1|technology|word
+comprehend|hiểu thấu|verb|B2|education|word
+comprehensive|toàn diện|adjective|B2|academic|word
+comprise|bao gồm|verb|C1|academic|word
+compromise|thỏa hiệp; làm tổn hại|noun|B2|communication|word
+compulsory|bắt buộc|adjective|B2|education|word
+concede|thừa nhận, nhượng bộ|verb|C1|communication|word
+conceive|hình dung, thụ thai|verb|C1|family|word
+concise|súc tích|adjective|C1|communication|word
+concur|đồng ý|verb|C1|communication|word
+condemn|lên án|verb|B2|law|word
+condescending|kẻ cả|adjective|C1|communication|word
+conducive|thuận lợi cho|adjective|C2|education|word
+confiscate|tịch thu|verb|C1|law|word
+conform|tuân theo|verb|C1|society|word
+confrontation|sự đối đầu|noun|B2|society|word
+congestion|sự tắc nghẽn|noun|B2|traffic|word
+conjecture|phỏng đoán|noun|C2|academic|word
+connotation|nghĩa hàm ý|noun|C2|language|word
+conscientious|tận tâm|adjective|C1|workplace|word
+consecutive|liên tiếp|adjective|B2|time|word
+consensus|sự đồng thuận|noun|B2|government|word
+consolidate|củng cố, hợp nhất|verb|C1|business|word
+conspicuous|dễ thấy, nổi bật|adjective|C1|design|word
+constrain|hạn chế, ép buộc|verb|C1|society|word
+contaminate|làm ô nhiễm|verb|B2|pollution|word
+contemplate|suy ngẫm, dự tính|verb|B2|personal-life|word
+contempt|sự khinh bỉ|noun|C1|emotions|word
+contend|tranh đấu; khẳng định|verb|C1|sports|word
+contention|sự tranh cãi, luận điểm|noun|C1|communication|word
+contentious|gây tranh cãi|adjective|C2|society|word
+contingent|phụ thuộc; nhóm người|adjective|C2|business|word
+contradict|mâu thuẫn, phản bác|verb|B2|communication|word
+controversy|cuộc tranh cãi|noun|B2|media|word
+conundrum|vấn đề nan giải|noun|C2|academic|word
+convene|triệu tập họp|verb|C1|government|word
+conventional|thông thường, truyền thống|adjective|B2|culture|word
+converge|hội tụ|verb|C1|science|word
+conversely|ngược lại|adverb|C1|academic|word
+conviction|niềm tin; sự kết án|noun|C1|law|word
+convincing|thuyết phục|adjective|B1|communication|word
+cordial|thân mật|adjective|C1|communication|word
+cornerstone|nền tảng|noun|C1|construction|word
+correlation|sự tương quan|noun|B2|science|word
+corroborate|chứng thực, củng cố|verb|C2|law|word
+corrupt|tham nhũng, làm hỏng|adjective|B2|government|word
+counterfeit|hàng giả|adjective|C1|crime|word
+counterpart|đối tác tương ứng|noun|C1|workplace|word
+courteous|lịch sự|adjective|B2|communication|word
+covert|bí mật, kín đáo|adjective|C2|government|word
+covet|thèm muốn|verb|C2|emotions|word
+crackdown|sự trấn áp|noun|C1|law|word
+craftsmanship|tay nghề thủ công|noun|C1|design|word
+credibility|sự đáng tin cậy|noun|C1|media|word
+crippling|làm tê liệt|adjective|C1|economy|word
+crisis|khủng hoảng|noun|B1|economy|word
+criterion|tiêu chí|noun|B2|academic|word
+crucial|then chốt|adjective|B1|academic|word
+crude|thô, chưa tinh chế|adjective|B2|environment|word
+culinary|thuộc nấu ăn|adjective|C1|food|word
+culminate|kết thúc bằng, đạt đỉnh|verb|C1|history|word
+culpable|có tội, đáng trách|adjective|C2|law|word
+cultivate|trau dồi, canh tác|verb|B2|rural-life|word
+cumbersome|nặng nề, cồng kềnh|adjective|C2|technology|word
+curate|lựa chọn và sắp xếp|verb|C1|museums|word
+curb|kiềm chế|verb|B2|traffic|word
+curriculum|chương trình học|noun|B2|education|word
+cursory|sơ sài, vội vàng|adjective|C2|workplace|word
+curtail|cắt giảm|verb|C1|economy|word
+custody|quyền nuôi con; sự giam giữ|noun|C1|family|word
+cynical|hoài nghi, châm biếm|adjective|C1|people|word
+dabble|thử qua loa|verb|C1|personal-life|word
+daft|ngớ ngẩn|adjective|C2|people|word
+dampen|làm ẩm; làm giảm|verb|C1|emotions|word
+daring|táo bạo|adjective|B2|sports|word
+daunting|đáng ngại, khó khăn|adjective|C1|education|word
+dawdle|la cà, lần lữa|verb|C2|time|word
+dazzle|làm lóa mắt|verb|C2|art|word
+deadlock|bế tắc|noun|C1|government|word
+dearth|sự thiếu hụt|noun|C2|economy|word
+debacle|thất bại thảm hại|noun|C2|business|word
+debase|làm giảm giá trị|verb|C2|economy|word
+debilitate|làm suy yếu|verb|C2|diseases|word
+debris|mảnh vỡ, đống đổ nát|noun|C1|natural-disasters|word
+debut|màn ra mắt|noun|B2|art|word
+decadent|suy đồi, xa hoa|adjective|C2|lifestyle|word
+deceased|đã qua đời|adjective|C1|law|word
+deceit|sự lừa dối|noun|C1|crime|word
+decentralize|phân quyền|verb|C1|government|word
+decipher|giải mã|verb|C1|language|word
+decisive|quyết đoán, mang tính quyết định|adjective|B2|people|word
+declaim|diễn thuyết hùng hồn|verb|C2|communication|word
+decline|từ chối; suy giảm|verb|B1|economy|word
+decorum|sự đúng mực|noun|C2|communication|word
+decoy|mồi nhử|noun|C2|crime|word
+decry|lên án, chê bai|verb|C2|media|word
+deduce|suy luận|verb|C1|academic|word
+dedicate|cống hiến|verb|B2|workplace|word
+deem|cho là|verb|C1|law|word
+deface|làm hư bề mặt|verb|C2|museums|word
+defame|phỉ báng|verb|C2|press|word
+default|mặc định; không trả được nợ|noun|C1|economy|word
+defect|khuyết điểm; đào tẩu|noun|B2|design|word
+defer|hoãn lại; nhường|verb|C1|workplace|word
+deference|sự tôn trọng|noun|C2|communication|word
+deficiency|sự thiếu hụt|noun|C1|nutrition|word
+deficit|thâm hụt|noun|C1|economy|word
+defile|làm ô uế|verb|C2|environment|word
+define|xác định, định nghĩa|verb|B1|language|word
+deft|khéo léo|adjective|C2|design|word
+defunct|không còn tồn tại|adjective|C2|business|word
+defuse|làm dịu tình hình|verb|C2|communication|word
+defy|bất chấp, thách thức|verb|C1|society|word
+degenerate|thoái hóa|verb|C2|health|word
+degrade|làm xấu đi, hạ thấp|verb|C1|environment|word
+dehydrate|mất nước|verb|C1|health|word
+deity|vị thần|noun|C2|culture|word
+dejected|chán nản|adjective|C1|emotions|word
+delegate|giao phó, ủy quyền|verb|B2|workplace|word
+deleterious|có hại|adjective|C2|health|word
+deliberate|có chủ đích; cân nhắc|adjective|B2|communication|word
+delineate|phác họa rõ ràng|verb|C2|academic|word
+delinquency|tội phạm vị thành niên|noun|C1|crime|word
+deluge|trận lụt lớn, tràn ngập|noun|C2|natural-disasters|word
+delusion|ảo tưởng|noun|C1|mental-health|word
+demeanour|thái độ, cách cư xử|noun|C1|people|word
+demise|sự chấm dứt, sự qua đời|noun|C1|history|word
+democracy|nền dân chủ|noun|B2|government|word
+demolish|phá hủy|verb|B2|construction|word
+demonstrate|chứng minh, biểu tình|verb|B1|academic|word
+demoralize|làm mất tinh thần|verb|C1|workplace|word
+denounce|tố cáo|verb|C1|media|word
+dense|dày đặc|adjective|B2|population|word
+depict|mô tả, khắc họa|verb|B2|art|word
+deplete|làm cạn kiệt|verb|C1|environment|word
+deplore|lấy làm tiếc, phản đối|verb|C2|society|word
+deploy|triển khai|verb|C1|technology|word
+deport|trục xuất|verb|C1|government|word
+deposit|tiền đặt cọc, trầm tích|noun|B2|economy|word
+deprive|tước đoạt|verb|B2|society|word
+deputy|người đại diện, phó|noun|C1|government|word
+derelict|bị bỏ hoang|adjective|C2|architecture|word
+derive|có nguồn gốc từ|verb|C1|academic|word
+derogatory|mang ý xúc phạm|adjective|C2|communication|word
+desolate|hoang vắng, đau khổ|adjective|C1|rural-life|word
+desperate|tuyệt vọng, liều lĩnh|adjective|B2|emotions|word
+despise|khinh bỉ|verb|C1|emotions|word
+destitute|nghèo rớt mồng tơi|adjective|C2|society|word
+detain|giam giữ|verb|C1|crime|word
+deter|ngăn chặn|verb|C1|crime|word
+deteriorate|xấu đi|verb|B2|health|word
+detrimental|có hại|adjective|C1|health|word
+devastate|tàn phá|verb|B2|natural-disasters|word
+deviate|đi lệch|verb|C1|academic|word
+devious|xảo quyệt|adjective|C2|people|word
+ devise|nghĩ ra, sáng chế|verb|C1|technology|word
+devoid|không có, thiếu hẳn|adjective|C2|academic|word
+devolve|chuyển giao (quyền)|verb|C2|government|word
+dexterity|sự khéo tay|noun|C2|body|word
+diagnose|chẩn đoán|verb|B2|health|word
+dialect|phương ngữ|noun|C1|language|word
+dictate|ra lệnh, quy định|verb|B2|communication|word
+diffuse|lan tỏa|verb|C1|science|word
+digress|lạc đề|verb|C2|communication|word
+dilapidated|hư hỏng, sập xệ|adjective|C2|housing|word
+dilemma|tình huống khó xử|noun|B2|personal-life|word
+diligent|siêng năng|adjective|B2|workplace|word
+dilute|pha loãng; làm suy giảm|verb|C1|science|word
+diminish|giảm bớt|verb|B2|economy|word
+din|tiếng ồn ào|noun|C2|pollution|word
+dire|thảm khốc, cấp bách|adjective|C1|economy|word
+discard|loại bỏ|verb|B2|environment|word
+discern|nhận ra, phân biệt|verb|C1|academic|word
+disclose|tiết lộ|verb|B2|press|word
+discrepancy|sự khác biệt, sai lệch|noun|C1|academic|word
+discretion|sự tùy nghi, kín đáo|noun|C1|law|word
+discriminate|phân biệt đối xử|verb|B2|society|word
+disdain|coi khinh|noun|C2|emotions|word
+disembark|xuống tàu, xuống máy bay|verb|C1|travel|word
+disenchanted|hết say mê, vỡ mộng|adjective|C2|emotions|word
+disgruntled|bất mãn|adjective|C1|workplace|word
+disguise|hóa trang, che giấu|verb|B2|crime|word
+dishearten|làm nản lòng|verb|C1|emotions|word
+disillusionment|sự vỡ mộng|noun|C2|personal-life|word
+disintegrate|tan rã|verb|C1|construction|word
+disinterested|khách quan, không thiên vị|adjective|C2|law|word
+dismal|u ám, tồi tệ|adjective|C1|emotions|word
+dismantle|tháo dỡ|verb|C1|construction|word
+disparage|chê bai, hạ thấp|verb|C2|communication|word
+disparate|hoàn toàn khác nhau|adjective|C2|academic|word
+disparity|sự chênh lệch|noun|C1|society|word
+dispatch|gửi đi, cử đi|verb|C1|business|word
+dispel|xua tan|verb|C1|communication|word
+disperse|phân tán, giải tán|verb|C1|population|word
+displace|làm mất chỗ ở, thay thế|verb|C1|population|word
+disproportionate|không cân xứng|adjective|C1|society|word
+dispute|tranh chấp|noun|B2|law|word
+disregard|xem nhẹ, bỏ qua|verb|C1|law|word
+disrupt|làm gián đoạn|verb|B2|technology|word
+dissent|sự bất đồng chính kiến|noun|C1|government|word
+dissipate|tiêu tan, lãng phí|verb|C2|environment|word
+dissuade|khuyên can|verb|C1|communication|word
+distort|làm méo mó, xuyên tạc|verb|C1|media|word
+distract|làm xao nhãng|verb|B1|education|word
+distraught|quẫn trí|adjective|C2|emotions|word
+diverge|phân kỳ, rẽ nhánh|verb|C2|academic|word
+divert|chuyển hướng|verb|C1|traffic|word
+divulge|tiết lộ (bí mật)|verb|C2|press|word
+docile|ngoan ngoãn, dễ bảo|adjective|C2|animals|word
+dogmatic|giáo điều|adjective|C2|communication|word
+domain|lĩnh vực, tên miền|noun|C1|technology|word
+domestic|trong nước, thuộc gia đình|adjective|B1|family|word
+dominant|chiếm ưu thế|adjective|B2|society|word
+donate|quyên góp|verb|B1|society|word
+doomed|bị định đoạt thất bại|adjective|C1|environment|word
+dormant|ngủ yên, không hoạt động|adjective|C2|science|word
+dose|liều lượng|noun|B1|health|word
+downturn|sự suy thoái|noun|C1|economy|word
+drastic|quyết liệt, mạnh mẽ|adjective|B2|environment|word
+dread|nỗi sợ hãi|noun|C1|emotions|word
+dreary|buồn tẻ, ảm đạm|adjective|C2|emotions|word
+drought|hạn hán|noun|B2|climate-change|word
+drudgery|việc cực nhọc tẻ nhạt|noun|C2|workplace|word
+dubious|đáng ngờ|adjective|C1|law|word
+dwindle|giảm dần|verb|C1|wildlife|word
+eager|háo hức|adjective|B2|emotions|word
+earmark|dành riêng (ngân sách)|verb|C2|government|word
+earnest|nghiêm túc, chân thành|adjective|C1|people|word
+ease|sự dễ dàng; làm dịu|noun|B2|health|word
+eavesdrop|nghe lén|verb|C1|crime|word
+ebb|rút xuống, suy giảm|verb|C2|nature|word
+eccentric|lập dị|adjective|C1|people|word
+eclipse|nhật/nguyệt thực; lu mờ|noun|C1|universe|word
+ecology|hệ sinh thái|noun|B2|environment|word
+economical|tiết kiệm|adjective|B2|economy|word
+ecosystem|hệ sinh thái|noun|B2|environment|word
+ecstatic|ngây ngất, sung sướng|adjective|C1|emotions|word
+edible|ăn được|adjective|B2|food|word
+eerie|kỳ lạ, rùng rợn|adjective|C2|emotions|word
+efficacy|hiệu lực, hiệu quả|noun|C2|health|word
+egalitarian|bình đẳng|adjective|C2|society|word
+elaborate|chi tiết, tỉ mỉ|adjective|B2|communication|word
+elapse|trôi qua (thời gian)|verb|C1|time|word
+elated|phấn khởi|adjective|C1|emotions|word
+elective|tự chọn|adjective|C1|university|word
+elegant|thanh lịch, tao nhã|adjective|B2|design|word
+elicit|gợi ra, khơi gợi|verb|C1|communication|word
+eligible|đủ điều kiện|adjective|B2|law|word
+eliminate|loại bỏ|verb|B1|health|word
+elongated|kéo dài|adjective|C2|design|word
+elucidate|làm sáng tỏ|verb|C2|academic|word
+elude|trốn tránh, khó nắm bắt|verb|C2|crime|word
+emaciated|gầy trơ xương|adjective|C2|diseases|word
+embargo|lệnh cấm vận|noun|C2|economy|word
+embark|bắt đầu, lên tàu|verb|C1|travel|word
+embellish|tô điểm, thêm thắt|verb|C1|design|word
+embezzle|biển thủ|verb|C2|crime|word
+emblem|biểu tượng|noun|C1|culture|word
+embody|hiện thân cho|verb|C1|academic|word
+embrace|đón nhận, ôm|verb|B2|culture|word
+emerge|xuất hiện|verb|B2|society|word
+eminent|xuất chúng, lỗi lạc|adjective|C1|academic|word
+emission|khí thải|noun|B2|pollution|word
+empathy|sự đồng cảm|noun|B2|emotions|word
+empirical|thực nghiệm|adjective|C1|science|word
+emulate|noi gương, mô phỏng|verb|C1|technology|word
+enact|ban hành (luật)|verb|C1|law|word
+enchant|làm mê hoặc|verb|C1|art|word
+encompass|bao quát|verb|C1|academic|word
+encroach|xâm phạm|verb|C2|environment|word
+endeavour|nỗ lực|verb|B2|workplace|word
+endemic|đặc hữu, phổ biến ở địa phương|adjective|C2|diseases|word
+endorse|chứng thực, ủng hộ|verb|C1|marketing|word
+endow|ban tặng, tài trợ|verb|C2|university|word
+endure|chịu đựng, kéo dài|verb|B2|health|word
+enforce|thực thi|verb|B2|law|word
+engage|tham gia, thu hút|verb|B1|education|word
+engender|sinh ra, gây ra|verb|C2|society|word
+engrave|khắc|verb|C1|art|word
+engross|thu hút hoàn toàn|verb|C2|art|word
+enigma|điều bí ẩn|noun|C2|history|word
+enlighten|khai sáng|verb|C1|education|word
+enmity|sự thù hằn|noun|C2|society|word
+enormity|sự to lớn; sự tàn bạo|noun|C2|history|word
+ensue|theo sau, xảy ra sau đó|verb|C1|natural-disasters|word
+entail|kéo theo, đòi hỏi|verb|C1|workplace|word
+entice|lôi kéo, dụ dỗ|verb|C1|marketing|word
+entitle|cho quyền; đặt tên|verb|B2|law|word
+entrepreneur|doanh nhân|noun|B2|business|word
+enumerate|liệt kê|verb|C2|academic|word
+envisage|hình dung|verb|C1|personal-life|word
+envoy|phái viên|noun|C2|government|word
+ephemeral|phù du, chóng tàn|adjective|C2|time|word
+epic|sử thi, hoành tráng|adjective|C1|art|word
+epidemic|dịch bệnh|noun|B2|diseases|word
+epitome|hình mẫu tiêu biểu|noun|C2|academic|word
+equilibrium|trạng thái cân bằng|noun|C1|science|word
+equitable|công bằng|adjective|C1|law|word
+equivalent|tương đương|adjective|B2|academic|word
+eradicate|diệt trừ hoàn toàn|verb|C1|diseases|word
+erode|xói mòn|verb|C1|environment|word
+erratic|thất thường|adjective|C1|people|word
+erroneous|sai lầm|adjective|C1|academic|word
+erupt|phun trào, bùng nổ|verb|B2|natural-disasters|word
+escalate|leo thang|verb|B2|society|word
+escort|hộ tống, người hộ tống|verb|C1|travel|word
+esoteric|bí truyền, khó hiểu|adjective|C2|academic|word
+espouse|ủng hộ, tán thành|verb|C2|society|word
+essence|bản chất|noun|B2|academic|word
+esteem|sự kính trọng|noun|C1|emotions|word
+estrange|làm xa cách|verb|C2|family|word
+eternal|vĩnh cửu|adjective|B2|time|word
+ethical|đạo đức, hợp luân lý|adjective|B2|society|word
+ethnic|thuộc dân tộc|adjective|B2|culture|word
+evacuate|sơ tán|verb|B2|natural-disasters|word
+evade|trốn tránh|verb|C1|crime|word
+evaluate|đánh giá|verb|B1|education|word
+evaporate|bốc hơi|verb|B2|science|word
+evident|hiển nhiên|adjective|B2|academic|word
+evoke|gợi lên|verb|C1|art|word
+exacerbate|làm trầm trọng hơn|verb|C1|pollution|word
+exalt|tôn vinh|verb|C2|culture|word
+exasperate|làm phát cáu|verb|C1|emotions|word
+excavate|khai quật|verb|C1|history|word
+exceed|vượt quá|verb|B1|academic|word
+excel|xuất sắc|verb|B2|education|word
+exclude|loại trừ|verb|B1|society|word
+exclusive|độc quyền, riêng biệt|adjective|B2|business|word
+excursion|chuyến đi chơi ngắn|noun|B2|travel|word
+exemplify|là ví dụ điển hình|verb|C1|academic|word
+exempt|miễn trừ|adjective|C1|law|word
+exert|gây ra, áp dụng (sức mạnh)|verb|C1|health|word
+exhaustive|toàn diện, kỹ lưỡng|adjective|C1|academic|word
+exhilarating|hứng khởi|adjective|C1|sports|word
+exodus|sự di cư ồ ạt|noun|C2|population|word
+exorbitant|giá cắt cổ|adjective|C2|shopping|word
+expedite|xúc tiến nhanh|verb|C2|business|word
+expel|đuổi học, trục xuất|verb|B2|education|word
+expenditure|chi tiêu|noun|C1|economy|word
+expertise|chuyên môn|noun|B2|workplace|word
+explicit|rõ ràng, dứt khoát|adjective|B2|communication|word
+exploit|khai thác, bóc lột|verb|B2|environment|word
+exponential|theo cấp số nhân|adjective|C1|science|word
+extol|ca ngợi|verb|C2|communication|word
+extract|chiết xuất, trích ra|verb|B2|science|word
+extraneous|không cần thiết, ngoại lai|adjective|C2|academic|word
+extravagant|xa hoa, phóng đãng|adjective|B2|shopping|word
+exuberant|hân hoan, tràn đầy sức sống|adjective|C2|emotions|word
+fabricate|bịa đặt, chế tạo|verb|C1|press|word
+facet|lĩnh vực, khía cạnh|noun|C1|academic|word
+facilitate|tạo điều kiện|verb|B2|education|word
+faction|nhóm phái|noun|C1|government|word
+fallacy|ngụy biện, quan niệm sai|noun|C1|academic|word
+falter|chùn bước, yếu ớt|verb|C2|economy|word
+famine|nạn đói|noun|B2|developing-world|word
+fanatic|người cuồng tín|noun|C1|sports|word
+farce|trò hề|noun|C2|society|word
+fascinate|mê hoặc|verb|B1|museums|word
+fatal|gây chết người|adjective|B2|health|word
+fatigue|sự mệt mỏi|noun|B2|fitness|word
+faulty|bị lỗi|adjective|B2|construction|word
+feasible|khả thi|adjective|B2|business|word
+feat|kỳ tích|noun|C1|sports|word
+fecund|màu mỡ, sinh sôi|adjective|C2|rural-life|word
+felony|trọng tội|noun|C2|crime|word
+ferocious|dữ tợn|adjective|C1|wildlife|word
+fertile|màu mỡ, phì nhiêu|adjective|B2|rural-life|word
+fervent|nhiệt thành|adjective|C1|emotions|word
+fickle|hay thay đổi|adjective|C2|people|word
+fidelity|sự trung thành, độ trung thực|noun|C2|media|word
+fierce|dữ dội, khốc liệt|adjective|B2|wildlife|word
+figurative|nghĩa bóng|adjective|C1|language|word
+flagrant|rõ rành rành|adjective|C2|law|word
+flair|năng khiếu, phong cách|noun|C1|design|word
+flamboyant|diêm dúa, rực rỡ|adjective|C2|design|word
+flawed|có khiếm khuyết|adjective|C1|academic|word
+flee|chạy trốn|verb|B2|crime|word
+fleet|đội tàu; nhanh nhẹn|noun|C1|transport|word
+flexible|linh hoạt|adjective|B1|workplace|word
+flimsy|mỏng manh, không đáng tin|adjective|C1|construction|word
+flourish|phát triển mạnh|verb|B2|business|word
+fluctuate|dao động|verb|B2|economy|word
+fluent|lưu loát|adjective|B1|language|word
+flustered|bối rối, luống cuống|adjective|C1|emotions|word
+foil|làm thất bại; lá kim loại|verb|C2|crime|word
+foliage|tán lá|noun|C2|plants|word
+forage|kiếm ăn, tìm kiếm|verb|C2|wildlife|word
+forbearance|sự nhẫn nhịn|noun|C2|emotions|word
+foreboding|linh cảm chẳng lành|noun|C2|emotions|word
+forefront|vị trí hàng đầu|noun|C1|technology|word
+foremost|hàng đầu|adjective|C1|academic|word
+forfeit|mất (quyền, tiền) do vi phạm|verb|C1|sports|word
+forge|rèn, tạo dựng; làm giả|verb|C1|workplace|word
+formidable|đáng gờm, hùng mạnh|adjective|C1|society|word
+formulate|hình thành, xây dựng|verb|B2|academic|word
+forsake|từ bỏ, ruồng bỏ|verb|C2|family|word
+forthcoming|sắp tới; cởi mở|adjective|C1|media|word
+fortify|củng cố, tăng cường|verb|C1|nutrition|word
+fortnight|hai tuần|noun|C1|time|word
+foster|nuôi dưỡng, thúc đẩy|verb|B2|family|word
+fracture|gãy xương; rạn nứt|noun|B2|health|word
+fragile|mong manh, dễ vỡ|adjective|B2|health|word
+fragment|mảnh vỡ|noun|B2|history|word
+fragrant|thơm|adjective|B2|plants|word
+frantic|cuống cuồng|adjective|C1|emotions|word
+fraud|gian lận|noun|B2|crime|word
+fraught|đầy (rủi ro, căng thẳng)|adjective|C2|emotions|word
+frenzy|cơn cuồng nhiệt|noun|C2|emotions|word
+friction|ma sát, xích mích|noun|C1|society|word
+frigid|lạnh giá, lạnh nhạt|adjective|C1|climate-change|word
+frugal|tiết kiệm, giản dị|adjective|C1|lifestyle|word
+frustrate|làm thất vọng|verb|B1|emotions|word
+fugitive|người trốn chạy|noun|C1|crime|word
+fulfil|hoàn thành, thỏa mãn|verb|B1|personal-life|word
+fumble|lóng ngóng, mò mẫm|verb|C2|sports|word
+fungus|nấm|noun|C1|plants|word
+futile|vô ích|adjective|C1|workplace|word
+gadget|thiết bị nhỏ tiện ích|noun|B2|technology|word
+gallant|dũng cảm, hào hoa|adjective|C2|history|word
+garish|lòe loẹt|adjective|C2|design|word
+garner|thu thập, tích lũy|verb|C1|business|word
+gauge|đo lường, ước lượng|verb|C1|science|word
+gaunt|hốc hác|adjective|C2|diseases|word
+generic|chung, không có thương hiệu|adjective|B2|marketing|word
+generous|hào phóng|adjective|A2|people|word
+genesis|nguồn gốc, khởi nguyên|noun|C2|science|word
+genocide|diệt chủng|noun|C2|history|word
+genuine|chân thật, chính hãng|adjective|B1|people|word
+geography|địa lý|noun|B1|science|word
+germinate|nảy mầm|verb|C1|plants|word
+ghastly|kinh khủng|adjective|C2|emotions|word
+gimmick|chiêu trò quảng cáo|noun|C2|marketing|word
+glacial|băng giá; cực chậm|adjective|C2|climate-change|word
+glamorous|quyến rũ, hào nhoáng|adjective|B2|celebrities|word
+glaring|rõ rệt, chói mắt|adjective|C1|media|word
+glean|thu thập (thông tin)|verb|C2|academic|word
+glee|niềm vui sướng|noun|C2|emotions|word
+glimpse|thoáng thấy|noun|B2|personal-life|word
+gloat|hả hê (đắc chí)|verb|C2|emotions|word
+glossy|bóng loáng|adjective|C1|marketing|word
+glut|sự dư thừa|noun|C2|food-industry|word
+gratify|làm hài lòng|verb|C1|emotions|word
+gratitude|lòng biết ơn|noun|B1|emotions|word
+gratuitous|không cần thiết, vô cớ|adjective|C2|media|word
+grave|nghiêm trọng; ngôi mộ|adjective|C1|health|word
+gregarious|thích giao du|adjective|C2|people|word
+grievance|nỗi bất bình, khiếu nại|noun|C1|law|word
+grim|ảm đạm, nghiệt ngã|adjective|C1|society|word
+groom|làm quen, huấn luyện|verb|C1|employment|word
+grotesque|kỳ dị, lố bịch|adjective|C2|art|word
+grudge|mối hằn thù|noun|C1|emotions|word
+gruelling|mệt lử, gian khổ|adjective|C2|fitness|word
+guile|xảo trá|noun|C2|crime|word
+guise|vỏ bọc, hình thức|noun|C2|crime|word
+gullible|nhẹ dạ, cả tin|adjective|C1|people|word
+habitual|theo thói quen|adjective|B2|unhealthy-habits|word
+haggle|mặc cả|verb|C2|shopping|word
+hail|ca ngợi; mưa đá|verb|C1|press|word
+hamper|cản trở|verb|C1|workplace|word
+haphazard|tùy tiện, lộn xộn|adjective|C2|design|word
+harass|quấy rối|verb|B2|crime|word
+harbinger|điềm báo trước|noun|C2|history|word
+hardship|khó khăn gian khổ|noun|B2|developing-world|word
+hardy|khỏe dai, chịu đựng tốt|adjective|C1|plants|word
+harmonious|hài hòa|adjective|B2|art|word
+harsh|khắc nghiệt|adjective|B2|climate-change|word
+haughty|kiêu kỳ|adjective|C2|people|word
+haven|nơi trú ẩn an toàn|noun|C1|travel|word
+havoc|sự tàn phá hỗn loạn|noun|C2|natural-disasters|word
+hazard|mối nguy hiểm|noun|B2|workplace|word
+headway|tiến bộ|noun|C2|workplace|word
+hearsay|tin đồn|noun|C2|courts|word
+hectic|hối hả, bận rộn|adjective|B2|workplace|word
+hefty|to lớn, đáng kể|adjective|C1|economy|word
+hegemony|quyền bá chủ|noun|C2|government|word
+heinous|cực kỳ tàn ác|adjective|C2|crime|word
+herald|báo trước, loan báo|verb|C1|history|word
+hereditary|di truyền|adjective|C1|diseases|word
+heritage|di sản|noun|B2|museums|word
+hierarchy|hệ thống thứ bậc|noun|C1|workplace|word
+hinder|cản trở|verb|B2|education|word
+hinge|xoay quanh, bản lề|verb|C1|academic|word
+hoard|tích trữ|verb|C1|economy|word
+hostile|thù địch|adjective|B2|society|word
+hover|lơ lửng, do dự|verb|C1|technology|word
+hub|trung tâm đầu mối|noun|C1|transport|word
+hue|sắc thái màu|noun|C2|art|word
+humane|nhân đạo|adjective|C1|society|word
+humdrum|đơn điệu, nhàm chán|adjective|C2|workplace|word
+humid|ẩm ướt|adjective|B2|climate-change|word
+humility|sự khiêm nhường|noun|C1|people|word
+hurl|ném mạnh|verb|C1|sports|word
+hurricane|bão cuồng phong|noun|B2|natural-disasters|word
+husbandry|việc chăn nuôi, quản lý|noun|C2|rural-life|word
+hygiene|vệ sinh|noun|B2|health|word
+hypocrisy|sự đạo đức giả|noun|C1|society|word
+hypothesis|giả thuyết|noun|B2|science|word
+iconoclast|người phá bỏ lề thói|noun|C2|culture|word
+ideology|hệ tư tưởng|noun|C1|government|word
+idle|nhàn rỗi, vu vơ|adjective|B2|workplace|word
+idolize|thần tượng hóa|verb|C1|celebrities|word
+ignite|đốt cháy, khơi mào|verb|C1|society|word
+illicit|bất hợp pháp|adjective|C2|crime|word
+illiterate|mù chữ|adjective|C1|education|word
+illuminate|chiếu sáng, làm rõ|verb|B2|design|word
+illusion|ảo ảnh|noun|B2|art|word
+illustrious|nổi tiếng lẫy lừng|adjective|C2|history|word
+imminent|sắp xảy ra|adjective|C1|natural-disasters|word
+immerse|đắm chìm|verb|B2|language|word
+immaculate|hoàn hảo, tinh tươm|adjective|C2|hygiene|word
+imbalance|sự mất cân bằng|noun|C1|society|word
+imbue|thấm nhuần|verb|C2|education|word
+immense|bao la, to lớn|adjective|B2|universe|word
+immigrate|nhập cư|verb|B2|population|word
+immunity|sự miễn dịch, quyền miễn trừ|noun|C1|health|word
+impair|làm suy yếu|verb|C1|health|word
+impartial|công bằng, không thiên vị|adjective|C1|law|word
+impassive|vô cảm, lạnh lùng|adjective|C2|emotions|word
+impeccable|không chê vào đâu được|adjective|C1|design|word
+impede|cản trở|verb|C1|traffic|word
+impending|sắp đến (thường xấu)|adjective|C2|climate-change|word
+imperative|cấp bách, bắt buộc|adjective|C1|environment|word
+imperceptible|không nhận ra được|adjective|C2|science|word
+imperial|thuộc đế chế|adjective|C1|history|word
+imperil|gây nguy hiểm|verb|C2|wildlife|word
+impersonal|khách quan, thiếu tình cảm|adjective|C1|communication|word
+impersonate|giả danh|verb|C1|crime|word
+impetus|động lực thúc đẩy|noun|C1|business|word
+implausible|khó tin|adjective|C2|academic|word
+implement|thực hiện|verb|B2|business|word
+implicate|làm liên lụy|verb|C1|law|word
+implore|van xin|verb|C2|communication|word
+impose|áp đặt|verb|B2|government|word
+impoverish|làm nghèo đi|verb|C2|developing-world|word
+impromptu|ứng khẩu, không chuẩn bị|adjective|C1|communication|word
+impropriety|hành vi không đúng mực|noun|C2|law|word
+improvise|ứng biến|verb|C1|art|word
+impudent|xấc xược|adjective|C2|people|word
+impulse|xung lực, sự bốc đồng|noun|B2|emotions|word
+inadequate|không đủ, thiếu năng lực|adjective|B2|education|word
+inadvertent|vô tình|adjective|C2|workplace|word
+inanimate|vô tri|adjective|C2|science|word
+inaugurate|khánh thành, nhậm chức|verb|C1|government|word
+incentive|động lực khuyến khích|noun|B2|business|word
+incessant|không ngừng|adjective|C2|pollution|word
+incidence|tỷ lệ mắc, sự xuất hiện|noun|C1|diseases|word
+incisive|sắc bén|adjective|C2|communication|word
+inclination|khuynh hướng|noun|C1|emotions|word
+inclusive|bao gồm, hòa nhập|adjective|B2|society|word
+incongruous|không thích hợp, lạc lõng|adjective|C2|design|word
+inconspicuous|kín đáo, không nổi bật|adjective|C2|design|word
+incorporate|kết hợp, sáp nhập|verb|B2|business|word
+increment|sự tăng thêm|noun|C2|economy|word
+incriminate|buộc tội|verb|C2|law|word
+incumbent|đương nhiệm|adjective|C2|government|word
+incur|gánh chịu|verb|C1|economy|word
+indebted|mắc nợ, biết ơn|adjective|C1|economy|word
+indefatigable|không mệt mỏi|adjective|C2|workplace|word
+indelible|không thể phai mờ|adjective|C2|history|word
+indemnity|sự bồi thường|noun|C2|law|word
+indict|truy tố|verb|C2|law|word
+indifferent|thờ ơ|adjective|B2|emotions|word
+indigenous|bản địa|adjective|C1|wildlife|word
+indignant|phẫn nộ|adjective|C1|emotions|word
+indispensable|không thể thiếu|adjective|C1|workplace|word
+induce|gây ra, thuyết phục|verb|C1|science|word
+indulge|nuông chiều, chiều theo|verb|B2|lifestyle|word
+ineffable|không thể diễn tả|adjective|C2|emotions|word
+inept|kém cỏi, vụng về|adjective|C1|workplace|word
+inertia|quán tính, sự trì trệ|noun|C2|science|word
+inevitable|không thể tránh khỏi|adjective|B2|society|word
+inferior|kém hơn|adjective|B2|shopping|word
+infest|xâm nhập (sâu bọ)|verb|C2|plants|word
+inflict|gây ra (đau khổ)|verb|C1|society|word
+influential|có ảnh hưởng|adjective|B2|media|word
+influx|làn sóng (người, hàng hóa)|noun|C1|population|word
+infrastructure|cơ sở hạ tầng|noun|B2|urbanisation|word
+infringe|xâm phạm|verb|C1|law|word
+ingenious|khéo léo, sáng tạo|adjective|C1|technology|word
+ingrained|ăn sâu, ăn sâu bám rễ|adjective|C2|lifestyle|word
+inhabit|sinh sống ở|verb|B2|wildlife|word
+inherent|vốn có|adjective|C1|academic|word
+inhibit|ức chế, ngăn cản|verb|C1|mental-health|word
+inimical|có hại, thù địch|adjective|C2|environment|word
+initiate|khởi xướng|verb|B2|business|word
+inject|tiêm, đưa vào|verb|B2|health|word
+innate|bẩm sinh|adjective|C1|education|word
+innocuous|vô hại|adjective|C2|health|word
+innovative|đổi mới, sáng tạo|adjective|B2|technology|word
+innumerable|vô số|adjective|C1|academic|word
+inordinate|quá mức|adjective|C2|health|word
+inquiry|cuộc điều tra, câu hỏi|noun|B1|law|word
+insatiable|không thể thỏa mãn|adjective|C2|emotions|word
+inscribe|khắc, ghi|verb|C1|museums|word
+insidious|âm thầm nguy hiểm|adjective|C2|diseases|word
+insight|sự thấu hiểu|noun|B2|education|word
+insolvent|mất khả năng thanh toán|adjective|C2|economy|word
+instigate|khuấy động, xúi giục|verb|C1|crime|word
+instil|thấm sâu, gieo vào|verb|C2|education|word
+insurmountable|không thể vượt qua|adjective|C2|economy|word
+intact|nguyên vẹn|adjective|C1|museums|word
+intangible|vô hình|adjective|C1|culture|word
+integral|thiết yếu|adjective|B2|academic|word
+integrate|hòa nhập, tích hợp|verb|B2|society|word
+integrity|sự chính trực, tính toàn vẹn|noun|B2|workplace|word
+intellect|trí tuệ|noun|C1|education|word
+intelligible|dễ hiểu|adjective|C2|communication|word
+intense|mãnh liệt|adjective|B2|emotions|word
+intercept|chặn bắt|verb|C1|crime|word
+interim|tạm thời|adjective|C1|business|word
+interject|ngắt lời|verb|C2|communication|word
+intermediary|trung gian|noun|C1|business|word
+intermittent|gián đoạn, từng đợt|adjective|C1|diseases|word
+interrogate|thẩm vấn|verb|C1|crime|word
+intertwine|gắn bó chặt chẽ|verb|C2|culture|word
+intervene|can thiệp|verb|B2|government|word
+intimidate|đe dọa|verb|B2|crime|word
+intolerable|không thể chấp nhận|adjective|C1|pollution|word
+intransigent|cứng đầu, không nhượng bộ|adjective|C2|government|word
+intricate|phức tạp, rắc rối|adjective|C1|design|word
+intrigue|kích thích tò mò; âm mưu|verb|B2|art|word
+intrinsic|nội tại, vốn có|adjective|C1|academic|word
+introspection|sự tự suy ngẫm|noun|C2|mental-health|word
+intrude|xâm nhập, quấy rầy|verb|C1|crime|word
+intuition|trực giác|noun|B2|mental-health|word
+inundate|tràn ngập|verb|C2|natural-disasters|word
+invade|xâm lược|verb|B2|history|word
+invariably|luôn luôn, không đổi|adverb|C1|academic|word
+inveigle|dụ dỗ, lôi kéo|verb|C2|crime|word
+invert|đảo ngược|verb|C1|science|word
+invigorate|làm sinh lực|verb|C2|fitness|word
+invoke|viện dẫn, kêu gọi|verb|C1|law|word
+involuntary|không tự chủ|adjective|C1|body|word
+irate|giận dữ|adjective|C2|emotions|word
+ironic|mỉa mai|adjective|B2|language|word
+irreparable|không thể sửa chữa|adjective|C1|environment|word
+irreproachable|không thể chê trách|adjective|C2|people|word
+irreversible|không thể đảo ngược|adjective|C1|climate-change|word
+itinerary|lịch trình|noun|B1|travel|word
+jeopardize|gây nguy hiểm cho|verb|C1|wildlife|word
+jargon|biệt ngữ|noun|C1|language|word
+jubilant|hân hoan|adjective|C2|emotions|word
+judicious|khôn ngoan, sáng suốt|adjective|C2|law|word
+juncture|thời điểm quan trọng|noun|C2|economy|word
+jurisdiction|thẩm quyền xét xử|noun|C2|law|word
+justify|biện minh|verb|B1|communication|word
+juvenile|vị thành niên|adjective|C1|crime|word
+keen|hăng hái, sắc bén|adjective|B2|emotions|word
+kindle|khơi dậy|verb|C2|emotions|word
+kinship|quan hệ họ hàng|noun|C2|family|word
+knack|khả năng, sở trường|noun|C1|education|word
+laborious|vất vả, nặng nhọc|adjective|C1|workplace|word
+labyrinth|mê cung|noun|C2|architecture|word
+lament|than vãn, tiếc nuối|verb|C1|emotions|word
+landmark|cột mốc quan trọng|noun|B2|architecture|word
+languish|tiều tụy, mòn mỏi|verb|C2|economy|word
+latent|tiềm ẩn|adjective|C2|diseases|word
+laud|ca ngợi|verb|C2|press|word
+lavish|xa hoa, hậu hĩnh|adjective|C1|lifestyle|word
+lax|lỏng lẻo, thiếu chặt chẽ|adjective|C2|law|word
+legacy|di sản, di chứng|noun|B2|history|word
+legislation|pháp luật|noun|B2|law|word
+legitimate|hợp pháp, chính đáng|adjective|B2|law|word
+leisure|thời gian rảnh|noun|B1|lifestyle|word
+lenient|khoan dung|adjective|C1|law|word
+lethal|gây chết người|adjective|B2|wildlife|word
+lethargic|uể oải|adjective|C2|fitness|word
+leverage|đòn bẩy, tận dụng|verb|C1|business|word
+liability|trách nhiệm pháp lý, khoản nợ|noun|C1|law|word
+liaison|sự liên lạc, mối quan hệ|noun|C2|business|word
+liberate|giải phóng|verb|B2|history|word
+likelihood|khả năng xảy ra|noun|B2|science|word
+limb|tay chân|noun|B2|body|word
+lingering|dai dẳng, còn sót lại|adjective|C1|diseases|word
+litigation|việc kiện tụng|noun|C2|law|word
+loathe|căm ghét|verb|C1|emotions|word
+lofty|cao cả, cao vời|adjective|C1|architecture|word
+logistics|hậu cần|noun|C1|business|word
+longevity|tuổi thọ, sự trường tồn|noun|C1|health|word
+loophole|lỗ hổng (luật)|noun|C1|law|word
+lucrative|sinh lợi|adjective|C1|business|word
+ludicrous|nực cười|adjective|C2|communication|word
+lull|khoảng lặng, làm dịu|noun|C2|climate-change|word
+luminous|phát sáng|adjective|C1|art|word
+lure|dụ dỗ, mồi nhử|verb|C1|marketing|word
+lurking|ẩn nấp, rình rập|adjective|C2|crime|word
+lush|xum xuê, tươi tốt|adjective|C1|plants|word
+magnanimous|hào hiệp, độ lượng|adjective|C2|people|word
+magnitude|độ lớn, tầm quan trọng|noun|C1|natural-disasters|word
+mainstream|chính thống, phổ biến|adjective|B2|media|word
+malaise|cảm giác bất an, khó chịu|noun|C2|diseases|word
+malice|ác ý|noun|C1|emotions|word
+malleable|dễ uốn, dễ thay đổi|adjective|C2|science|word
+mandate|ủy nhiệm, chỉ thị|noun|C1|government|word
+mandatory|bắt buộc|adjective|B2|law|word
+manifest|biểu hiện, rõ ràng|verb|C1|mental-health|word
+manipulate|thao túng|verb|B2|media|word
+manoeuvre|sự điều động, thủ thuật|noun|C1|traffic|word
+mansion|biệt thự|noun|B2|housing|word
+mar|tàn phá, làm hỏng|verb|C2|natural-disasters|word
+margin|lề, biên lợi nhuận|noun|C1|business|word
+marginal|không đáng kể, ở rìa|adjective|C1|society|word
+martial|thuộc quân sự|adjective|C1|government|word
+massacre|cuộc thảm sát|noun|C2|history|word
+maternal|thuộc mẹ|adjective|B2|family|word
+meticulous|tỉ mỉ, kỹ lưỡng|adjective|C1|workplace|word
+migrate|di cư, di trú|verb|B2|wildlife|word
+militant|chiến đấu, quá khích|adjective|C1|society|word
+mimic|bắt chước|verb|C1|wildlife|word
+minute|nhỏ bé, chi tiết tỉ mỉ|adjective|C2|academic|word
+mirage|ảo ảnh|noun|C2|travel|word
+misconception|quan niệm sai lầm|noun|B2|education|word
+mischievous|tinh nghịch, tinh quái|adjective|B2|people|word
+misconstrue|hiểu sai|verb|C2|communication|word
+miser|kẻ bủn xỉn|noun|C2|economy|word
+mitigate|giảm nhẹ|verb|C1|environment|word
+mobilize|huy động|verb|C1|government|word
+mockery|sự chế giễu|noun|C1|communication|word
+moderate|vừa phải, điều hòa|adjective|B2|health|word
+mollify|làm nguôi giận|verb|C2|communication|word
+momentum|đà phát triển|noun|C1|business|word
+monetize|kiếm lợi từ|verb|C1|business|word
+monopoly|độc quyền|noun|C1|economy|word
+monotonous|đơn điệu|adjective|B2|workplace|word
+monumental|to lớn, mang tính bước ngoặt|adjective|C1|architecture|word
+morale|tinh thần|noun|C1|workplace|word
+morbid|bệnh hoạn, u ám|adjective|C2|health|word
+mortgage|thế chấp (nhà)|noun|B2|housing|word
+motivate|tạo động lực|verb|B1|education|word
+mundane|tầm thường, đời thường|adjective|C1|lifestyle|word
+munificent|hào phóng|adjective|C2|society|word
+murky|đục ngầu, mờ ám|adjective|C2|pollution|word
+muster|tập hợp, vận dụng|verb|C2|workplace|word
+mute|lặng thinh, câm|adjective|C1|communication|word
+mutual|lẫn nhau|adjective|B2|communication|word
+myriad|vô số|adjective|C1|academic|word
+nadir|điểm thấp nhất|noun|C2|economy|word
+naïve|ngây thơ|adjective|B2|people|word
+narrate|kể lại|verb|B1|art|word
+nascent|mới hình thành|adjective|C2|technology|word
+nauseous|buồn nôn|adjective|C1|health|word
+nebulous|mơ hồ|adjective|C2|academic|word
+necessitate|đòi hỏi phải có|verb|C1|workplace|word
+negligible|không đáng kể|adjective|C1|science|word
+negotiate|đàm phán|verb|B1|business|word
+nemesis|kẻ thù truyền kiếp|noun|C2|sports|word
+nomadic|du mục|adjective|C1|culture|word
+nominal|danh nghĩa, rất nhỏ|adjective|C1|economy|word
+nonchalant|thờ ơ, tỉnh bơ|adjective|C2|people|word
+norm|chuẩn mực|noun|B2|society|word
+nostalgia|nỗi hoài niệm|noun|B2|emotions|word
+notable|đáng chú ý|adjective|B2|academic|word
+notorious|khét tiếng|adjective|B2|crime|word
+novice|người mới bắt đầu|noun|C1|education|word
+nuance|sắc thái tinh tế|noun|C2|language|word
+nullify|vô hiệu hóa|verb|C2|law|word
+nurture|nuôi dưỡng|verb|B2|family|word
+nutrient|chất dinh dưỡng|noun|B2|nutrition|word
+obedience|sự vâng lời|noun|C1|family|word
+obese|béo phì|adjective|C1|diseases|word
+obfuscate|làm mập mờ|verb|C2|press|word
+objective|khách quan, mục tiêu|adjective|B2|academic|word
+obligatory|bắt buộc|adjective|C1|education|word
+oblige|buộc, tạo ơn|verb|B2|law|word
+oblivious|không để ý|adjective|C1|people|word
+obscure|mơ hồ, ít người biết|adjective|C1|history|word
+obsess|ám ảnh|verb|B2|mental-health|word
+obsolete|lỗi thời|adjective|B2|technology|word
+obstacle|trở ngại|noun|B1|workplace|word
+obstinate|bướng bỉnh|adjective|C1|people|word
+obstruct|cản trở|verb|C1|traffic|word
+obtain|đạt được|verb|B1|business|word
+obvious|hiển nhiên|adjective|A2|communication|word
+occupy|chiếm giữ, chiếm đóng|verb|B1|society|word
+odious|đáng ghét|adjective|C2|emotions|word
+offset|bù đắp, bù trừ|verb|C1|environment|word
+ointment|thuốc mỡ|noun|C1|health|word
+ominous|điềm gở|adjective|C1|natural-disasters|word
+omit|bỏ sót|verb|B2|academic|word
+oncology|ung thư học|noun|C2|diseases|word
+onset|sự khởi phát|noun|C1|diseases|word
+opaque|mờ đục, khó hiểu|adjective|C1|design|word
+opportune|thuận lợi, đúng lúc|adjective|C2|business|word
+oppress|áp bức|verb|B2|history|word
+optimum|tối ưu|adjective|C1|science|word
+opulent|sang trọng|adjective|C2|lifestyle|word
+orchestrate|dàn xếp, điều phối|verb|C1|business|word
+ordeal|thử thách cam go|noun|C1|health|word
+ordinance|pháp lệnh|noun|C2|law|word
+organic|hữu cơ|adjective|B1|nutrition|word
+orientation|sự định hướng|noun|B2|university|word
+orthodox|chính thống|adjective|C1|culture|word
+oscillate|dao động|verb|C2|science|word
+ostentatious|phô trương|adjective|C2|lifestyle|word
+ostracize|tẩy chay|verb|C2|society|word
+outbreak|sự bùng phát|noun|B2|diseases|word
+outburst|cơn bùng nổ (cảm xúc)|noun|C1|emotions|word
+outcry|sự phản đối mạnh mẽ|noun|C1|society|word
+outdated|lỗi thời|adjective|B2|technology|word
+outlandish|kỳ quặc|adjective|C2|design|word
+outlaw|đặt ngoài vòng pháp luật|verb|C1|law|word
+outlet|cửa hàng, lối thoát|noun|B2|shopping|word
+outlook|triển vọng, quan điểm|noun|B2|economy|word
+outrageous|gây phẫn nộ|adjective|B2|media|word
+outset|sự khởi đầu|noun|C1|academic|word
+outskirts|vùng ngoại ô|noun|C1|urbanisation|word
+outweigh|quan trọng hơn|verb|C1|academic|word
+overhaul|đại tu, cải tổ|verb|C1|business|word
+overlap|chồng chéo|verb|B2|time|word
+override|gạt bỏ, đè lên|verb|C1|law|word
+overrule|bác bỏ (phán quyết)|verb|C2|courts|word
+oversee|giám sát|verb|C1|workplace|word
+overt|công khai|adjective|C2|government|word
+overturn|lật ngược, bác bỏ|verb|C1|law|word
+overwhelm|choáng ngợp|verb|B2|emotions|word
+painstaking|cực kỳ tỉ mỉ|adjective|C1|workplace|word
+palatable|dễ ăn, dễ chấp nhận|adjective|C2|food|word
+paltry|nhỏ mọn, không đáng kể|adjective|C2|economy|word
+pamper|nuông chiều|verb|C1|family|word
+panacea|liều thuốc vạn năng|noun|C2|health|word
+pandemic|đại dịch|noun|B2|diseases|word
+panorama|toàn cảnh|noun|C1|travel|word
+paradigm|mô hình, hệ hình|noun|C1|academic|word
+paradox|nghịch lý|noun|B2|academic|word
+paralysed|bị tê liệt|adjective|C1|health|word
+paramount|tối quan trọng|adjective|C1|law|word
+paranoia|chứng hoang tưởng|noun|C2|mental-health|word
+paraphrase|diễn giải lại|verb|C1|language|word
+parched|khô cằn, khát khô|adjective|C2|climate-change|word
+parity|sự ngang bằng|noun|C2|economy|word
+parliament|quốc hội|noun|B2|government|word
+partial|một phần; thiên vị|adjective|B2|academic|word
+participate|tham gia|verb|A2|society|word
+particular|riêng biệt, cụ thể|adjective|B1|academic|word
+partisan|thiên vị, đảng phái|adjective|C2|government|word
+passive|thụ động|adjective|B2|communication|word
+pastoral|đồng quê, mục vụ|adjective|C2|rural-life|word
+patent|bằng sáng chế|noun|C1|law|word
+pathogen|mầm bệnh|noun|C2|diseases|word
+patronize|đỡ đầu; tỏ ra bề trên|verb|C2|art|word
+peculiar|kỳ lạ, riêng biệt|adjective|B2|people|word
+pedagogy|sư phạm|noun|C2|education|word
+pedestrian|người đi bộ|noun|B2|traffic|word
+peer|bạn đồng trang lứa|noun|B2|education|word
+penalty|hình phạt|noun|B1|sports|word
+pending|đang chờ xử lý|adjective|C1|law|word
+penetrate|xuyên qua, thâm nhập|verb|B2|science|word
+pension|tiền lương hưu|noun|B2|employment|word
+perceive|nhận thức, cảm nhận|verb|B2|mental-health|word
+perennial|kéo dài quanh năm|adjective|C2|plants|word
+perilous|nguy hiểm|adjective|C1|travel|word
+perimeter|chu vi, vành đai|noun|C1|architecture|word
+peripheral|ngoại vi, thứ yếu|adjective|C1|technology|word
+perish|chết, diệt vong|verb|C1|natural-disasters|word
+perjury|tội khai man|noun|C2|courts|word
+permeate|thấm đẫm, lan tỏa|verb|C2|culture|word
+permissible|được phép|adjective|C1|law|word
+perpetual|vĩnh viễn, liên tục|adjective|C1|time|word
+perplex|làm bối rối|verb|C1|communication|word
+persecute|đàn áp, bức hại|verb|C1|history|word
+persevere|kiên trì|verb|B2|personal-life|word
+persistent|kiên trì, dai dẳng|adjective|B2|health|word
+personify|nhân cách hóa|verb|C2|art|word
+perspective|góc nhìn, quan điểm|noun|B2|academic|word
+persuade|thuyết phục|verb|B1|communication|word
+pertain|liên quan đến|verb|C2|academic|word
+pertinent|thích đáng, liên quan|adjective|C1|law|word
+pervasive|lan rộng khắp|adjective|C1|society|word
+pessimistic|bi quan|adjective|B2|emotions|word
+pest|sâu bọ, loài gây hại|noun|B2|plants|word
+petition|kiến nghị|noun|B2|government|word
+petty|nhỏ nhặt, vụn vặn|adjective|C1|people|word
+phenomenon|hiện tượng|noun|B2|science|word
+philanthropy|lòng từ thiện|noun|C2|society|word
+phobia|nỗi sợ hãi ám ảnh|noun|C1|mental-health|word
+pilgrimage|cuộc hành hương|noun|C1|culture|word
+pinpoint|xác định chính xác|verb|C1|science|word
+pinnacle|đỉnh cao nhất|noun|C2|sports|word
+pioneer|người tiên phong|noun|B2|science|word
+pitfall|cạm bẫy, hiểm họa tiềm ẩn|noun|C1|business|word
+pittance|món tiền ít ỏi|noun|C2|employment|word
+placate|làm nguôi lòng|verb|C2|communication|word
+placid|êm đềm, điềm tĩnh|adjective|C2|nature|word
+plague|bệnh dịch, làm khổ sở|noun|B2|diseases|word
+plausible|hợp lý, đáng tin|adjective|C1|academic|word
+pledge|cam kết, lời hứa|noun|B2|government|word
+plummet|lao dốc|verb|C1|economy|word
+poignant|xúc động, thấm thía|adjective|C2|emotions|word
+polarize|phân cực|verb|C2|society|word
+poll|cuộc thăm dò, bầu cử|noun|B2|government|word
+pollutant|chất gây ô nhiễm|noun|B2|pollution|word
+ponder|suy ngẫm|verb|B2|personal-life|word
+populous|đông dân|adjective|C1|population|word
+portable|xách tay|adjective|B2|technology|word
+portray|khắc họa, miêu tả|verb|B2|media|word
+postpone|hoãn lại|verb|B1|workplace|word
+posture|tư thế|noun|B2|fitness|word
+potent|mạnh mẽ, hiệu nghiệm|adjective|C1|health|word
+pragmatic|thực dụng, thực tế|adjective|C1|business|word
+precarious|bấp bênh|adjective|C1|employment|word
+precaution|biện pháp phòng ngừa|noun|B2|health|word
+precede|đi trước|verb|C1|history|word
+precedent|tiền lệ|noun|C1|law|word
+preclude|ngăn cản, loại trừ|verb|C2|law|word
+predecessor|người tiền nhiệm|noun|C1|workplace|word
+predicament|tình thế khó khăn|noun|C2|economy|word
+predispose|khiến dễ mắc|verb|C1|diseases|word
+predominant|chiếm ưu thế|adjective|C1|society|word
+premise|tiền đề|noun|C1|academic|word
+premium|cao cấp; phí bảo hiểm|noun|B2|marketing|word
+prerogative|đặc quyền|noun|C2|government|word
+prescribe|kê đơn, quy định|verb|B2|health|word
+preside|chủ trì|verb|C1|government|word
+prestigious|danh giá|adjective|B2|university|word
+presume|cho là, giả định|verb|B2|law|word
+prevail|chiếm ưu thế, thắng thế|verb|C1|society|word
+prevalent|phổ biến|adjective|C1|diseases|word
+pristine|nguyên sơ, tinh khôi|adjective|C2|wildlife|word
+proclaim|công bố|verb|B2|government|word
+procrastinate|trì hoãn|verb|C1|personal-life|word
+proficient|thành thạo|adjective|B2|language|word
+profound|sâu sắc|adjective|B2|academic|word
+prohibit|cấm|verb|B2|law|word
+proliferate|sinh sôi nhanh, lan rộng|verb|C1|technology|word
+prolific|mắn, sung mãn|adjective|C1|art|word
+prologue|phần mở đầu|noun|C2|art|word
+prominent|nổi bật, quan trọng|adjective|B2|society|word
+prompt|nhắc, thúc đẩy; nhanh chóng|verb|B2|education|word
+prone|dễ bị, có xu hướng|adjective|C1|diseases|word
+propaganda|tuyên truyền|noun|B2|media|word
+propel|đẩy tới|verb|C1|transport|word
+propensity|xu hướng|noun|C2|mental-health|word
+proponent|người ủng hộ|noun|C1|society|word
+prosecute|truy tố|verb|C1|law|word
+prospect|triển vọng|noun|B2|business|word
+prosperity|sự thịnh vượng|noun|B2|economy|word
+protrude|nhô ra|verb|C2|design|word
+provoke|khiêu khích, gây ra|verb|B2|emotions|word
+proximity|sự gần gũi, lân cận|noun|C1|housing|word
+prudent|thận trọng, khôn ngoan|adjective|C1|economy|word
+pseudo|giả, không thật|adjective|C2|academic|word
+punctual|đúng giờ|adjective|B1|workplace|word
+pungent|hăng, nồng|adjective|C2|food|word
+purge|thanh lọc, loại bỏ|verb|C2|government|word
+purport|được cho là, ngụ ý|verb|C2|press|word
+pursue|theo đuổi|verb|B1|personal-life|word
+purveyor|nhà cung cấp|noun|C2|business|word
+putrid|thối rữa|adjective|C2|food-industry|word
+qualm|nỗi băn khoăn|noun|C2|emotions|word
+quandary|tình thế khó xử|noun|C2|personal-life|word
+quarantine|kiểm dịch, cách ly|noun|B2|diseases|word
+quash|bác bỏ, dập tắt|verb|C2|courts|word
+quell|dập tắt, trấn áp|verb|C2|society|word
+querulous|hay than vãn|adjective|C2|people|word
+quest|cuộc tìm kiếm|noun|B2|travel|word
+queue|hàng chờ|noun|B1|shopping|word
+quirk|nét kỳ dị, sự bất thường|noun|C2|people|word
+quota|hạn ngạch|noun|C1|employment|word
+quotidian|thường ngày|adjective|C2|daily|word
+radical|triệt để, cấp tiến|adjective|B2|society|word
+ramification|hệ quả phức tạp|noun|C2|economy|word
+rampant|lan tràn, không kiểm soát|adjective|C1|crime|word
+rancour|mối hận thù|noun|C2|emotions|word
+random|ngẫu nhiên|adjective|B1|science|word
+rapport|mối quan hệ thân thiết|noun|C1|communication|word
+rapt|say sưa, chăm chú|adjective|C2|emotions|word
+rash|hấp tấp; phát ban|adjective|C1|health|word
+ratify|phê chuẩn|verb|C2|law|word
+rationale|lý do nền tảng|noun|C1|academic|word
+ravage|tàn phá|verb|C2|natural-disasters|word
+readily|sẵn sàng, dễ dàng|adverb|C1|workplace|word
+realm|lĩnh vực, vương quốc|noun|C1|academic|word
+reap|gặt hái|verb|C1|rural-life|word
+rebate|khoản hoàn tiền|noun|C1|shopping|word
+rebuff|từ chối thẳng thừng|verb|C2|communication|word
+rebuke|khiển trách|verb|C2|workplace|word
+recede|rút lui, lùi dần|verb|C1|climate-change|word
+recession|suy thoái kinh tế|noun|B2|economy|word
+reciprocal|song phương, có đi có lại|adjective|C1|communication|word
+reckless|liều lĩnh, thiếu thận trọng|adjective|B2|traffic|word
+reclaim|đòi lại, khai hoang|verb|C1|environment|word
+reconcile|hòa giải, dung hòa|verb|C1|family|word
+recoup|thu hồi (chi phí)|verb|C2|economy|word
+recourse|sự cầu cứu, phương sách|noun|C2|law|word
+rectify|sửa chữa, chỉnh lý|verb|C1|workplace|word
+recur|tái diễn|verb|B2|health|word
+redeem|chuộc lại, bù đắp|verb|C1|business|word
+redundant|dư thừa; bị sa thải|adjective|B2|workplace|word
+refine|tinh chỉnh, lọc dầu|verb|B2|technology|word
+refrain|kiềm chế, điệp khúc|verb|C1|unhealthy-habits|word
+refuge|nơi ẩn náu|noun|B2|developing-world|word
+refute|bác bỏ|verb|C1|academic|word
+regime|chế độ|noun|B2|government|word
+regress|thoái lùi|verb|C2|education|word
+rehabilitate|phục hồi chức năng|verb|C1|crime|word
+rehearse|diễn tập|verb|B2|art|word
+reign|triều đại, ngự trị|noun|C1|history|word
+reinforce|củng cố|verb|B2|education|word
+reiterate|nhắc lại|verb|C1|communication|word
+relegate|giáng chức, hạ xuống|verb|C2|sports|word
+relentless|không ngừng, tàn nhẫn|adjective|C1|sports|word
+relevant|liên quan|adjective|B1|academic|word
+reliable|đáng tin cậy|adjective|B1|technology|word
+relinquish|từ bỏ (quyền)|verb|C2|law|word
+reluctant|miễn cưỡng|adjective|B2|emotions|word
+remainder|phần còn lại|noun|B2|academic|word
+remediate|khắc phục|verb|C2|pollution|word
+reminisce|hồi tưởng|verb|C1|emotions|word
+remnant|phần còn sót lại|noun|C1|history|word
+remote|xa xôi, từ xa|adjective|B1|rural-life|word
+renege|nuốt lời|verb|C2|law|word
+renounce|từ bỏ, khước từ|verb|C2|government|word
+renown|danh tiếng|noun|C2|celebrities|word
+repercussion|hậu quả, dư chấn|noun|C1|society|word
+replenish|bổ sung lại|verb|C1|environment|word
+replicate|nhân bản, lặp lại|verb|C1|science|word
+reprehensible|đáng khiển trách|adjective|C2|crime|word
+repress|đàn áp, kìm nén|verb|C1|mental-health|word
+reprimand|khiển trách|verb|C1|workplace|word
+reproach|quở trách|verb|C2|communication|word
+repudiate|phủ nhận, từ chối|verb|C2|government|word
+repugnant|ghê tởm|adjective|C2|emotions|word
+repute|danh tiếng|noun|C2|workplace|word
+requisite|cần thiết|adjective|C2|academic|word
+resemble|giống với|verb|B2|wildlife|word
+resentment|sự oán giận|noun|B2|emotions|word
+reservation|sự đặt chỗ; sự dè dặt|noun|B1|travel|word
+resilience|khả năng phục hồi|noun|C1|mental-health|word
+resolute|kiên quyết|adjective|C1|people|word
+resonate|cộng hưởng, tạo tiếng vang|verb|C1|art|word
+respective|tương ứng|adjective|C1|academic|word
+restrain|kiềm chế|verb|C1|law|word
+resurgence|sự trỗi dậy|noun|C1|society|word
+retain|giữ lại|verb|B2|workplace|word
+retaliate|trả đũa|verb|C1|society|word
+reticent|kín đáo, ít nói|adjective|C2|communication|word
+retract|rút lại|verb|C2|press|word
+retrench|cắt giảm chi phí|verb|C2|economy|word
+retrieve|lấy lại, truy xuất|verb|B2|technology|word
+retrospect|nhìn lại quá khứ|noun|C1|history|word
+revenue|doanh thu|noun|B2|business|word
+revere|tôn kính|verb|C2|culture|word
+revise|xem lại, sửa đổi|verb|B1|education|word
+revitalize|làm hồi sinh|verb|C1|urbanisation|word
+rhetoric|hùng biện, ngôn từ hoa mỹ|noun|C1|press|word
+riddle|câu đố|noun|B2|art|word
+ridicule|chế giễu|verb|C1|communication|word
+rigid|cứng nhắc|adjective|B2|workplace|word
+rigorous|nghiêm ngặt|adjective|C1|academic|word
+robust|mạnh mẽ, vững chắc|adjective|B2|economy|word
+rudimentary|sơ đẳng, ban đầu|adjective|C1|university|word
+rugged|gồ ghề, rắn rỏi|adjective|C1|nature|word
+ruminate|nhai lại, suy ngẫm|verb|C2|personal-life|word
+ruthless|tàn nhẫn|adjective|C1|business|word
+sabotage|phá hoại|verb|C2|crime|word
+sacred|linh thiêng|adjective|B2|culture|word
+saga|truyện dài, chuỗi sự kiện|noun|C2|art|word
+salient|nổi bật|adjective|C1|academic|word
+sanction|sự trừng phạt, chế tài|noun|C1|government|word
+sanctuary|nơi linh thiêng, khu bảo tồn|noun|C1|wildlife|word
+sane|tỉnh táo, lành mạnh|adjective|B2|mental-health|word
+sanitation|vệ sinh môi trường|noun|C1|hygiene|word
+sarcastic|châm biếm, mỉa mai|adjective|B2|communication|word
+sate|làm thỏa mãn|verb|C2|food|word
+satire|tác phẩm châm biếm|noun|C1|art|word
+saturate|làm bão hòa|verb|C1|science|word
+savvy|hiểu biết sành sỏi|adjective|C1|business|word
+scaffold|giàn giáo, khung nền|noun|C2|construction|word
+scald|bỏng nước sôi|verb|C1|health|word
+scam|trò lừa đảo|noun|B2|crime|word
+scandal|vụ bê bối|noun|B2|press|word
+scapegoat|vật tế thần, người chịu tội thay|noun|C2|society|word
+scarce|khan hiếm|adjective|B2|economy|word
+scenery|phong cảnh|noun|B1|travel|word
+sceptical|hoài nghi|adjective|B2|science|word
+scheme|kế hoạch, mưu đồ|noun|B2|government|word
+scope|phạm vi|noun|B2|academic|word
+scorn|khinh bỉ|noun|C1|emotions|word
+scrap|bỏ đi; mẩu nhỏ|verb|B2|construction|word
+scrupulous|tận tâm, cẩn trọng|adjective|C2|workplace|word
+scrutinize|xem xét kỹ lưỡng|verb|C1|law|word
+seclude|tách biệt|verb|C2|personal-life|word
+sedative|thuốc an thần|noun|C2|health|word
+sedentary|ít vận động|adjective|C1|unhealthy-habits|word
+sediment|trầm tích|noun|C2|science|word
+seemingly|dường như|adverb|C1|academic|word
+seep|thấm rỉ|verb|C1|pollution|word
+segment|phân khúc|noun|B2|marketing|word
+segregate|phân tách|verb|C1|society|word
+seize|tịch thu, nắm lấy|verb|B2|law|word
+seldom|hiếm khi|adverb|B1|time|word
+semantic|thuộc ngữ nghĩa|adjective|C1|language|word
+seminal|mang tính khai phá|adjective|C2|academic|word
+senile|lão suy|adjective|C2|health|word
+sensation|cảm giác, sự chấn động|noun|B2|body|word
+sentiment|cảm xúc, quan điểm|noun|C1|media|word
+sequester|tách riêng, cô lập|verb|C2|environment|word
+serene|thanh thản|adjective|C1|emotions|word
+servitude|sự nô dịch|noun|C2|history|word
+setback|bước lùi, trở ngại|noun|B2|workplace|word
+sever|chặt đứt, cắt đứt|verb|C1|communication|word
+severe|nghiêm trọng, khắc nghiệt|adjective|B1|diseases|word
+shabby|tồi tàn, xoàng xĩnh|adjective|C1|housing|word
+shatter|làm vỡ tan|verb|B2|construction|word
+sheer|hoàn toàn, tuyệt đối|adjective|C1|climate-change|word
+shelter|nơi trú ẩn|noun|B1|housing|word
+shrewd|khôn ngoan, sắc sảo|adjective|C1|business|word
+shrine|đền thờ|noun|C1|culture|word
+shroud|che phủ, khăn liệm|verb|C2|history|word
+shun|xua lánh|verb|C2|society|word
+siege|cuộc bao vây|noun|C1|history|word
+signify|biểu thị|verb|B2|language|word
+simmer|nấu liu riu, âm ỉ|verb|C1|food|word
+simultaneous|đồng thời|adjective|B2|time|word
+sincere|chân thành|adjective|B1|communication|word
+sinister|đáng ngại, nham hiểm|adjective|C2|crime|word
+skepticism|sự hoài nghi|noun|C1|science|word
+skirmish|cuộc chạm trán nhỏ|noun|C2|history|word
+slack|lỏng lẻo, chậm chạp|adjective|C1|workplace|word
+slander|sự vu khống|noun|C1|law|word
+sluggish|chậm chạp, uể oải|adjective|C1|economy|word
+smother|làm ngạt thở, dập tắt|verb|C1|pollution|word
+smug|tự mãn|adjective|C2|people|word
+snub|hắt hủi, lờ đi|verb|C2|communication|word
+soar|tăng vọt, bay vút|verb|B2|economy|word
+sober|tỉnh táo, nghiêm túc|adjective|B2|unhealthy-habits|word
+societal|thuộc xã hội|adjective|C1|society|word
+solace|niềm an ủi|noun|C2|emotions|word
+solidarity|sự đoàn kết|noun|C1|society|word
+solitary|đơn độc|adjective|B2|personal-life|word
+soluble|hòa tan được|adjective|C1|science|word
+sombre|u sầu, ảm đạm|adjective|C2|emotions|word
+soothe|làm dịu|verb|B2|health|word
+sophisticated|tinh vi, sành điệu|adjective|B2|design|word
+sovereign|có chủ quyền|adjective|C1|government|word
+sparse|thưa thớt|adjective|C1|population|word
+spate|một loạt (xảy ra)|noun|C2|media|word
+spawn|sinh ra, tạo ra|verb|C1|wildlife|word
+specimen|mẫu vật|noun|B2|science|word
+specious|nghe có vẻ đúng nhưng sai|adjective|C2|academic|word
+spectacle|cảnh tượng, màn trình diễn|noun|B2|art|word
+spectator|khán giả|noun|B1|sports|word
+speculate|suy đoán, đầu cơ|verb|B2|business|word
+spine|đốt sống, gáy sách|noun|B2|body|word
+sporadic|lẻ tẻ, rải rác|adjective|C1|natural-disasters|word
+sprawl|sự lan rộng, nằm dài|verb|C1|urbanisation|word
+spur|thúc đẩy|verb|C1|economy|word
+squander|phung phí|verb|C2|economy|word
+stability|sự ổn định|noun|B2|government|word
+stagger|loạng choạng; làm kinh ngạc|verb|C1|health|word
+stagnant|trì trệ, tù đọng|adjective|C1|economy|word
+stake|cổ phần, phần lợi ích|noun|B2|business|word
+stalemate|thế bế tắc|noun|C2|government|word
+staple|thực phẩm chính; chủ yếu|noun|B2|food|word
+static|tĩnh, không đổi|adjective|B2|science|word
+staunch|kiên định, trung thành|adjective|C2|government|word
+steep|dốc; quá cao (giá)|adjective|B2|shopping|word
+stellar|xuất sắc, thuộc sao|adjective|C1|sports|word
+stem|bắt nguồn từ; thân cây|verb|B2|plants|word
+stereotype|định kiến, khuôn mẫu|noun|B2|society|word
+sterile|vô trùng, cằn cỗi|adjective|C1|health|word
+stifle|kìm nén, làm ngạt|verb|C1|communication|word
+stigma|sự kỳ thị|noun|C1|mental-health|word
+stipulate|quy định rõ|verb|C2|law|word
+stout|cứng cáp; mập mạp|adjective|C2|body|word
+strain|áp lực, căng thẳng|noun|B2|mental-health|word
+strategic|mang tính chiến lược|adjective|B2|business|word
+strident|chói tai, gay gắt|adjective|C2|communication|word
+stringent|nghiêm khắc|adjective|C1|law|word
+strive|nỗ lực|verb|B2|workplace|word
+stroll|đi dạo|verb|B1|lifestyle|word
+stumble|vấp, lúng túng|verb|B2|communication|word
+sturdy|chắc chắn, vững chãi|adjective|B2|construction|word
+subdue|khuất phục, chế ngự|verb|C2|government|word
+subjective|chủ quan|adjective|B2|academic|word
+subsequent|sau đó|adjective|C1|time|word
+subside|lắng xuống, giảm dần|verb|C1|natural-disasters|word
+subsidiary|công ty con; bổ trợ|noun|C1|business|word
+subsidize|trợ cấp|verb|C1|government|word
+substantial|đáng kể, lớn lao|adjective|B2|economy|word
+substantiate|chứng minh|verb|C2|academic|word
+substitute|thay thế|verb|B1|nutrition|word
+subtle|tinh tế, khó nhận ra|adjective|B2|communication|word
+subversive|mang tính lật đổ|adjective|C2|government|word
+succinct|ngắn gọn, súc tích|adjective|C2|communication|word
+succumb|khuất phục, chịu thua|verb|C1|diseases|word
+suffice|đủ|verb|C1|academic|word
+sullen|ủ rũ, cáu kỉnh|adjective|C2|emotions|word
+sultry|oi bức, quyến rũ|adjective|C2|climate-change|word
+summit|hội nghị thượng đỉnh; đỉnh núi|noun|B2|government|word
+summon|triệu tập, gọi đến|verb|B2|courts|word
+sundry|linh tinh, nhiều thứ|adjective|C2|shopping|word
+superficial|hời hợt, bề mặt|adjective|B2|society|word
+superfluous|thừa thãi|adjective|C1|academic|word
+superstition|mê tín|noun|B2|culture|word
+supervise|giám sát|verb|B1|workplace|word
+supplement|phần bổ sung|noun|B2|nutrition|word
+suppress|đàn áp, kìm nén|verb|B2|government|word
+surge|sự tăng vọt, dâng trào|noun|B2|economy|word
+surmount|vượt qua|verb|C2|personal-life|word
+surpass|vượt qua|verb|B2|sports|word
+surplus|thặng dư|noun|C1|economy|word
+surrender|đầu hàng|verb|B2|history|word
+surveillance|sự giám sát|noun|C1|crime|word
+susceptible|dễ bị ảnh hưởng|adjective|C1|diseases|word
+sustain|duy trì, chịu đựng|verb|B2|environment|word
+swift|nhanh chóng|adjective|B2|time|word
+symbolic|mang tính biểu tượng|adjective|B2|culture|word
+symmetry|sự đối xứng|noun|C1|design|word
+sympathy|sự cảm thông|noun|B1|emotions|word
+symptom|triệu chứng|noun|B1|diseases|word
+synthesis|sự tổng hợp|noun|C1|science|word
+tacit|ngầm hiểu|adjective|C2|communication|word
+tackle|đối phó, giải quyết|verb|B2|environment|word
+tactful|khéo léo, tế nhị|adjective|C1|communication|word
+taint|làm ô uế|verb|C2|food-industry|word
+tangible|hữu hình, rõ rệt|adjective|C1|business|word
+tarnish|làm hoen ố|verb|C2|press|word
+taunt|chế nhạo|verb|C1|communication|word
+taut|căng, chặt|adjective|C2|fitness|word
+tease|trêu chọc|verb|B1|communication|word
+tedious|tẻ nhạt, buồn chán|adjective|B2|workplace|word
+temperament|khí chất, tính khí|noun|C1|people|word
+temporal|thuộc thời gian|adjective|C2|time|word
+tempt|dụ dỗ, cám dỗ|verb|B2|unhealthy-habits|word
+tenacious|kiên cường, bền bỉ|adjective|C1|sports|word
+tenant|người thuê nhà|noun|B2|housing|word
+tentative|ngập ngừng, thử nghiệm|adjective|C1|business|word
+tenuous|mong manh, yếu ớt|adjective|C2|communication|word
+terminate|chấm dứt|verb|B2|employment|word
+terrain|địa hình|noun|C1|travel|word
+terse|ngắn gọn, cộc lốc|adjective|C2|communication|word
+testify|làm chứng|verb|C1|courts|word
+tether|buộc, giới hạn|verb|C2|society|word
+thorough|kỹ lưỡng|adjective|B1|workplace|word
+threshold|ngưỡng, bậc cửa|noun|C1|science|word
+thrift|sự tiết kiệm|noun|C1|economy|word
+thrive|phát triển mạnh|verb|B2|business|word
+throttle|garô, hạn chế|verb|C2|traffic|word
+thwart|cản trở|verb|C1|law|word
+tier|tầng, cấp bậc|noun|C1|employment|word
+tilt|nghiêng|verb|B2|design|word
+timely|kịp thời|adjective|B2|health|word
+tolerate|chịu đựng, bao dung|verb|B1|society|word
+topography|địa hình học|noun|C2|science|word
+torment|sự giày vò|noun|C1|emotions|word
+torrent|dòng chảy xiết|noun|C1|natural-disasters|word
+toxic|độc hại|adjective|B2|pollution|word
+tract|vùng đất, đường ống|noun|C1|rural-life|word
+tranquil|yên bình|adjective|B2|nature|word
+tranquility|sự yên tĩnh|noun|B2|mental-health|word
+transcend|vượt lên trên|verb|C1|academic|word
+transcript|bảng điểm, bản ghi|noun|B2|university|word
+transient|tạm thời, thoáng qua|adjective|C1|time|word
+transparent|minh bạch, trong suốt|adjective|B2|government|word
+trauma|chấn thương tâm lý|noun|B2|mental-health|word
+treacherous|phản trắc, nguy hiểm|adjective|C1|wildlife|word
+treaty|hiệp ước|noun|B2|government|word
+tremendous|to lớn, phi thường|adjective|B2|sports|word
+trench|chiến hào, rãnh|noun|C1|history|word
+trepidation|sự lo sợ|noun|C2|emotions|word
+tributary|sông nhánh|noun|C2|nature|word
+trivial|tầm thường, không quan trọng|adjective|B2|communication|word
+truce|lệnh ngừng bắn|noun|C1|history|word
+truncate|cắt ngắn|verb|C2|language|word
+tumult|sự náo động|noun|C2|society|word
+turbulent|hỗn loạn, dữ dội|adjective|C1|economy|word
+turmoil|tình trạng hỗn loạn|noun|C1|society|word
+tyranny|sự chuyên chế|noun|C2|government|word
+ubiquitous|khắp nơi, phổ biến|adjective|C1|technology|word
+ulterior|ngầm, khuất tất|adjective|C2|communication|word
+ultimate|cuối cùng, tối hậu|adjective|B2|academic|word
+unanimous|nhất trí|adjective|C1|government|word
+unassuming|khiêm tốn, giản dị|adjective|C2|people|word
+unavoidable|không thể tránh khỏi|adjective|B2|health|word
+uncanny|kỳ lạ, phi thường|adjective|C1|emotions|word
+undergo|trải qua|verb|B2|health|word
+underlying|cơ bản, tiềm ẩn|adjective|B2|academic|word
+undermine|làm suy yếu|verb|B2|society|word
+underpin|làm nền tảng cho|verb|C1|academic|word
+undertake|đảm nhận|verb|B2|workplace|word
+undue|quá mức, không đáng có|adjective|C1|law|word
+unearth|khai quật, phát hiện|verb|C1|history|word
+unequivocal|rõ ràng, dứt khoát|adjective|C2|communication|word
+unfathomable|không thể hiểu thấu|adjective|C2|universe|word
+unfold|mở ra, diễn ra|verb|B2|history|word
+unforeseen|không lường trước|adjective|C1|natural-disasters|word
+unilateral|đơn phương|adjective|C1|government|word
+unison|sự đồng thanh, hòa hợp|noun|C2|art|word
+unprecedented|chưa từng có|adjective|C1|climate-change|word
+unravel|làm sáng tỏ, bung ra|verb|C1|science|word
+unscrupulous|vô lương tâm|adjective|C1|business|word
+unsettle|làm bất an|verb|B2|emotions|word
+unwarranted|không chính đáng|adjective|C2|law|word
+unwieldy|cồng kềnh, khó điều khiển|adjective|C2|technology|word
+upbringing|sự nuôi dạy|noun|B2|family|word
+upheaval|sự biến động lớn|noun|C1|society|word
+uphold|duy trì, ủng hộ|verb|C1|courts|word
+upkeep|chi phí bảo dưỡng|noun|C2|housing|word
+uproar|sự náo loạn|noun|C1|society|word
+upsurge|sự gia tăng đột ngột|noun|C1|crime|word
+urban|thuộc thành thị|adjective|B2|urbanisation|word
+usurp|cướp chính quyền|verb|C2|government|word
+utensil|dụng cụ (nấu ăn)|noun|B1|food|word
+utilize|tận dụng|verb|B2|business|word
+utmost|tột cùng, cao nhất|adjective|C1|workplace|word
+utter|hoàn toàn; thốt ra|adjective|C1|communication|word
+vacant|trống, bỏ không|adjective|B1|housing|word
+vacillate|dao động, lưỡng lự|verb|C2|personal-life|word
+vague|mơ hồ|adjective|B1|communication|word
+vain|vô ích; kiêu căng|adjective|B2|people|word
+valor|sự dũng cảm|noun|C2|sports|word
+vanguard|đội tiên phong|noun|C2|technology|word
+vanish|biến mất|verb|B1|wildlife|word
+vantage|có lợi thế|noun|C2|travel|word
+vaporize|hóa hơi|verb|C1|science|word
+variable|biến số, dễ thay đổi|noun|B2|science|word
+vegetation|thảm thực vật|noun|B2|plants|word
+vehement|mãnh liệt|adjective|C2|emotions|word
+velocity|vận tốc|noun|C1|science|word
+veneer|lớp phủ, vẻ bề ngoài|noun|C2|design|word
+venerable|đáng kính|adjective|C2|culture|word
+vengeance|sự trả thù|noun|C1|emotions|word
+venomous|có nọc độc|adjective|C1|wildlife|word
+ventilate|thông gió|verb|B2|housing|word
+venture|liên doanh, mạo hiểm|noun|B2|business|word
+verbal|bằng lời nói|adjective|B2|communication|word
+verdict|phán quyết|noun|B2|courts|word
+verge|bờ vực|noun|C1|environment|word
+versatile|đa năng, linh hoạt|adjective|B2|workplace|word
+vested|được bảo đảm (quyền)|adjective|C2|law|word
+veteran|người kỳ cựu|noun|C1|sports|word
+vex|làm bực mình|verb|C2|emotions|word
+viable|khả thi|adjective|B2|business|word
+vibrant|sôi động, rực rỡ|adjective|B2|urbanisation|word
+vicious|hung dữ, độc ác|adjective|B2|crime|word
+vigilant|cảnh giác|adjective|C1|crime|word
+vigorous|mạnh mẽ, đầy sinh lực|adjective|B2|fitness|word
+vindicate|minh oan, chứng minh đúng|verb|C2|courts|word
+vindictive|hay trả thù|adjective|C2|emotions|word
+vintage|cổ điển, sưu tầm|adjective|C1|design|word
+virtual|ảo, gần như thực|adjective|B2|technology|word
+virtue|đức hạnh, ưu điểm|noun|B2|society|word
+vital|thiết yếu|adjective|B1|health|word
+vivid|sống động, rõ nét|adjective|B2|design|word
+vocational|hướng nghiệp|adjective|C1|education|word
+volatile|dễ biến động|adjective|C1|economy|word
+voluntary|tình nguyện|adjective|B2|society|word
+voracious|phàm ăn, tham lam|adjective|C2|food|word
+voucher|phiếu mua hàng|noun|B1|shopping|word
+vow|thề nguyện|verb|B2|family|word
+vulnerable|dễ bị tổn thương|adjective|B2|society|word
+wane|suy yếu, tàn dần|verb|C1|economy|word
+warrant|biện minh; lệnh|verb|C1|law|word
+wary|thận trọng, cảnh giác|adjective|C1|crime|word
+weary|mệt mỏi|adjective|B2|emotions|word
+whimsical|hay thay đổi, kỳ thú|adjective|C2|design|word
+wholesome|lành mạnh, bổ ích|adjective|B2|nutrition|word
+wield|nắm giữ, sử dụng (quyền lực)|verb|C1|government|word
+willful|cố ý, bướng bỉnh|adjective|C2|law|word
+wither|khô héo, tàn lụi|verb|C2|plants|word
+withhold|giữ lại, không cấp|verb|C1|law|word
+withstand|chịu đựng, đương đầu|verb|C1|construction|word
+witness|nhân chứng, chứng kiến|noun|B1|courts|word
+witty|dí dỏm, hóm hỉnh|adjective|B2|communication|word
+woe|nỗi buồn, tai họa|noun|C2|emotions|word
+wondrous|kỳ diệu|adjective|C2|nature|word
+wrangle|tranh cãi kéo dài|verb|C2|government|word
+wrath|cơn thịnh nộ|noun|C2|emotions|word
+wreck|phá hủy; xác tàu|verb|B2|natural-disasters|word
+wretched|khốn khổ, tồi tệ|adjective|C1|developing-world|word
+wrinkle|nếp nhăn|noun|B2|body|word
+yield|sản lượng; nhượng bộ|verb|B2|rural-life|word
+zeal|sự nhiệt tình|noun|C1|workplace|word
+zealous|hăng hái|adjective|C1|sports|word
+zenith|đỉnh cao nhất|noun|C2|sports|word
+abide by|tuân theo|phrasal verb|C1|law|phrasal-verb
+account for|giải thích cho, chiếm|phrasal verb|B2|academic|phrasal-verb
+ache for|khao khát|phrasal verb|C1|emotions|phrasal-verb
+act on|xử lý theo|phrasal verb|C1|workplace|phrasal-verb
+act up|hoạt động chập chờn; nổi loạn|phrasal verb|C1|technology|phrasal-verb
+add up|cộng lại; có lý|phrasal verb|B1|economy|phrasal-verb
+adhere to|tuân thủ|phrasal verb|C1|law|phrasal-verb
+agree with|đồng ý với|phrasal verb|A2|communication|phrasal-verb
+allow for|tính đến, dành chỗ cho|phrasal verb|B2|academic|phrasal-verb
+allude to|ám chỉ đến|phrasal verb|C2|communication|phrasal-verb
+amount to|tương đương, dẫn đến|phrasal verb|B2|economy|phrasal-verb
+angle for|cố gắng đạt được một cách khéo léo|phrasal verb|C2|workplace|phrasal-verb
+answer back|cãi lại|phrasal verb|B2|communication|phrasal-verb
+answer for|chịu trách nhiệm về|phrasal verb|B2|law|phrasal-verb
+argue down|mặc cả xuống giá|phrasal verb|C1|shopping|phrasal-verb
+argue out|tranh luận đến cùng|phrasal verb|C1|communication|phrasal-verb
+ask after|hỏi thăm sức khỏe|phrasal verb|B2|communication|phrasal-verb
+ask around|hỏi thăm nhiều người|phrasal verb|B1|communication|phrasal-verb
+ask out|mời đi hẹn hò|phrasal verb|B2|personal-life|phrasal-verb
+attend to|chăm sóc, xử lý|phrasal verb|C1|health|phrasal-verb
+auction off|bán đấu giá|phrasal verb|C1|economy|phrasal-verb
+back down|nhượng bộ, rút lui|phrasal verb|B2|government|phrasal-verb
+back off|lùi lại, giảm cường độ|phrasal verb|B2|communication|phrasal-verb
+back out|rút khỏi (cam kết)|phrasal verb|B2|business|phrasal-verb
+back up|hỗ trợ; sao lưu|phrasal verb|B1|technology|phrasal-verb
+bail out|cứu nguy (tài chính)|phrasal verb|C1|economy|phrasal-verb
+bank on|trông cậy vào|phrasal verb|B2|business|phrasal-verb
+bargain for|lường trước|phrasal verb|C1|shopping|phrasal-verb
+barge in|xông vào, ngắt lời|phrasal verb|C1|communication|phrasal-verb
+bargain on|tính đến|phrasal verb|C1|business|phrasal-verb
+bawl out|mắng nhiếc|phrasal verb|C2|communication|phrasal-verb
+bear down on|tiến sát, ép tới|phrasal verb|C2|sports|phrasal-verb
+bear out|xác nhận, chứng thực|phrasal verb|C1|academic|phrasal-verb
+bear up|chịu đựng được|phrasal verb|C1|mental-health|phrasal-verb
+bear with|kiên nhẫn với|phrasal verb|B2|communication|phrasal-verb
+beat down|mặc cả; chiếu rọi|phrasal verb|C1|shopping|phrasal-verb
+beat up|đánh đập|phrasal verb|B2|crime|phrasal-verb
+become of|xảy đến với|phrasal verb|B2|personal-life|phrasal-verb
+beef up|tăng cường|phrasal verb|C1|business|phrasal-verb
+belt out|hát vang|phrasal verb|C1|art|phrasal-verb
+black out|ngất xỉu; mất điện|phrasal verb|C1|health|phrasal-verb
+blend in|hòa nhập|phrasal verb|B2|society|phrasal-verb
+block off|chặn lại|phrasal verb|B2|traffic|phrasal-verb
+block out|ngăn chặn; phác thảo sơ lược|phrasal verb|C1|design|phrasal-verb
+blow out|thổi tắt|phrasal verb|B1|home|phrasal-verb
+blow over|qua đi, lắng xuống|phrasal verb|C1|society|phrasal-verb
+blow up|phóng to; nổ tung|phrasal verb|B2|media|phrasal-verb
+board up|đóng ván bịt kín|phrasal verb|C1|housing|phrasal-verb
+boil down to|suy cho cùng là|phrasal verb|C1|academic|phrasal-verb
+boil over|sôi tràn; bùng nổ|phrasal verb|C1|emotions|phrasal-verb
+bolster up|củng cố|phrasal verb|C2|economy|phrasal-verb
+book up|đặt kín chỗ|phrasal verb|B2|travel|phrasal-verb
+boot up|khởi động máy|phrasal verb|B1|technology|phrasal-verb
+boss around|sai khiến|phrasal verb|C1|workplace|phrasal-verb
+bottle up|kìm nén|phrasal verb|C1|mental-health|phrasal-verb
+bounce back|hồi phục|phrasal verb|B2|health|phrasal-verb
+bow out|rút lui lịch sự|phrasal verb|C1|sports|phrasal-verb
+branch out|mở rộng lĩnh vực|phrasal verb|C1|business|phrasal-verb
+break away|ly khai|phrasal verb|C1|government|phrasal-verb
+break down|hỏng hóc; sụp đổ|phrasal verb|B1|technology|phrasal-verb
+break in|đột nhập; làm quen|phrasal verb|B2|crime|phrasal-verb
+break off|chấm dứt, bẻ gãy|phrasal verb|B2|communication|phrasal-verb
+break out|bùng phát|phrasal verb|B2|diseases|phrasal-verb
+break through|đột phá|phrasal verb|B2|science|phrasal-verb
+break up|chia tay; giải tán|phrasal verb|B1|personal-life|phrasal-verb
+breeze through|làm dễ dàng, vượt qua nhanh|phrasal verb|C1|education|phrasal-verb
+bring about|mang lại, gây ra|phrasal verb|B2|society|phrasal-verb
+bring along|mang theo|phrasal verb|B1|travel|phrasal-verb
+bring down|hạ bệ; giảm|phrasal verb|B2|government|phrasal-verb
+bring forward|đề xuất; dời sớm|phrasal verb|B2|workplace|phrasal-verb
+bring in|mang vào, thuê mới|phrasal verb|B2|business|phrasal-verb
+bring off|thực hiện thành công|phrasal verb|C1|workplace|phrasal-verb
+bring on|gây ra|phrasal verb|B2|health|phrasal-verb
+bring out|cho ra mắt; làm nổi bật|phrasal verb|B2|marketing|phrasal-verb
+bring round|thuyết phục, làm tỉnh lại|phrasal verb|C1|communication|phrasal-verb
+bring up|nuôi dạy; nêu ra|phrasal verb|B1|family|phrasal-verb
+brush aside|xem nhẹ, gạt đi|phrasal verb|C1|communication|phrasal-verb
+brush up on|ôn lại|phrasal verb|B2|education|phrasal-verb
+buckle down|bắt tay vào làm chăm chỉ|phrasal verb|C1|workplace|phrasal-verb
+budget for|dự trù ngân sách cho|phrasal verb|C1|economy|phrasal-verb
+buff up|đánh bóng; cải thiện|phrasal verb|C2|design|phrasal-verb
+bump into|tình cờ gặp|phrasal verb|B1|people|phrasal-verb
+bundle up|mặc ấm|phrasal verb|B2|clothes|phrasal-verb
+burn down|cháy rụi|phrasal verb|B2|natural-disasters|phrasal-verb
+burn out|kiệt sức|phrasal verb|B2|workplace|phrasal-verb
+burst into|bùng lên (cười, khóc)|phrasal verb|B2|emotions|phrasal-verb
+butt in|chen ngang|phrasal verb|C1|communication|phrasal-verb
+buy into|tin theo, tham gia|phrasal verb|C1|business|phrasal-verb
+buy off|mua chuộc|phrasal verb|C2|crime|phrasal-verb
+buy out|mua lại toàn bộ|phrasal verb|C1|business|phrasal-verb
+buy up|thu mua hàng loạt|phrasal verb|C1|economy|phrasal-verb
+buzz off|cút đi|phrasal verb|C2|communication|phrasal-verb
+call back|gọi lại|phrasal verb|A2|communication|phrasal-verb
+call for|yêu cầu, đòi hỏi|phrasal verb|B2|society|phrasal-verb
+call in|mời đến; gọi điện|phrasal verb|B2|workplace|phrasal-verb
+call off|hủy bỏ|phrasal verb|B1|business|phrasal-verb
+call on|thăm; kêu gọi|phrasal verb|B2|government|phrasal-verb
+call out|gọi lớn; chỉ trích|phrasal verb|B2|communication|phrasal-verb
+call up|gọi điện; gọi nhập ngũ|phrasal verb|B2|communication|phrasal-verb
+calm down|bình tĩnh lại|phrasal verb|B1|emotions|phrasal-verb
+cancel out|triệt tiêu|phrasal verb|C1|science|phrasal-verb
+care for|chăm sóc; quan tâm|phrasal verb|B1|health|phrasal-verb
+carry off|thực hiện thành công|phrasal verb|C1|workplace|phrasal-verb
+carry on|tiếp tục|phrasal verb|B1|workplace|phrasal-verb
+carry out|thực hiện|phrasal verb|B2|science|phrasal-verb
+carry over|chuyển sang kỳ sau|phrasal verb|C1|business|phrasal-verb
+carve out|tạo dựng (sự nghiệp)|phrasal verb|C1|workplace|phrasal-verb
+cash in on|lợi dụng|phrasal verb|C1|business|phrasal-verb
+cast aside|vứt bỏ|phrasal verb|C1|society|phrasal-verb
+catch on|trở nên phổ biến; hiểu ra|phrasal verb|B2|media|phrasal-verb
+catch out|bắt lỗi|phrasal verb|C1|workplace|phrasal-verb
+catch up on|làm bù, cập nhật|phrasal verb|B1|personal-life|phrasal-verb
+cater for|phục vụ nhu cầu|phrasal verb|B2|food-industry|phrasal-verb
+cave in|nhượng bộ; sụp đổ|phrasal verb|C1|construction|phrasal-verb
+chase up|thúc đẩy, theo đuổi|phrasal verb|C1|workplace|phrasal-verb
+check in|nhận phòng, làm thủ tục|phrasal verb|A2|travel|phrasal-verb
+check off|đánh dấu hoàn thành|phrasal verb|B1|workplace|phrasal-verb
+check out|trả phòng; kiểm tra|phrasal verb|A2|travel|phrasal-verb
+check up on|kiểm tra tình trạng|phrasal verb|B2|health|phrasal-verb
+cheer on|cổ vũ|phrasal verb|B2|sports|phrasal-verb
+cheer up|làm phấn khởi|phrasal verb|B1|emotions|phrasal-verb
+chicken out|nhụt chí bỏ cuộc|phrasal verb|C1|emotions|phrasal-verb
+chip in|góp tiền, góp sức|phrasal verb|B2|society|phrasal-verb
+choke up|nghẹn ngào|phrasal verb|C1|emotions|phrasal-verb
+chop up|chặt nhỏ|phrasal verb|B1|food|phrasal-verb
+clam up|im bặt|phrasal verb|C1|communication|phrasal-verb
+clamp down on|trấn áp|phrasal verb|C1|law|phrasal-verb
+clean up|dọn dẹp|phrasal verb|A2|home|phrasal-verb
+clear out|dọn sạch; rời đi|phrasal verb|B2|home|phrasal-verb
+clear up|giải quyết; quang đãng|phrasal verb|B2|health|phrasal-verb
+climb down|nhượng bộ|phrasal verb|C1|government|phrasal-verb
+clock in|chấm công vào|phrasal verb|B2|workplace|phrasal-verb
+close down|đóng cửa (vĩnh viễn)|phrasal verb|B2|business|phrasal-verb
+close in on|áp sát|phrasal verb|C1|crime|phrasal-verb
+clown around|đùa nghịch|phrasal verb|C1|people|phrasal-verb
+come about|xảy ra|phrasal verb|B2|academic|phrasal-verb
+come across|tình cờ gặp; tạo ấn tượng|phrasal verb|B2|communication|phrasal-verb
+come apart|rã ra|phrasal verb|C1|construction|phrasal-verb
+come down with|mắc bệnh|phrasal verb|B2|diseases|phrasal-verb
+come forward|ra mặt, tự nguyện|phrasal verb|C1|law|phrasal-verb
+come off|thành công; bong ra|phrasal verb|C1|workplace|phrasal-verb
+come up against|đối mặt|phrasal verb|C1|workplace|phrasal-verb
+come up with|nghĩ ra|phrasal verb|B2|business|phrasal-verb
+conjure up|gợi lên|phrasal verb|C1|art|phrasal-verb
+conk out|hỏng máy|phrasal verb|C2|technology|phrasal-verb
+consist of|bao gồm|phrasal verb|B1|academic|phrasal-verb
+cook up|bày ra, nghĩ ra|phrasal verb|C1|food-industry|phrasal-verb
+cool down|hạ nhiệt, bình tĩnh|phrasal verb|B2|sports|phrasal-verb
+cop out|trốn tránh trách nhiệm|phrasal verb|C2|workplace|phrasal-verb
+cope with|đối phó với|phrasal verb|B2|mental-health|phrasal-verb
+count on|trông cậy vào|phrasal verb|B2|personal-life|phrasal-verb
+count out|đếm loại ra|phrasal verb|C1|sports|phrasal-verb
+cover up|che giấu|phrasal verb|B2|crime|phrasal-verb
+crack down on|trấn áp mạnh|phrasal verb|C1|law|phrasal-verb
+crack up|cười phá lên|phrasal verb|C1|emotions|phrasal-verb
+crop up|xảy ra bất ngờ|phrasal verb|C1|workplace|phrasal-verb
+cross out|gạch bỏ|phrasal verb|B1|education|phrasal-verb
+cut back on|cắt giảm|phrasal verb|B2|economy|phrasal-verb
+cut down on|giảm bớt|phrasal verb|B2|health|phrasal-verb
+cut in|chen ngang, ngắt lời|phrasal verb|C1|traffic|phrasal-verb
+cut off|cắt đứt; ngắt lời|phrasal verb|B2|communication|phrasal-verb
+cut out|cắt bỏ; ngừng|phrasal verb|B2|nutrition|phrasal-verb
+cut through|đi tắt qua|phrasal verb|C1|traffic|phrasal-verb
+cut up|cắt nhỏ|phrasal verb|B1|food|phrasal-verb
+dawn on|vỡ lẽ ra|phrasal verb|C1|education|phrasal-verb
+deal with|giải quyết|phrasal verb|B1|workplace|phrasal-verb
+decide on|quyết định chọn|phrasal verb|B1|business|phrasal-verb
+deck out|trang hoàng lộng lẫy|phrasal verb|C2|design|phrasal-verb
+die down|lắng xuống|phrasal verb|C1|natural-disasters|phrasal-verb
+die out|tuyệt chủng|phrasal verb|B2|wildlife|phrasal-verb
+dig in|ăn ngon lành; bắt tay vào|phrasal verb|C1|food|phrasal-verb
+dig into|đi sâu nghiên cứu|phrasal verb|C1|academic|phrasal-verb
+dig up|đào lên, khai quật|phrasal verb|C1|history|phrasal-verb
+dine out|ăn tối ở ngoài|phrasal verb|B1|food|phrasal-verb
+dish out|phân phát|phrasal verb|C1|society|phrasal-verb
+dive into|làm ngay, đắm mình vào|phrasal verb|B2|workplace|phrasal-verb
+do away with|loại bỏ|phrasal verb|C1|law|phrasal-verb
+do up|sửa sang; cài khuy|phrasal verb|B2|housing|phrasal-verb
+do without|xoay xở không cần đến|phrasal verb|B2|economy|phrasal-verb
+dole out|phân phát (một cách hạn chế)|phrasal verb|C2|society|phrasal-verb
+double back|quay lại đường cũ|phrasal verb|C1|travel|phrasal-verb
+double down|củng cố (quyết định)|phrasal verb|C2|business|phrasal-verb
+draw back|rút lại, lùi lại|phrasal verb|C1|emotions|phrasal-verb
+draw in|thu hút; kéo vào|phrasal verb|C1|marketing|phrasal-verb
+draw on|dựa vào, tận dụng|phrasal verb|C1|academic|phrasal-verb
+draw out|kéo dài; gợi ra|phrasal verb|C1|communication|phrasal-verb
+draw up|soạn thảo|phrasal verb|C1|law|phrasal-verb
+dream up|nghĩ ra (điều kỳ quặc)|phrasal verb|C1|design|phrasal-verb
+dress up|ăn diện|phrasal verb|B1|clothes|phrasal-verb
+drift apart|xa cách dần|phrasal verb|C1|family|phrasal-verb
+drift off|thiếp đi|phrasal verb|B2|mental-health|phrasal-verb
+drink up|uống cạn|phrasal verb|B1|food|phrasal-verb
+drive at|ngụ ý|phrasal verb|C2|communication|phrasal-verb
+drive off|xua đi, chạy xe đi|phrasal verb|C1|traffic|phrasal-verb
+drop by|ghé qua|phrasal verb|B1|personal-life|phrasal-verb
+drop off|ngủ thiếp; giảm|phrasal verb|B2|traffic|phrasal-verb
+drop out|bỏ học|phrasal verb|B2|education|phrasal-verb
+drown out|làm át đi (âm thanh)|phrasal verb|C1|pollution|phrasal-verb
+drum up|thu hút, gây dựng|phrasal verb|C1|marketing|phrasal-verb
+dry up|khô cạn|phrasal verb|C1|climate-change|phrasal-verb
+dwell on|day dứt, tập trung vào|phrasal verb|C1|mental-health|phrasal-verb
+ease off|giảm bớt|phrasal verb|C1|traffic|phrasal-verb
+eat into|ăn mòn, làm hao mòn|phrasal verb|C1|economy|phrasal-verb
+eat out|ăn ngoài|phrasal verb|A2|food|phrasal-verb
+ebb away|suy giảm dần|phrasal verb|C2|economy|phrasal-verb
+egg on|xúi giục|phrasal verb|C1|communication|phrasal-verb
+eke out|xoay xở, sống chật vật|phrasal verb|C2|developing-world|phrasal-verb
+embark on|bắt đầu (dự án)|phrasal verb|C1|business|phrasal-verb
+end up|cuối cùng trở thành|phrasal verb|B1|personal-life|phrasal-verb
+enter into|tham gia, bắt đầu|phrasal verb|C1|law|phrasal-verb
+even out|làm cân bằng|phrasal verb|C1|economy|phrasal-verb
+face up to|đối mặt với|phrasal verb|B2|mental-health|phrasal-verb
+factor in|tính đến|phrasal verb|C1|business|phrasal-verb
+fade away|phai nhạt dần|phrasal verb|C1|emotions|phrasal-verb
+fall apart|tan rã|phrasal verb|B2|construction|phrasal-verb
+fall back on|trông cậy vào (khi khó khăn)|phrasal verb|C1|economy|phrasal-verb
+fall behind|tụt lại phía sau|phrasal verb|B2|education|phrasal-verb
+fall for|say mê; bị lừa|phrasal verb|B2|emotions|phrasal-verb
+fall out|tranh cãi rồi xa cách|phrasal verb|C1|family|phrasal-verb
+fall through|thất bại (kế hoạch)|phrasal verb|C1|business|phrasal-verb
+fathom out|hiểu ra|phrasal verb|C2|academic|phrasal-verb
+fend for|tự lo liệu|phrasal verb|C1|personal-life|phrasal-verb
+fend off|chống lại, đẩy lùi|phrasal verb|C1|sports|phrasal-verb
+ferret out|truy tìm ra|phrasal verb|C2|crime|phrasal-verb
+fight back|phản kháng|phrasal verb|B2|society|phrasal-verb
+fight off|chống lại|phrasal verb|C1|health|phrasal-verb
+figure out|tìm ra, hiểu ra|phrasal verb|B1|education|phrasal-verb
+fill in|điền vào|phrasal verb|B1|education|phrasal-verb
+fill in for|thay thế tạm thời|phrasal verb|C1|workplace|phrasal-verb
+fill up|làm đầy|phrasal verb|B1|traffic|phrasal-verb
+filter out|lọc ra|phrasal verb|C1|science|phrasal-verb
+find out|phát hiện ra|phrasal verb|A2|academic|phrasal-verb
+firm up|làm chắc chắn|phrasal verb|C1|business|phrasal-verb
+fit in|hòa hợp|phrasal verb|B1|society|phrasal-verb
+fizzle out|kết thúc một cách nhạt nhòa|phrasal verb|C2|media|phrasal-verb
+flag up|nêu ra để chú ý|phrasal verb|C2|workplace|phrasal-verb
+flake out|ngất đi vì mệt|phrasal verb|C2|fitness|phrasal-verb
+flare up|bùng phát|phrasal verb|C1|diseases|phrasal-verb
+flesh out|làm rõ chi tiết|phrasal verb|C1|academic|phrasal-verb
+flick through|giở nhanh qua|phrasal verb|C1|education|phrasal-verb
+flip out|phát điên lên|phrasal verb|C2|emotions|phrasal-verb
+fob off|gạt đi, đánh lừa|phrasal verb|C2|communication|phrasal-verb
+focus on|tập trung vào|phrasal verb|B1|education|phrasal-verb
+fold up|gấp lại; phá sản|phrasal verb|B2|business|phrasal-verb
+follow through|theo đến cùng|phrasal verb|C1|sports|phrasal-verb
+follow up|theo dõi tiếp|phrasal verb|B2|business|phrasal-verb
+forge ahead|tiến lên mạnh mẽ|phrasal verb|C1|business|phrasal-verb
+foul up|làm hỏng|phrasal verb|C2|workplace|phrasal-verb
+freak out|hoảng loạn|phrasal verb|C1|emotions|phrasal-verb
+free up|giải phóng (thời gian, tiền)|phrasal verb|C1|workplace|phrasal-verb
+freshen up|làm tươi mới|phrasal verb|B2|hygiene|phrasal-verb
+fritter away|lãng phí|phrasal verb|C2|economy|phrasal-verb
+gad about|rong chơi|phrasal verb|C2|lifestyle|phrasal-verb
+gang up on|hùa vào chống lại|phrasal verb|C1|society|phrasal-verb
+gear up|chuẩn bị sẵn sàng|phrasal verb|C1|sports|phrasal-verb
+get across|truyền đạt được|phrasal verb|B2|communication|phrasal-verb
+get around to|cuối cùng cũng làm|phrasal verb|C1|personal-life|phrasal-verb
+get at|ám chỉ; tiếp cận|phrasal verb|C1|communication|phrasal-verb
+get away with|thoát tội, làm mà không bị phạt|phrasal verb|B2|crime|phrasal-verb
+get by|xoay xở sống qua ngày|phrasal verb|B2|economy|phrasal-verb
+get down to|bắt tay vào việc|phrasal verb|B2|workplace|phrasal-verb
+get in|đi vào; được bầu|phrasal verb|B1|traffic|phrasal-verb
+get off|rời khỏi (xe)|phrasal verb|A2|traffic|phrasal-verb
+get on with|hòa thuận; tiếp tục|phrasal verb|B1|workplace|phrasal-verb
+get out of|tránh khỏi|phrasal verb|B1|workplace|phrasal-verb
+get over|vượt qua|phrasal verb|B1|mental-health|phrasal-verb
+get round|tránh né (luật lệ)|phrasal verb|C1|law|phrasal-verb
+get through|hoàn thành; liên lạc được|phrasal verb|B2|workplace|phrasal-verb
+get together|tụ họp|phrasal verb|B1|society|phrasal-verb
+give away|cho đi; tiết lộ|phrasal verb|B1|society|phrasal-verb
+give in|nhượng bộ|phrasal verb|B2|communication|phrasal-verb
+give off|tỏa ra (mùi, khí)|phrasal verb|C1|pollution|phrasal-verb
+give out|phân phát; kiệt sức|phrasal verb|B2|society|phrasal-verb
+give up|từ bỏ|phrasal verb|A2|personal-life|phrasal-verb
+give way|nhường đường; sụp đổ|phrasal verb|B2|traffic|phrasal-verb
+gloss over|làm nhẹ đi, lướt qua|phrasal verb|C1|press|phrasal-verb
+gnaw at|gặm nhấm, day dứt|phrasal verb|C2|emotions|phrasal-verb
+go about|bắt tay làm|phrasal verb|B2|workplace|phrasal-verb
+go after|theo đuổi|phrasal verb|B2|business|phrasal-verb
+go ahead|tiến hành|phrasal verb|B1|business|phrasal-verb
+go along with|đồng ý với|phrasal verb|B2|communication|phrasal-verb
+go back on|nuốt lời|phrasal verb|C1|law|phrasal-verb
+go by|dựa theo; trôi qua|phrasal verb|B2|time|phrasal-verb
+go down with|mắc bệnh|phrasal verb|B2|diseases|phrasal-verb
+go in for|yêu thích, tham gia|phrasal verb|C1|sports|phrasal-verb
+go off|nổ; ôi thiu; reo|phrasal verb|B1|food|phrasal-verb
+go on|tiếp tục; xảy ra|phrasal verb|A2|time|phrasal-verb
+go over|xem lại, kiểm tra|phrasal verb|B1|education|phrasal-verb
+go through|trải qua; xem xét|phrasal verb|B2|personal-life|phrasal-verb
+go under|phá sản|phrasal verb|C1|business|phrasal-verb
+go without|không có, thiếu|phrasal verb|B2|economy|phrasal-verb
+grow apart|xa cách|phrasal verb|C1|family|phrasal-verb
+grow into|trở nên phù hợp với|phrasal verb|C1|clothes|phrasal-verb
+grow on|dần dần thích|phrasal verb|C1|emotions|phrasal-verb
+grow out of|hết hợp (do lớn)|phrasal verb|B2|clothes|phrasal-verb
+grow up|trưởng thành|phrasal verb|A2|family|phrasal-verb
+gun for|nhắm tới, công kích|phrasal verb|C2|workplace|phrasal-verb
+hammer out|mài giũa, đàm phán để đi đến thống nhất|phrasal verb|C1|government|phrasal-verb
+hand back|trả lại|phrasal verb|B1|workplace|phrasal-verb
+hand down|truyền lại|phrasal verb|B2|family|phrasal-verb
+hand in|nộp|phrasal verb|B1|education|phrasal-verb
+hand out|phát ra|phrasal verb|B1|education|phrasal-verb
+hand over|chuyển giao|phrasal verb|B2|government|phrasal-verb
+hang around|lang thang, chờ đợi|phrasal verb|B1|personal-life|phrasal-verb
+hang back|do dự, đứng lại|phrasal verb|C1|emotions|phrasal-verb
+hang on|chờ đã; bám chặt|phrasal verb|B1|communication|phrasal-verb
+hang out|đi chơi với|phrasal verb|B1|personal-life|phrasal-verb
+hang up|gác máy|phrasal verb|A2|communication|phrasal-verb
+harp on|nói mãi về|phrasal verb|C2|communication|phrasal-verb
+head off|ngăn chặn|phrasal verb|C1|traffic|phrasal-verb
+head out|khởi hành|phrasal verb|B2|travel|phrasal-verb
+hear out|nghe hết (lời giải thích)|phrasal verb|C1|communication|phrasal-verb
+heat up|làm nóng; căng thẳng lên|phrasal verb|B2|climate-change|phrasal-verb
+hem in|vây quanh, hạn chế|phrasal verb|C2|society|phrasal-verb
+hike up|tăng mạnh (giá)|phrasal verb|C1|economy|phrasal-verb
+hinge on|phụ thuộc vào|phrasal verb|C1|academic|phrasal-verb
+hit back|đánh trả|phrasal verb|B2|sports|phrasal-verb
+hit on|tán tỉnh; nảy ra (ý tưởng)|phrasal verb|C1|communication|phrasal-verb
+hold back|kìm lại|phrasal verb|B2|emotions|phrasal-verb
+hold down|giữ được (việc làm)|phrasal verb|B2|employment|phrasal-verb
+hold off|hoãn lại|phrasal verb|C1|business|phrasal-verb
+hold on|giữ máy; bám chặt|phrasal verb|A2|communication|phrasal-verb
+hold out|kéo dài, chịu đựng|phrasal verb|C1|economy|phrasal-verb
+hold up|trì hoãn; cướp|phrasal verb|B2|crime|phrasal-verb
+hook up|kết nối|phrasal verb|B2|technology|phrasal-verb
+hunt down|truy lùng|phrasal verb|C1|crime|phrasal-verb
+hush up|ém nhẹm|phrasal verb|C2|press|phrasal-verb
+iron out|giải quyết (khúc mắc)|phrasal verb|C1|workplace|phrasal-verb
+jack up|tăng giá mạnh|phrasal verb|C2|economy|phrasal-verb
+jot down|ghi chép nhanh|phrasal verb|B2|education|phrasal-verb
+jump at|nắm ngay (cơ hội)|phrasal verb|C1|business|phrasal-verb
+jump in|nhảy vào, xen vào|phrasal verb|B2|communication|phrasal-verb
+keel over|ngã quỵ|phrasal verb|C2|health|phrasal-verb
+keep at|kiên trì làm|phrasal verb|B2|workplace|phrasal-verb
+keep down|giữ ở mức thấp|phrasal verb|C1|pollution|phrasal-verb
+keep on|tiếp tục|phrasal verb|B1|workplace|phrasal-verb
+keep up|duy trì, theo kịp|phrasal verb|B1|sports|phrasal-verb
+kick in|bắt đầu có hiệu lực|phrasal verb|C1|law|phrasal-verb
+kick off|khởi động|phrasal verb|B2|sports|phrasal-verb
+kick out|đuổi ra|phrasal verb|B2|society|phrasal-verb
+knock back|uống; từ chối|phrasal verb|C1|food|phrasal-verb
+knock down|đánh ngã; phá dỡ|phrasal verb|B2|construction|phrasal-verb
+knock off|tan ca; giảm giá|phrasal verb|C1|workplace|phrasal-verb
+knock out|làm bất tỉnh|phrasal verb|B2|sports|phrasal-verb
+knuckle down|chuyên tâm vào việc|phrasal verb|C2|education|phrasal-verb
+land up|cuối cùng rơi vào tình cảnh|phrasal verb|C1|personal-life|phrasal-verb
+lash out|mắng mỏ, tấn công|phrasal verb|C1|emotions|phrasal-verb
+latch onto|bám lấy|phrasal verb|C2|society|phrasal-verb
+lay off|sa thải|phrasal verb|B2|employment|phrasal-verb
+lay out|trình bày; chi tiêu|phrasal verb|C1|design|phrasal-verb
+leaf through|giở qua|phrasal verb|C1|education|phrasal-verb
+lean on|dựa vào, gây sức ép|phrasal verb|C1|economy|phrasal-verb
+leave out|bỏ sót|phrasal verb|B1|academic|phrasal-verb
+let down|làm thất vọng|phrasal verb|B2|emotions|phrasal-verb
+let off|tha, miễn phạt|phrasal verb|C1|law|phrasal-verb
+let on|tiết lộ|phrasal verb|C2|communication|phrasal-verb
+level off|ổn định lại|phrasal verb|C1|economy|phrasal-verb
+lie down|nằm nghỉ|phrasal verb|A2|health|phrasal-verb
+lift off|cất cánh|phrasal verb|B2|space|phrasal-verb
+light up|sáng lên|phrasal verb|B1|design|phrasal-verb
+line up|xếp hàng; sắp xếp|phrasal verb|B1|sports|phrasal-verb
+live on|sống nhờ vào|phrasal verb|B2|economy|phrasal-verb
+live up to|đáp ứng (kỳ vọng)|phrasal verb|C1|workplace|phrasal-verb
+log in|đăng nhập|phrasal verb|A2|technology|phrasal-verb
+look after|chăm sóc|phrasal verb|A2|family|phrasal-verb
+look back on|hồi tưởng|phrasal verb|B2|emotions|phrasal-verb
+look down on|coi thường|phrasal verb|B2|society|phrasal-verb
+look forward to|mong đợi|phrasal verb|B1|personal-life|phrasal-verb
+look into|điều tra|phrasal verb|B2|law|phrasal-verb
+look on|đứng nhìn|phrasal verb|B2|society|phrasal-verb
+look out for|coi chừng, để ý|phrasal verb|B1|traffic|phrasal-verb
+look over|xem qua|phrasal verb|B1|education|phrasal-verb
+look up|tra cứu|phrasal verb|A2|education|phrasal-verb
+look up to|kính trọng|phrasal verb|B2|people|phrasal-verb
+make do with|xoay xở với|phrasal verb|C1|economy|phrasal-verb
+make for|hướng tới; tạo nên|phrasal verb|C1|travel|phrasal-verb
+make out|hiểu ra; nhận ra|phrasal verb|C1|communication|phrasal-verb
+make up|bịa ra; trang điểm; hòa giải|phrasal verb|B2|personal-life|phrasal-verb
+make up for|bù đắp|phrasal verb|B2|workplace|phrasal-verb
+map out|vạch ra|phrasal verb|C1|business|phrasal-verb
+mark down|giảm giá|phrasal verb|B2|shopping|phrasal-verb
+mark up|tăng giá; đánh dấu|phrasal verb|C1|shopping|phrasal-verb
+measure up|đạt tiêu chuẩn|phrasal verb|C1|workplace|phrasal-verb
+melt away|tan biến|phrasal verb|C1|climate-change|phrasal-verb
+mess up|làm hỏng bét|phrasal verb|B2|workplace|phrasal-verb
+miss out on|bỏ lỡ|phrasal verb|B2|business|phrasal-verb
+mix up|lẫn lộn|phrasal verb|B2|communication|phrasal-verb
+mop up|dọn dẹp, xử lý nốt|phrasal verb|C1|natural-disasters|phrasal-verb
+move on|tiến về phía trước; chuyển sang|phrasal verb|B1|personal-life|phrasal-verb
+mull over|suy nghĩ kỹ|phrasal verb|C1|business|phrasal-verb
+nail down|xác định rõ ràng|phrasal verb|C1|business|phrasal-verb
+narrow down|thu hẹp lại|phrasal verb|C1|academic|phrasal-verb
+nod off|ngủ gật|phrasal verb|C1|personal-life|phrasal-verb
+note down|ghi lại|phrasal verb|B1|education|phrasal-verb
+nut out|tìm ra giải pháp|phrasal verb|C2|workplace|phrasal-verb
+opt for|chọn|phrasal verb|C1|business|phrasal-verb
+opt out|rút khỏi|phrasal verb|C1|law|phrasal-verb
+own up|thú nhận|phrasal verb|C1|crime|phrasal-verb
+pack in|bỏ (việc)|phrasal verb|C1|employment|phrasal-verb
+pack up|thu dọn|phrasal verb|B2|travel|phrasal-verb
+palm off|tống cho, gạt bán|phrasal verb|C2|shopping|phrasal-verb
+pan out|diễn biến (tốt đẹp)|phrasal verb|C1|business|phrasal-verb
+part with|từ bỏ, rời xa|phrasal verb|C1|emotions|phrasal-verb
+pass away|qua đời|phrasal verb|B2|family|phrasal-verb
+pass down|truyền lại|phrasal verb|B2|family|phrasal-verb
+pass off as|giả làm|phrasal verb|C1|crime|phrasal-verb
+pass on|truyền lại; qua đời|phrasal verb|B2|communication|phrasal-verb
+pass out|ngất xỉu|phrasal verb|B2|health|phrasal-verb
+pass up|từ chối (cơ hội)|phrasal verb|C1|business|phrasal-verb
+pay back|trả lại tiền|phrasal verb|B1|economy|phrasal-verb
+pay off|thành công; trả hết nợ|phrasal verb|B2|economy|phrasal-verb
+phase out|loại bỏ dần|phrasal verb|C1|technology|phrasal-verb
+pick on|bắt nạt, chọn ai để phê bình|phrasal verb|C1|society|phrasal-verb
+pick out|chọn ra|phrasal verb|B1|shopping|phrasal-verb
+pick up|đón; học được; nhặt|phrasal verb|A2|travel|phrasal-verb
+piece together|ghép lại, ráp lại|phrasal verb|C1|science|phrasal-verb
+pin down|xác định chính xác|phrasal verb|C1|academic|phrasal-verb
+pipe up|lên tiếng|phrasal verb|C2|communication|phrasal-verb
+pitch in|góp sức|phrasal verb|C1|society|phrasal-verb
+play down|làm nhẹ đi|phrasal verb|C1|press|phrasal-verb
+play up|làm tình hình rối hơn; hành xử khó chịu|phrasal verb|C1|media|phrasal-verb
+plug in|cắm điện|phrasal verb|B1|technology|phrasal-verb
+plump for|chọn (trong nhiều lựa chọn)|phrasal verb|C2|business|phrasal-verb
+point out|chỉ ra|phrasal verb|B1|communication|phrasal-verb
+polish off|hoàn thành nhanh|phrasal verb|C1|workplace|phrasal-verb
+pore over|nghiên cứu kỹ|phrasal verb|C2|academic|phrasal-verb
+press on|tiếp tục bất chấp khó khăn|phrasal verb|C1|workplace|phrasal-verb
+prop up|chống đỡ, nâng đỡ|phrasal verb|C1|economy|phrasal-verb
+pry into|tọc mạch|phrasal verb|C2|communication|phrasal-verb
+pull off|thực hiện thành công|phrasal verb|C1|business|phrasal-verb
+pull out|rút khỏi|phrasal verb|B2|business|phrasal-verb
+pull through|hồi phục qua cơn nguy kịch|phrasal verb|C1|health|phrasal-verb
+pull up|dừng xe|phrasal verb|B2|traffic|phrasal-verb
+push back|phản đối, đẩy lùi|phrasal verb|C1|government|phrasal-verb
+push for|thúc đẩy mạnh|phrasal verb|C1|society|phrasal-verb
+put across|truyền đạt|phrasal verb|C1|communication|phrasal-verb
+put aside|để dành; gạt sang một bên|phrasal verb|B2|economy|phrasal-verb
+put away|cất đi|phrasal verb|B1|home|phrasal-verb
+put down|hạ xuống; ghi chép; chê bai|phrasal verb|B2|communication|phrasal-verb
+put forward|đề xuất|phrasal verb|B2|government|phrasal-verb
+put off|trì hoãn; làm mất hứng|phrasal verb|B1|workplace|phrasal-verb
+put out|dập tắt; gây phiền|phrasal verb|B2|natural-disasters|phrasal-verb
+put through|kết nối điện thoại|phrasal verb|C1|communication|phrasal-verb
+put up with|chịu đựng|phrasal verb|B2|society|phrasal-verb
+queue up|xếp hàng|phrasal verb|B1|shopping|phrasal-verb
+quiet down|im lặng lại|phrasal verb|B2|communication|phrasal-verb
+rack up|tích lũy (điểm, thua lỗ)|phrasal verb|C1|sports|phrasal-verb
+ramp up|tăng cường|phrasal verb|C1|business|phrasal-verb
+rat on|mách lẻo, phản bội|phrasal verb|C2|crime|phrasal-verb
+reach out to|liên hệ, tiếp cận|phrasal verb|B2|communication|phrasal-verb
+read up on|nghiên cứu kỹ về|phrasal verb|C1|education|phrasal-verb
+reckon with|đối mặt, tính đến|phrasal verb|C1|business|phrasal-verb
+root out|nhổ tận gốc|phrasal verb|C1|crime|phrasal-verb
+rope in|lôi kéo tham gia|phrasal verb|C2|workplace|phrasal-verb
+round off|kết thúc một cách trọn vẹn|phrasal verb|C1|design|phrasal-verb
+rule out|loại trừ|phrasal verb|B2|health|phrasal-verb
+run by|hỏi ý kiến ai|phrasal verb|C1|workplace|phrasal-verb
+run down|chê bai; hết pin; suy giảm|phrasal verb|C1|economy|phrasal-verb
+run into|tình cờ gặp; gặp phải|phrasal verb|B2|personal-life|phrasal-verb
+run out of|hết, cạn|phrasal verb|B1|economy|phrasal-verb
+run over|đè lên; vượt thời gian|phrasal verb|B2|traffic|phrasal-verb
+run through|xem nhanh qua; tóm tắt|phrasal verb|C1|education|phrasal-verb
+run up against|vấp phải (khó khăn)|phrasal verb|C2|business|phrasal-verb
+rush into|làm gấp gáp thiếu suy nghĩ|phrasal verb|C1|business|phrasal-verb
+sail through|vượt qua dễ dàng|phrasal verb|C1|education|phrasal-verb
+scale back|thu hẹp quy mô|phrasal verb|C1|business|phrasal-verb
+scale up|mở rộng quy mô|phrasal verb|C1|business|phrasal-verb
+scrape by|sống chật vật|phrasal verb|C2|economy|phrasal-verb
+scrape through|vượt qua sát nút|phrasal verb|C2|education|phrasal-verb
+scratch out|gạch bỏ|phrasal verb|C1|education|phrasal-verb
+screen out|sàng lọc loại bỏ|phrasal verb|C1|employment|phrasal-verb
+see off|tiễn đưa|phrasal verb|B2|travel|phrasal-verb
+see through|nhìn thấu; hoàn thành|phrasal verb|C1|communication|phrasal-verb
+see to|lo liệu|phrasal verb|C1|workplace|phrasal-verb
+sell off|bán tháo|phrasal verb|C1|economy|phrasal-verb
+sell out|bán hết; phản bội lý tưởng|phrasal verb|B2|business|phrasal-verb
+send off|gửi đi; đuổi khỏi sân|phrasal verb|B2|sports|phrasal-verb
+send out|phát đi|phrasal verb|B1|marketing|phrasal-verb
+set about|bắt đầu làm|phrasal verb|C1|workplace|phrasal-verb
+set aside|để dành; gạt bỏ|phrasal verb|B2|law|phrasal-verb
+set back|làm chậm lại, cản trở|phrasal verb|C1|business|phrasal-verb
+set down|quy định; ghi lại|phrasal verb|C1|law|phrasal-verb
+set in|bắt đầu và kéo dài (thời tiết, bệnh)|phrasal verb|C1|climate-change|phrasal-verb
+set off|khởi hành; kích hoạt|phrasal verb|B1|travel|phrasal-verb
+set out|khởi hành; trình bày rõ|phrasal verb|B2|business|phrasal-verb
+set up|thành lập; sắp đặt|phrasal verb|B1|business|phrasal-verb
+settle down|ổn định cuộc sống|phrasal verb|B2|family|phrasal-verb
+settle for|chấp nhận (dù không lý tưởng)|phrasal verb|C1|business|phrasal-verb
+settle in|làm quen với môi trường mới|phrasal verb|B2|housing|phrasal-verb
+shake off|gỡ bỏ, thoát khỏi|phrasal verb|C1|health|phrasal-verb
+shape up|tiến triển tốt|phrasal verb|C1|fitness|phrasal-verb
+shoot up|tăng vọt|phrasal verb|C1|economy|phrasal-verb
+shop around|so sánh giá|phrasal verb|B2|shopping|phrasal-verb
+shore up|củng cố, chống đỡ|phrasal verb|C1|construction|phrasal-verb
+show off|khoe khoang|phrasal verb|B1|people|phrasal-verb
+show up|xuất hiện|phrasal verb|B1|personal-life|phrasal-verb
+shrug off|coi nhẹ, gạt đi|phrasal verb|C1|communication|phrasal-verb
+shut down|đóng cửa, tắt máy|phrasal verb|B1|technology|phrasal-verb
+shut off|ngắt (điện, nước)|phrasal verb|B2|home|phrasal-verb
+shut up|im miệng|phrasal verb|B1|communication|phrasal-verb
+sign off|kết thúc (chương trình, thư)|phrasal verb|C1|media|phrasal-verb
+sign up|đăng ký|phrasal verb|B1|education|phrasal-verb
+single out|chọn riêng ra|phrasal verb|C1|society|phrasal-verb
+sink in|thấm vào, dần hiểu ra|phrasal verb|C1|education|phrasal-verb
+sit back|ngồi yên, không can thiệp|phrasal verb|C1|society|phrasal-verb
+sit out|không tham gia|phrasal verb|C1|sports|phrasal-verb
+size up|đánh giá, ước lượng|phrasal verb|C1|business|phrasal-verb
+slack off|làm việc lơ là|phrasal verb|C1|workplace|phrasal-verb
+sleep on|suy nghĩ qua đêm|phrasal verb|C1|personal-life|phrasal-verb
+slip up|mắc lỗi nhỏ|phrasal verb|C1|workplace|phrasal-verb
+slow down|chậm lại|phrasal verb|A2|traffic|phrasal-verb
+smash up|đập vỡ tan|phrasal verb|C1|crime|phrasal-verb
+smooth over|làm dịu, hòa giải|phrasal verb|C1|communication|phrasal-verb
+snap up|mua ngay, vồ lấy|phrasal verb|C1|shopping|phrasal-verb
+sniff out|đánh hơi ra, phát hiện|phrasal verb|C2|crime|phrasal-verb
+sort out|giải quyết, sắp xếp|phrasal verb|B1|workplace|phrasal-verb
+sound out|thăm dò ý kiến|phrasal verb|C1|communication|phrasal-verb
+spark off|khơi mào|phrasal verb|C1|society|phrasal-verb
+speak out|lên tiếng|phrasal verb|B2|society|phrasal-verb
+speak up|nói to; lên tiếng|phrasal verb|B1|communication|phrasal-verb
+speed up|tăng tốc|phrasal verb|B1|traffic|phrasal-verb
+spell out|giải thích rõ ràng|phrasal verb|C1|communication|phrasal-verb
+spill out|tràn ra|phrasal verb|C1|food-industry|phrasal-verb
+spill over|tràn sang lĩnh vực khác|phrasal verb|C1|economy|phrasal-verb
+spin off|tách ra thành đơn vị riêng|phrasal verb|C2|business|phrasal-verb
+split up|chia tay; chia nhỏ|phrasal verb|B1|family|phrasal-verb
+spruce up|làm cho gọn gàng hơn|phrasal verb|C1|home|phrasal-verb
+stand by|ủng hộ; sẵn sàng|phrasal verb|B2|communication|phrasal-verb
+stand for|đại diện cho|phrasal verb|B2|government|phrasal-verb
+stand in for|thay thế|phrasal verb|C1|workplace|phrasal-verb
+stand out|nổi bật|phrasal verb|B1|design|phrasal-verb
+stand up for|bảo vệ (quan điểm)|phrasal verb|C1|society|phrasal-verb
+stand up to|đương đầu với|phrasal verb|C1|law|phrasal-verb
+start off|bắt đầu|phrasal verb|B1|business|phrasal-verb
+start out|khởi đầu|phrasal verb|B2|employment|phrasal-verb
+stay on|ở lại (lâu hơn)|phrasal verb|B2|university|phrasal-verb
+stay up|thức khuya|phrasal verb|B1|unhealthy-habits|phrasal-verb
+steer clear of|tránh xa|phrasal verb|C1|health|phrasal-verb
+stem from|bắt nguồn từ|phrasal verb|C1|academic|phrasal-verb
+step aside|nhường bước, từ chức|phrasal verb|C1|government|phrasal-verb
+step down|từ chức|phrasal verb|C1|government|phrasal-verb
+step in|can thiệp|phrasal verb|B2|society|phrasal-verb
+step up|tăng cường, đẩy mạnh|phrasal verb|B2|business|phrasal-verb
+stick around|ở lại chờ|phrasal verb|B2|personal-life|phrasal-verb
+stick out|nhô ra; chịu đựng|phrasal verb|C1|design|phrasal-verb
+stick to|kiên trì với|phrasal verb|B2|health|phrasal-verb
+stir up|khuấy động|phrasal verb|C1|society|phrasal-verb
+stock up on|tích trữ|phrasal verb|C1|shopping|phrasal-verb
+stomp out|dập tắt hoàn toàn|phrasal verb|C2|health|phrasal-verb
+stop by|ghé qua|phrasal verb|B1|personal-life|phrasal-verb
+stop off|dừng chân|phrasal verb|B2|travel|phrasal-verb
+strike out|thất bại; bắt đầu đi|phrasal verb|C1|sports|phrasal-verb
+strike up|bắt đầu (cuộc trò chuyện)|phrasal verb|C1|communication|phrasal-verb
+sum up|tóm tắt|phrasal verb|B2|academic|phrasal-verb
+swear by|tin tưởng tuyệt đối|phrasal verb|C1|health|phrasal-verb
+swell up|sưng lên|phrasal verb|B2|health|phrasal-verb
+switch off|tắt (thiết bị); thư giãn|phrasal verb|B1|technology|phrasal-verb
+switch on|bật|phrasal verb|B1|technology|phrasal-verb
+take aback|làm sửng sốt|phrasal verb|C1|emotions|phrasal-verb
+take after|giống (người thân)|phrasal verb|B1|family|phrasal-verb
+take apart|tháo rời; phê bình gay gắt|phrasal verb|C1|technology|phrasal-verb
+take away|mang đi, lấy đi|phrasal verb|A2|food|phrasal-verb
+take back|rút lại (lời nói)|phrasal verb|B2|communication|phrasal-verb
+take down|ghi lại; hạ xuống; dỡ|phrasal verb|B2|workplace|phrasal-verb
+take in|hiểu; tiếp nhận; lừa|phrasal verb|B2|academic|phrasal-verb
+take off|cất cánh; thành công nhanh|phrasal verb|A2|travel|phrasal-verb
+take on|đảm nhận; tuyển dụng|phrasal verb|B2|business|phrasal-verb
+take out|mang ra ngoài; vay (bảo hiểm)|phrasal verb|B1|shopping|phrasal-verb
+take over|tiếp quản|phrasal verb|B2|business|phrasal-verb
+take to|bắt đầu thích|phrasal verb|C1|emotions|phrasal-verb
+take up|bắt đầu (sở thích); chiếm (thời gian)|phrasal verb|B1|sports|phrasal-verb
+talk over|bàn bạc kỹ|phrasal verb|C1|workplace|phrasal-verb
+tally with|khớp với|phrasal verb|C2|academic|phrasal-verb
+tap into|khai thác|phrasal verb|C1|business|phrasal-verb
+tear down|phá dỡ|phrasal verb|C1|construction|phrasal-verb
+tear up|xé vụn|phrasal verb|B2|law|phrasal-verb
+tell off|mắng|phrasal verb|C1|communication|phrasal-verb
+tend to|thường có xu hướng|phrasal verb|B2|academic|phrasal-verb
+think over|suy nghĩ kỹ|phrasal verb|B1|business|phrasal-verb
+think through|suy xét cẩn thận|phrasal verb|C1|workplace|phrasal-verb
+think up|nghĩ ra|phrasal verb|C1|design|phrasal-verb
+throw away|vứt bỏ|phrasal verb|B1|environment|phrasal-verb
+throw in|tặng kèm|phrasal verb|C1|shopping|phrasal-verb
+throw off|thoát khỏi; làm bối rối|phrasal verb|C1|health|phrasal-verb
+throw out|vứt ra; từ chối|phrasal verb|B2|law|phrasal-verb
+throw up|nôn|phrasal verb|B2|health|phrasal-verb
+tick off|đánh dấu; khiển trách|phrasal verb|C1|workplace|phrasal-verb
+tick over|chạy cầm chừng|phrasal verb|C2|business|phrasal-verb
+tidy up|dọn dẹp|phrasal verb|B1|home|phrasal-verb
+tie in with|liên kết với|phrasal verb|C1|marketing|phrasal-verb
+tie up|buộc; kết thúc; tắc nghẽn|phrasal verb|C1|traffic|phrasal-verb
+tone down|làm dịu bớt|phrasal verb|C1|communication|phrasal-verb
+tone up|làm săn chắc cơ|phrasal verb|C1|fitness|phrasal-verb
+top up|nạp thêm|phrasal verb|B2|technology|phrasal-verb
+touch down|hạ cánh|phrasal verb|B2|travel|phrasal-verb
+touch on|đề cập ngắn gọn|phrasal verb|C1|academic|phrasal-verb
+track down|truy tìm|phrasal verb|C1|crime|phrasal-verb
+trade in|đổi cũ lấy mới|phrasal verb|B2|shopping|phrasal-verb
+trade off|đánh đổi|phrasal verb|C1|business|phrasal-verb
+trail off|nhỏ dần rồi tắt|phrasal verb|C2|communication|phrasal-verb
+trickle down|lan tỏa xuống (kinh tế)|phrasal verb|C2|economy|phrasal-verb
+trim down|cắt giảm|phrasal verb|C1|fitness|phrasal-verb
+trip up|làm vấp; bắt lỗi|phrasal verb|C1|education|phrasal-verb
+try out|thử|phrasal verb|B1|sports|phrasal-verb
+tuck in|ăn ngon lành; nhét vào|phrasal verb|C1|food|phrasal-verb
+tune in|theo dõi (chương trình)|phrasal verb|B2|media|phrasal-verb
+tune up|chỉnh âm; điều chỉnh|phrasal verb|C1|art|phrasal-verb
+turn away|từ chối tiếp nhận|phrasal verb|C1|society|phrasal-verb
+turn back|quay lại|phrasal verb|B2|travel|phrasal-verb
+turn down|từ chối; giảm âm lượng|phrasal verb|B1|business|phrasal-verb
+turn in|nộp; đi ngủ|phrasal verb|B2|education|phrasal-verb
+turn into|biến thành|phrasal verb|B1|environment|phrasal-verb
+turn out|hóa ra; sản xuất|phrasal verb|B1|business|phrasal-verb
+turn over|chuyển giao; lật; doanh thu|phrasal verb|C1|business|phrasal-verb
+turn to|nhờ đến, chuyển sang|phrasal verb|B2|personal-life|phrasal-verb
+turn up|xuất hiện; tăng âm lượng|phrasal verb|B1|personal-life|phrasal-verb
+use up|dùng hết|phrasal verb|B1|environment|phrasal-verb
+veer off|chệch hướng|phrasal verb|C2|communication|phrasal-verb
+wade through|vật lộn với (nhiều việc)|phrasal verb|C2|academic|phrasal-verb
+wait on|phục vụ bàn|phrasal verb|C1|food-industry|phrasal-verb
+wake up|thức dậy|phrasal verb|A1|daily|phrasal-verb
+ward off|ngăn ngừa|phrasal verb|C1|health|phrasal-verb
+warm up|khởi động, làm nóng|phrasal verb|B1|fitness|phrasal-verb
+wash up|rửa bát|phrasal verb|B1|home|phrasal-verb
+watch out|coi chừng|phrasal verb|B1|traffic|phrasal-verb
+wear off|phai dần (tác dụng)|phrasal verb|C1|health|phrasal-verb
+wear out|làm mòn; làm kiệt sức|phrasal verb|B2|workplace|phrasal-verb
+weed out|loại bỏ cái không phù hợp|phrasal verb|C1|employment|phrasal-verb
+weigh up|cân nhắc|phrasal verb|C1|business|phrasal-verb
+well up|trào lên (nước mắt)|phrasal verb|C2|emotions|phrasal-verb
+whittle down|cắt giảm dần|phrasal verb|C2|business|phrasal-verb
+wind down|hạ nhiệt, thư giãn|phrasal verb|C1|workplace|phrasal-verb
+wind up|kết thúc; chọc tức|phrasal verb|C1|personal-life|phrasal-verb
+wipe out|xóa sổ; quét sạch|phrasal verb|C1|wildlife|phrasal-verb
+wipe up|lau chùi|phrasal verb|B1|home|phrasal-verb
+work off|xả (năng lượng, nợ)|phrasal verb|C1|fitness|phrasal-verb
+work out|tập thể dục; tính toán; ổn|phrasal verb|B1|fitness|phrasal-verb
+work up|tạo ra; chuẩn bị tinh thần|phrasal verb|C1|sports|phrasal-verb
+wrap up|tổng kết; hoàn tất|phrasal verb|B2|workplace|phrasal-verb
+write off|coi như thất bại; xóa nợ|phrasal verb|C1|economy|phrasal-verb
+write up|viết lại thành báo cáo|phrasal verb|C1|academic|phrasal-verb
+yield to|nhường cho|phrasal verb|C1|traffic|phrasal-verb
+zero in on|tập trung vào|phrasal verb|C2|academic|phrasal-verb
+zone out|mất tập trung|phrasal verb|C1|education|phrasal-verb
+a blessing in disguise|điều tưởng xấu hóa ra tốt|idiom|C1|personal-life|idiom
+a dime a dozen|quá phổ biến, rẻ mạt|idiom|C2|shopping|idiom
+a drop in the ocean|muối bỏ bể, không thấm vào đâu|idiom|C1|environment|idiom
+a far cry from|khác xa so với|idiom|C1|communication|idiom
+a leap of faith|bước nhảy niềm tin, liều tin tưởng|idiom|C2|personal-life|idiom
+a long shot|việc khó thành công|idiom|C1|sports|idiom
+a needle in a haystack|mò kim đáy bể|idiom|C1|academic|idiom
+a piece of cake|dễ như trở bàn tay|idiom|B2|education|idiom
+a slap on the wrist|trừng phạt nhẹ|idiom|C2|law|idiom
+a stone's throw|rất gần|idiom|C1|housing|idiom
+a storm in a teacup|việc bé xé ra to|idiom|C2|communication|idiom
+a tough nut to crack|vấn đề nan giải|idiom|C1|workplace|idiom
+a wolf in sheep's clothing|kẻ giả nhân giả nghĩa|idiom|C2|crime|idiom
+above board|minh bạch, chính đáng|idiom|C2|business|idiom
+against the clock|chạy đua với thời gian|idiom|B2|workplace|idiom
+against the odds|bất chấp khó khăn|idiom|C1|sports|idiom
+ahead of the curve|đi trước thời đại|idiom|C2|business|idiom
+all ears|rất chăm chú lắng nghe|idiom|B2|communication|idiom
+all in all|nhìn chung|idiom|B2|academic|idiom
+all set|sẵn sàng|idiom|B1|travel|idiom
+all the rage|đang thịnh hành|idiom|C1|media|idiom
+an apple of one's eye|niềm yêu quý nhất|idiom|C1|family|idiom
+an uphill battle|cuộc chiến gian nan|idiom|C1|society|idiom
+at a crossroads|đứng trước ngã rẽ|idiom|C1|personal-life|idiom
+at a loss|cảm thấy bế tắc|idiom|C1|emotions|idiom
+at all costs|bằng mọi giá|idiom|B2|business|idiom
+at death's door|sắp chết, bệnh rất nặng|idiom|C2|health|idiom
+at first glance|thoạt nhìn|idiom|B2|communication|idiom
+at loggerheads|xung đột với|idiom|C2|society|idiom
+at one's wits' end|hết cách|idiom|C2|emotions|idiom
+at the drop of a hat|ngay lập tức|idiom|C2|personal-life|idiom
+at the eleventh hour|sát giờ chót|idiom|C2|workplace|idiom
+at the mercy of|phó mặc cho|idiom|C1|climate-change|idiom
+back to square one|quay lại từ đầu|idiom|C1|workplace|idiom
+back to the drawing board|làm lại từ đầu|idiom|C1|design|idiom
+ballpark figure|con số ước lượng|idiom|C2|economy|idiom
+bark up the wrong tree|tìm sai hướng|idiom|C2|communication|idiom
+be a sore point|vấn đề tế nhị|idiom|C2|communication|idiom
+be in the dark|không được biết|idiom|C1|communication|idiom
+beat about the bush|nói vòng vo|idiom|C1|communication|idiom
+beat the clock|hoàn thành kịp giờ|idiom|C1|workplace|idiom
+bed of roses|cuộc sống dễ chịu|idiom|C1|lifestyle|idiom
+behind closed doors|kín đáo, không công khai|idiom|C1|government|idiom
+bend over backwards|cố gắng hết mình|idiom|C1|communication|idiom
+bide one's time|chờ thời cơ|idiom|C2|business|idiom
+bite the bullet|đành cắn răng chịu đựng|idiom|C1|health|idiom
+bite the dust|thất bại, chết|idiom|C2|business|idiom
+blow off steam|xả stress|idiom|C1|mental-health|idiom
+blow one's own trumpet|tự khoe mình|idiom|C1|people|idiom
+blue-sky thinking|tư duy sáng tạo không giới hạn|idiom|C2|business|idiom
+bogged down|bị sa lầy, trì trệ|idiom|C1|workplace|idiom
+boil the ocean|làm việc quá sức, không thực tế|idiom|C2|business|idiom
+bone of contention|nguyên nhân tranh chấp|idiom|C1|society|idiom
+booze cruise|chuyến đi chơi uống rượu|idiom|C2|travel|idiom
+brain drain|chảy máu chất xám|idiom|C1|developing-world|idiom
+break new ground|mở ra hướng mới|idiom|C1|science|idiom
+break the ice|phá tan bầu không khí|idiom|B2|communication|idiom
+break the mold|phá vỡ khuôn mẫu|idiom|C1|design|idiom
+bring home the bacon|kiếm tiền nuôi gia đình|idiom|C1|employment|idiom
+burn bridges|đốt cầu, cắt đứt quan hệ|idiom|C1|workplace|idiom
+burn the candle at both ends|làm việc quá sức|idiom|C1|unhealthy-habits|idiom
+burn the midnight oil|thức khuya làm việc|idiom|C1|education|idiom
+bury one's head in the sand|trốn tránh thực tại|idiom|C1|climate-change|idiom
+by and large|nhìn chung|idiom|C1|academic|idiom
+by heart|thuộc lòng|idiom|B1|education|idiom
+by the book|theo đúng quy định|idiom|C1|law|idiom
+by the same token|tương tự như vậy|idiom|C2|academic|idiom
+call it a day|kết thúc công việc hôm nay|idiom|B2|workplace|idiom
+call the shots|nắm quyền quyết định|idiom|C1|business|idiom
+call a spade a spade|nói thẳng, nói toạc|idiom|C2|communication|idiom
+carry the day|giành thắng lợi|idiom|C1|sports|idiom
+cash cow|nguồn thu béo bở|idiom|C2|business|idiom
+cast doubt on|gieo nghi ngờ về|idiom|C1|science|idiom
+cat's out of the bag|bí mật bị lộ|idiom|C1|communication|idiom
+catch someone's eye|thu hút sự chú ý|idiom|B2|design|idiom
+cherry-pick|chọn lọc điều có lợi|idiom|C1|business|idiom
+chicken and egg situation|tình huống con gà quả trứng|idiom|C2|science|idiom
+clear the air|giải tỏa không khí|idiom|C1|communication|idiom
+close but no cigar|gần đúng nhưng chưa đạt|idiom|C2|sports|idiom
+come hell or high water|dù khó khăn đến đâu|idiom|C2|workplace|idiom
+come to grips with|nắm bắt và đối phó với|idiom|C1|education|idiom
+come to terms with|chấp nhận, thỏa hiệp với|idiom|C1|emotions|idiom
+cost an arm and a leg|rất đắt|idiom|B2|shopping|idiom
+cross that bridge when we come to it|để tính khi gặp chuyện|idiom|C1|personal-life|idiom
+cut corners|làm tắt, bớt công đoạn|idiom|B2|construction|idiom
+cut no ice|không có tác dụng|idiom|C2|communication|idiom
+cut to the chase|đi thẳng vào vấn đề|idiom|C1|communication|idiom
+down to earth|chân thực, giản dị|idiom|C1|people|idiom
+drop a hint|gợi ý khéo|idiom|B2|communication|idiom
+easy come, easy go|dễ đến thì dễ đi|idiom|B2|economy|idiom
+eat humble pie|nhận sai và xin lỗi|idiom|C2|communication|idiom
+elephant in the room|vấn đề ai cũng thấy nhưng né tránh|idiom|C1|communication|idiom
+every cloud has a silver lining|trong khó khăn có điều tốt đẹp|idiom|C1|emotions|idiom
+face the music|nhận hậu quả|idiom|C1|law|idiom
+fall on deaf ears|nói mà không ai nghe|idiom|C1|communication|idiom
+far-fetched|gượng ép, khó tin|idiom|C1|media|idiom
+feel under the weather|không khỏe|idiom|B2|health|idiom
+few and far between|hiếm hoi|idiom|C1|time|idiom
+fight tooth and nail|chiến đấu quyết liệt|idiom|C1|sports|idiom
+find one's feet|dần ổn định|idiom|C1|workplace|idiom
+finger on the pulse|nắm bắt kịp xu hướng|idiom|C2|marketing|idiom
+fit as a fiddle|khỏe mạnh|idiom|B2|fitness|idiom
+flash in the pan|hiện tượng nhất thời|idiom|C2|media|idiom
+fly off the handle|nổi nóng bất ngờ|idiom|C1|emotions|idiom
+food for thought|điều đáng suy ngẫm|idiom|C1|education|idiom
+foot the bill|trả hóa đơn|idiom|C1|economy|idiom
+for the time being|trong thời gian này|idiom|B2|time|idiom
+from scratch|từ đầu, từ con số không|idiom|B2|business|idiom
+from the horse's mouth|từ nguồn tin đáng tin cậy|idiom|C2|media|idiom
+gain ground|giành được thế, tiến bộ|idiom|C1|business|idiom
+get a grip|bình tĩnh lại|idiom|C1|emotions|idiom
+get cold feet|mất can đảm|idiom|C1|emotions|idiom
+get down to business|bắt tay vào việc|idiom|B2|business|idiom
+get the ball rolling|khởi động|idiom|B2|business|idiom
+get the hang of|nắm được cách làm|idiom|B2|education|idiom
+get the short end of the stick|chịu thiệt thòi|idiom|C1|society|idiom
+get to the bottom of|tìm ra gốc rễ|idiom|C1|crime|idiom
+get wind of|nghe phong thanh|idiom|C1|media|idiom
+give a damn|quan tâm, bận tâm|idiom|C1|emotions|idiom
+give and take|nhượng bộ qua lại|idiom|C1|communication|idiom
+give credit where it's due|ghi nhận đúng công lao|idiom|C1|workplace|idiom
+give someone the benefit of the doubt|tạm tin khi chưa rõ|idiom|C1|communication|idiom
+give the green light|bật đèn xanh|idiom|B2|business|idiom
+go against the grain|đi ngược số đông|idiom|C1|society|idiom
+go down a storm|được đón nhận nhiệt liệt|idiom|C2|art|idiom
+go the extra mile|làm hơn mức cần thiết|idiom|C1|workplace|idiom
+go with the flow|thuận theo tự nhiên|idiom|B2|lifestyle|idiom
+grasp at straws|cố bám víu vô vọng|idiom|C2|emotions|idiom
+grease someone's palm|đút lót|idiom|C2|crime|idiom
+green with envy|ghen tị xanh mặt|idiom|B2|emotions|idiom
+have a lot on one's plate|có nhiều việc phải lo|idiom|B2|workplace|idiom
+have a soft spot for|đặc biệt yêu thích|idiom|C1|emotions|idiom
+have one's hands full|rất bận|idiom|B2|workplace|idiom
+have the upper hand|nắm thế thượng phong|idiom|C1|sports|idiom
+head in the clouds|mơ mộng viển vông|idiom|C1|personal-life|idiom
+hear it on the grapevine|nghe từ tin đồn|idiom|C2|media|idiom
+hit a brick wall|bế tắc hoàn toàn|idiom|C1|workplace|idiom
+hit a snag|gặp trục trặc|idiom|C1|business|idiom
+hit the books|chăm chỉ học|idiom|B2|education|idiom
+hit the ground running|bắt đầu suôn sẻ, hiệu quả ngay|idiom|C1|workplace|idiom
+hit the jackpot|trúng lớn|idiom|C1|economy|idiom
+hit the nail on the head|nói đúng trọng tâm|idiom|C1|communication|idiom
+hold all the aces|nắm mọi lợi thế|idiom|C2|business|idiom
+hold your horses|từ từ đã|idiom|C1|communication|idiom
+in a nutshell|tóm lại|idiom|B2|academic|idiom
+in a pickle|gặp rắc rối|idiom|C1|personal-life|idiom
+in black and white|rõ ràng trên giấy tờ|idiom|C1|law|idiom
+in cold blood|tàn nhẫn, có tính toán|idiom|C2|crime|idiom
+in full swing|đang diễn ra sôi nổi|idiom|C1|art|idiom
+in hot water|gặp rắc rối lớn|idiom|C1|society|idiom
+in the black|có lãi|idiom|C1|economy|idiom
+in the long run|về lâu dài|idiom|B2|business|idiom
+in the red|thua lỗ|idiom|C1|economy|idiom
+in the same boat|cùng cảnh ngộ|idiom|B2|society|idiom
+in the wake of|ngay sau, do hậu quả của|idiom|C1|natural-disasters|idiom
+it's not rocket science|không có gì quá phức tạp|idiom|B2|education|idiom
+jump on the bandwagon|theo trào lưu|idiom|C1|media|idiom
+jump the gun|hành động quá sớm|idiom|C1|business|idiom
+keep a lid on|kiểm soát, giữ kín|idiom|C1|society|idiom
+keep an eye on|theo dõi|idiom|B1|personal-life|idiom
+keep one's fingers crossed|hy vọng may mắn|idiom|B1|personal-life|idiom
+keep someone at bay|ngăn chặn|idiom|C1|health|idiom
+keep your chin up|lạc quan lên|idiom|B2|emotions|idiom
+keep your ear to the ground|theo dõi thông tin|idiom|C2|business|idiom
+kill two birds with one stone|một công đôi việc|idiom|B2|workplace|idiom
+know the ropes|biết cách làm|idiom|C1|workplace|idiom
+large-scale|quy mô lớn|idiom|C1|urbanisation|idiom
+last but not least|cuối cùng nhưng không kém quan trọng|idiom|B2|communication|idiom
+learn the hard way|học bằng thất bại|idiom|C1|education|idiom
+leave no stone unturned|làm mọi cách để tìm|idiom|C1|crime|idiom
+let the cat out of the bag|để lộ bí mật|idiom|C1|communication|idiom
+let off steam|giải tỏa căng thẳng|idiom|C1|mental-health|idiom
+level playing field|sân chơi bình đẳng|idiom|C1|employment|idiom
+light at the end of the tunnel|tia hy vọng cuối đường hầm|idiom|C1|economy|idiom
+line one's pockets|lợi dụng chức vụ để làm giàu|idiom|C2|government|idiom
+long story short|nói ngắn gọn|idiom|B2|communication|idiom
+lose one's touch|mất khả năng, giảm tài nghệ|idiom|C1|sports|idiom
+lose track of|mất dấu theo dõi|idiom|B2|time|idiom
+make a name for oneself|tạo dựng tên tuổi|idiom|C1|workplace|idiom
+make ends meet|kiếm đủ sống|idiom|B2|economy|idiom
+make headway|tiến triển|idiom|C1|business|idiom
+make light of|coi nhẹ|idiom|C1|communication|idiom
+make no bones about|không giấu giếm|idiom|C2|communication|idiom
+make waves|gây ảnh hưởng, tạo sóng gió|idiom|C1|society|idiom
+meet halfway|thỏa hiệp|idiom|C1|communication|idiom
+miss the boat|bỏ lỡ cơ hội|idiom|B2|business|idiom
+more or less|gần như, đại khái|idiom|B2|academic|idiom
+move the goalposts|thay đổi luật chơi|idiom|C1|sports|idiom
+muddy the waters|làm rối tình hình|idiom|C2|communication|idiom
+my hands are tied|tôi không thể làm gì khác|idiom|C1|workplace|idiom
+nagging doubt|nghi ngờ dai dẳng|idiom|C1|emotions|idiom
+neck and neck|ngang tài ngang sức|idiom|C1|sports|idiom
+no strings attached|không kèm điều kiện|idiom|C1|business|idiom
+not my cup of tea|không phải sở thích của tôi|idiom|B2|personal-life|idiom
+nothing to write home about|không có gì đặc sắc|idiom|C1|travel|idiom
+off the beaten track|xa lối mòn, hoang sơ|idiom|C1|travel|idiom
+off the cuff|không chuẩn bị trước|idiom|C2|communication|idiom
+off the record|không chính thức, ngoài lề|idiom|C1|press|idiom
+off the top of my head|theo tôi nghĩ ngay lúc này|idiom|C1|communication|idiom
+on a shoestring|với ngân sách eo hẹp|idiom|C1|travel|idiom
+on cloud nine|cực kỳ hạnh phúc|idiom|B2|emotions|idiom
+on par with|ngang bằng với|idiom|C1|business|idiom
+on the ball|nhanh nhạy, nắm bắt tốt|idiom|C1|workplace|idiom
+on the brink of|bên bờ vực|idiom|C1|climate-change|idiom
+on the fence|lưỡng lự, chưa quyết|idiom|C1|communication|idiom
+on the same page|cùng quan điểm|idiom|B2|communication|idiom
+on the spot|ngay tại chỗ|idiom|C1|law|idiom
+on thin ice|rất rủi ro|idiom|C1|law|idiom
+once in a blue moon|rất hiếm khi|idiom|B2|time|idiom
+out of the blue|đột ngột, bất ngờ|idiom|B2|communication|idiom
+out of the loop|không được cập nhật thông tin|idiom|C1|workplace|idiom
+out of the question|không thể nào|idiom|C1|communication|idiom
+out on a limb|đơn độc, không được ủng hộ|idiom|C2|society|idiom
+over the moon|rất vui mừng|idiom|B2|emotions|idiom
+paint a picture|mô tả sinh động|idiom|C1|art|idiom
+par for the course|chuyện thường tình|idiom|C2|sports|idiom
+pass the buck|đùn đẩy trách nhiệm|idiom|C1|workplace|idiom
+pay lip service to|hứa hão, nói suông|idiom|C1|government|idiom
+pay through the nose|trả giá cắt cổ|idiom|C1|shopping|idiom
+pick up speed|tăng tốc|idiom|C1|traffic|idiom
+piece of the pie|phần lợi ích|idiom|C1|business|idiom
+play devil's advocate|đóng vai phản biện|idiom|C1|communication|idiom
+play second fiddle|giữ vai phụ|idiom|C1|workplace|idiom
+play with fire|đùa với lửa, liều lĩnh|idiom|C1|crime|idiom
+preaching to the choir|nói với người đã đồng ý|idiom|C2|communication|idiom
+pull one's weight|đóng góp xứng đáng|idiom|C1|workplace|idiom
+pull strings|chạy chọt, dùng mối quan hệ|idiom|C2|society|idiom
+push the envelope|vượt qua giới hạn|idiom|C1|design|idiom
+put a damper on|làm giảm hứng thú|idiom|C1|art|idiom
+put all eggs in one basket|được ăn cả ngã về không|idiom|C1|business|idiom
+put one's foot down|cương quyết, dứt khoát|idiom|C1|communication|idiom
+put one's name forward|ứng cử|idiom|C1|government|idiom
+put something on hold|tạm hoãn|idiom|B2|business|idiom
+put the record straight|nói rõ để đính chính|idiom|C1|media|idiom
+put two and two together|suy ra lẽ phải|idiom|C1|academic|idiom
+rack one's brains|vắt óc suy nghĩ|idiom|C1|education|idiom
+rain cats and dogs|mưa như trút nước|idiom|B1|climate-change|idiom
+raise eyebrows|gây ngạc nhiên, phản ứng|idiom|C1|society|idiom
+read between the lines|hiểu hàm ý|idiom|C1|communication|idiom
+reinvent the wheel|làm lại việc đã có cách giải quyết|idiom|C1|business|idiom
+rest on one's laurels|ngủ quên trên chiến thắng|idiom|C1|sports|idiom
+ring a bell|nghe quen quen|idiom|B2|education|idiom
+rip off|bán giá cắt cổ|idiom|C1|shopping|idiom
+rise to the occasion|tỏa sáng khi cần thiết|idiom|C1|sports|idiom
+rock the boat|làm mất ổn định tình hình|idiom|C1|society|idiom
+roll up one's sleeves|bắt tay vào việc|idiom|C1|workplace|idiom
+rub salt in the wound|làm đau thêm|idiom|C2|communication|idiom
+rub shoulders with|giao du với người nổi tiếng|idiom|C1|celebrities|idiom
+run the gauntlet|trải qua chuỗi thử thách|idiom|C2|sports|idiom
+save face|giữ thể diện|idiom|C1|culture|idiom
+see eye to eye|đồng quan điểm|idiom|C1|communication|idiom
+see the light|nhận ra chân lý|idiom|C1|education|idiom
+sell like hot cakes|bán chạy như tôm tươi|idiom|C1|marketing|idiom
+shed light on|làm sáng tỏ|idiom|C1|academic|idiom
+sit on the fence|lưỡng lự không quyết|idiom|C1|government|idiom
+skeleton in the closet|bí mật đáng xấu hổ|idiom|C2|celebrities|idiom
+smell a rat|thấy có điều khả nghi|idiom|C1|crime|idiom
+spill the beans|tiết lộ bí mật|idiom|B2|communication|idiom
+spread like wildfire|lan nhanh như cháy rừng|idiom|C1|media|idiom
+stand one's ground|giữ vững lập trường|idiom|C1|society|idiom
+start from scratch|bắt đầu lại từ đầu|idiom|B2|business|idiom
+stay ahead of the game|giữ vị thế dẫn đầu|idiom|C1|business|idiom
+steal the show|nổi bật nhất, thu hút nhất|idiom|C1|art|idiom
+stick to one's guns|kiên định lập trường|idiom|C2|government|idiom
+strike a chord|chạm đến cảm xúc|idiom|C1|art|idiom
+strike a deal|đạt thỏa thuận|idiom|B2|business|idiom
+take a rain check|hẹn dịp khác|idiom|C1|personal-life|idiom
+take it easy|thư giãn|idiom|B1|mental-health|idiom
+take one's hat off to|bái phục|idiom|C1|workplace|idiom
+take root|bén rễ, trở nên vững chắc|idiom|C1|culture|idiom
+take the bull by the horns|đương đầu trực tiếp|idiom|C1|business|idiom
+take with a pinch of salt|nghe mà giữ nghi ngờ|idiom|C1|media|idiom
+talk shop|nói chuyện công việc|idiom|C1|workplace|idiom
+teething problems|trục trặc ban đầu|idiom|C1|business|idiom
+test the waters|thăm dò ý kiến|idiom|C1|marketing|idiom
+the best of both worlds|được cả đôi đường|idiom|C1|lifestyle|idiom
+the bigger picture|bức tranh toàn cảnh|idiom|C1|academic|idiom
+the bottom line|vấn đề cốt lõi, lợi nhuận ròng|idiom|C1|business|idiom
+the icing on the cake|điều làm hoàn hảo thêm|idiom|C1|food|idiom
+the last straw|giọt nước tràn ly|idiom|C1|emotions|idiom
+the tip of the iceberg|phần nổi của tảng băng|idiom|C1|climate-change|idiom
+think outside the box|suy nghĩ sáng tạo|idiom|B2|business|idiom
+throw in the towel|đầu hàng|idiom|C1|sports|idiom
+throw light on|làm rõ|idiom|C1|academic|idiom
+tie the knot|kết hôn|idiom|B2|family|idiom
+tighten one's belt|thắt lưng buộc bụng|idiom|C1|economy|idiom
+time flies|thời gian trôi nhanh|idiom|B1|time|idiom
+tip of the hat|lời chào kính trọng|idiom|C1|communication|idiom
+to be on the safe side|để chắc chắn|idiom|C1|business|idiom
+to cut a long story short|nói tóm lại|idiom|B2|communication|idiom
+to top it all off|thêm vào đó|idiom|C1|communication|idiom
+touch base|liên lạc nhanh để nắm tình hình|idiom|C1|workplace|idiom
+turn a blind eye|làm ngơ|idiom|C1|law|idiom
+turn the tables|lật ngược thế cờ|idiom|C1|sports|idiom
+twist someone's arm|thuyết phục mạnh|idiom|C1|communication|idiom
+under one's belt|đã tích lũy được|idiom|C1|workplace|idiom
+under the radar|không bị chú ý|idiom|C1|media|idiom
+under the weather|không khỏe|idiom|B2|health|idiom
+until the cows come home|rất lâu, mãi mãi|idiom|C2|time|idiom
+up in arms|phẫn nộ, phản đối mạnh|idiom|C1|society|idiom
+up to scratch|đạt yêu cầu|idiom|C1|workplace|idiom
+up to speed|nắm kịp thông tin|idiom|C1|workplace|idiom
+walk on eggshells|phải dè chừng|idiom|C1|communication|idiom
+walk the talk|làm đúng như đã nói|idiom|C1|government|idiom
+water down|làm nhạt đi, giảm nhẹ|idiom|C1|law|idiom
+weather the storm|vượt qua sóng gió|idiom|C1|economy|idiom
+weigh one's options|cân nhắc lựa chọn|idiom|C1|business|idiom
+wet blanket|người làm mất hứng|idiom|C2|people|idiom
+when it rains, it pours|họa vô đơn chí|idiom|C1|emotions|idiom
+with flying colours|với thành tích xuất sắc|idiom|C1|education|idiom
+without a doubt|không còn nghi ngờ gì|idiom|B2|communication|idiom
+work like a charm|hiệu quả bất ngờ|idiom|C1|health|idiom
+worth its weight in gold|rất quý giá|idiom|C1|business|idiom
+wrap one's head around|cố hiểu|idiom|C1|education|idiom
+your guess is as good as mine|tôi cũng không biết|idiom|C1|communication|idiom
+# --- Collocations & common phrases ---
+make a commitment|cam kết|phrase|B2|workplace|phrase
+make a distinction|phân biệt rõ|phrase|C1|academic|phrase
+make a fortune|kiếm được món hời lớn|phrase|B2|economy|phrase
+make a fuss|làm ầm ĩ|phrase|B2|communication|phrase
+make a living|kiếm sống|phrase|B1|jobs|phrase
+make a mess|làm bừa bộn|phrase|A2|home|phrase
+make a profit|có lợi nhuận|phrase|B2|economy|phrase
+make a reservation|đặt chỗ trước|phrase|A2|travel|phrase
+make an effort|nỗ lực|phrase|B1|personal-life|phrase
+make an impression|tạo ấn tượng|phrase|B2|communication|phrase
+make arrangements|sắp xếp, thu xếp|phrase|B2|workplace|phrase
+make ends meet|xoay xở đủ sống|phrase|C1|economy|phrase
+make headlines|lên trang nhất|phrase|C1|press|phrase
+make progress|tiến bộ|phrase|A2|education|phrase
+make sense|có lý|phrase|B1|communication|phrase
+make the most of|tận dụng tối đa|phrase|B2|personal-life|phrase
+make up for lost time|bù lại thời gian đã mất|phrase|C1|time|phrase
+make way for|nhường chỗ cho|phrase|C1|urbanisation|phrase
+take a toll on|gây ảnh hưởng nặng nề|phrase|C1|health|phrase
+take advantage of|lợi dụng, tận dụng|phrase|B2|society|phrase
+take charge of|chịu trách nhiệm|phrase|B2|workplace|phrase
+take into account|tính đến, xem xét|phrase|B2|academic|phrase
+take issue with|phản đối, không đồng tình|phrase|C1|communication|phrase
+take part in|tham gia vào|phrase|A2|society|phrase
+take pride in|tự hào về|phrase|B1|personal-life|phrase
+take responsibility for|chịu trách nhiệm về|phrase|B1|workplace|phrase
+take the initiative|chủ động|phrase|C1|workplace|phrase
+take turns|thay phiên nhau|phrase|B1|family|phrase
+take precedence over|được ưu tiên hơn|phrase|C2|law|phrase
+take its toll|gây thiệt hại|phrase|C1|environment|phrase
+give rise to|dẫn đến, gây ra|phrase|C1|academic|phrase
+give priority to|ưu tiên cho|phrase|B2|government|phrase
+give way to|nhường bước cho|phrase|C1|traffic|phrase
+give consent|đồng ý, cho phép|phrase|C1|law|phrase
+give evidence|đưa ra bằng chứng|phrase|B2|courts|phrase
+give a boost to|thúc đẩy|phrase|C1|economy|phrase
+have a say in|có tiếng nói trong|phrase|C1|government|phrase
+have access to|được tiếp cận|phrase|B1|education|phrase
+have an impact on|tác động đến|phrase|B2|environment|phrase
+have reservations about|do dự, e ngại về|phrase|C1|communication|phrase
+have second thoughts|thay đổi ý định|phrase|C1|personal-life|phrase
+have the upper hand|nắm lợi thế|phrase|C1|sports|phrase
+pay attention to|chú ý đến|phrase|A2|education|phrase
+pay tribute to|tỏ lòng tôn kính|phrase|C1|history|phrase
+pay a visit|đến thăm|phrase|B1|travel|phrase
+pay the price|trả giá|phrase|B2|society|phrase
+raise awareness|nâng cao nhận thức|phrase|B2|environment|phrase
+raise concerns|nêu lo ngại|phrase|B2|media|phrase
+raise funds|gây quỹ|phrase|B2|business|phrase
+raise the bar|nâng cao tiêu chuẩn|phrase|C1|workplace|phrase
+shed light on|làm sáng tỏ|phrase|C1|academic|phrase
+draw a conclusion|rút ra kết luận|phrase|B2|academic|phrase
+draw attention to|thu hút sự chú ý vào|phrase|B2|media|phrase
+draw on experience|dựa vào kinh nghiệm|phrase|C1|workplace|phrase
+draw a distinction|phân định rõ|phrase|C1|academic|phrase
+bear in mind|ghi nhớ, lưu ý|phrase|B2|communication|phrase
+bear the brunt of|hứng chịu phần nặng nhất|phrase|C1|natural-disasters|phrase
+bear witness to|làm chứng cho|phrase|C2|law|phrase
+bring about change|tạo ra thay đổi|phrase|B2|society|phrase
+bring benefits to|mang lại lợi ích cho|phrase|B2|economy|phrase
+bring to light|đưa ra ánh sáng|phrase|C1|press|phrase
+bring under control|kiểm soát được|phrase|B2|pollution|phrase
+call for action|kêu gọi hành động|phrase|B2|government|phrase
+call into question|đặt dấu hỏi về|phrase|C1|academic|phrase
+carry out research|tiến hành nghiên cứu|phrase|B2|academic|phrase
+carry weight|có trọng lượng, có uy tín|phrase|C1|communication|phrase
+come into force|có hiệu lực|phrase|C1|law|phrase
+come to terms with|chấp nhận, thỏa hiệp với|phrase|C1|emotions|phrase
+come under pressure|chịu áp lực|phrase|B2|workplace|phrase
+cut down on|giảm bớt|phrase|B2|health|phrase
+cut corners|làm tắt, làm ẩu|phrase|C1|construction|phrase
+cut costs|cắt giảm chi phí|phrase|B2|business|phrase
+do harm to|gây hại cho|phrase|B2|health|phrase
+do justice to|thể hiện đúng giá trị|phrase|C1|art|phrase
+draw the line|làm rõ giới hạn|phrase|C1|communication|phrase
+fall into place|dần rõ ràng, vào guồng|phrase|C1|personal-life|phrase
+fall short of|không đạt được|phrase|C1|economy|phrase
+fall victim to|trở thành nạn nhân của|phrase|C1|crime|phrase
+gain ground|dần chiếm ưu thế|phrase|C1|society|phrase
+get rid of|loại bỏ|phrase|B1|environment|phrase
+get the better of|thắng thế so với|phrase|C1|sports|phrase
+get to grips with|nắm bắt được|phrase|C1|education|phrase
+go hand in hand|đi đôi với nhau|phrase|C1|society|phrase
+go to great lengths|làm đủ mọi cách|phrase|C1|workplace|phrase
+hit the headlines|thành tiêu điểm báo chí|phrase|C1|press|phrase
+keep a record of|ghi lại|phrase|B2|academic|phrase
+keep track of|theo dõi|phrase|B2|workplace|phrase
+keep pace with|theo kịp|phrase|C1|technology|phrase
+keep up with the Joneses|chạy theo hàng xóm|phrase|C2|shopping|phrase
+lay the foundation|xây nền móng|phrase|C1|construction|phrase
+lay off staff|cho nhân viên nghỉ việc|phrase|C1|jobs|phrase
+lead a healthy lifestyle|sống lối sống lành mạnh|phrase|B2|staying-healthy|phrase
+lose track of|mất dấu, quên mất|phrase|B2|time|phrase
+lose sight of|đánh mất tầm nhìn|phrase|C1|personal-life|phrase
+meet the demand|đáp ứng nhu cầu|phrase|B2|economy|phrase
+meet the deadline|kịp thời hạn|phrase|B2|workplace|phrase
+meet expectations|đáp ứng kỳ vọng|phrase|B2|workplace|phrase
+narrow down|thu hẹp lại|phrase|B2|academic|phrase
+open up opportunities|mở ra cơ hội|phrase|B2|education|phrase
+pave the way for|mở đường cho|phrase|C1|technology|phrase
+place emphasis on|nhấn mạnh vào|phrase|C1|academic|phrase
+play a crucial role|đóng vai trò then chốt|phrase|B2|society|phrase
+play down the risk|xem nhẹ rủi ro|phrase|C1|media|phrase
+pose a threat to|đe dọa đến|phrase|B2|wildlife|phrase
+put an end to|chấm dứt|phrase|B2|law|phrase
+put forward a proposal|đưa ra đề xuất|phrase|C1|government|phrase
+put pressure on|gây áp lực lên|phrase|B2|workplace|phrase
+put the blame on|đổ lỗi cho|phrase|C1|communication|phrase
+put up with|chịu đựng|phrase|B1|personal-life|phrase
+reach a consensus|đạt được đồng thuận|phrase|C1|government|phrase
+reap the benefits|hưởng lợi|phrase|C1|economy|phrase
+run the risk of|có nguy cơ|phrase|B2|health|phrase
+set a precedent|tạo tiền lệ|phrase|C2|courts|phrase
+set the record straight|làm rõ sự thật|phrase|C1|media|phrase
+shed tears|rơi lệ|phrase|B2|emotions|phrase
+stand a chance|có cơ hội|phrase|B2|sports|phrase
+stand out from the crowd|nổi bật giữa đám đông|phrase|C1|marketing|phrase
+stay on top of|bám sát, kiểm soát tốt|phrase|C1|workplace|phrase
+strike a balance|cân bằng|phrase|C1|personal-life|phrase
+strike a deal|đạt được thỏa thuận|phrase|C1|business|phrase
+suffer from a shortage|thiếu hụt|phrase|B2|economy|phrase
+switch to renewable energy|chuyển sang năng lượng tái tạo|phrase|B2|environment|phrase
+throw light on|làm rõ|phrase|C1|academic|phrase
+turn a blind eye|làm ngơ|phrase|C1|law|phrase
+turn the tide|xoay chuyển tình thế|phrase|C2|sports|phrase
+weather the storm|vượt qua sóng gió|phrase|C2|business|phrase
+weigh up the pros and cons|cân nhắc ưu khuyết điểm|phrase|C1|academic|phrase
+work around the clock|làm việc suốt ngày đêm|phrase|C1|workplace|phrase
+a decline in demand|sự sụt giảm nhu cầu|phrase|B2|economy|phrase
+a lack of funding|thiếu vốn|phrase|B2|education|phrase
+a matter of time|vấn đề thời gian|phrase|B2|time|phrase
+a range of options|nhiều lựa chọn|phrase|B2|academic|phrase
+a sense of belonging|cảm giác thuộc về|phrase|C1|culture|phrase
+a sense of achievement|cảm giác thành tựu|phrase|B2|personal-life|phrase
+a significant increase|sự gia tăng đáng kể|phrase|B2|academic|phrase
+a steady rise|sự tăng đều|phrase|B2|economy|phrase
+a sharp drop|sự giảm mạnh|phrase|B2|academic|phrase
+a wide range of|nhiều loại|phrase|B1|academic|phrase
+an array of choices|muôn vàn lựa chọn|phrase|C1|shopping|phrase
+an increase in crime|sự gia tăng tội phạm|phrase|B2|crime|phrase
+at the expense of|đánh đổi bằng|phrase|C1|economy|phrase
+at the mercy of|phụ thuộc vào, chịu sự chi phối|phrase|C1|natural-disasters|phrase
+at the forefront of|đi đầu trong|phrase|C1|technology|phrase
+at a crossroads|đứng trước ngã rẽ|phrase|C1|personal-life|phrase
+beyond the scope of|ngoài phạm vi của|phrase|C1|academic|phrase
+by and large|nhìn chung|phrase|C1|academic|phrase
+by means of|bằng cách|phrase|C1|academic|phrase
+by no means|hoàn toàn không|phrase|C1|communication|phrase
+in the long run|về lâu dài|phrase|B2|economy|phrase
+in the short term|trong ngắn hạn|phrase|B2|economy|phrase
+in the wake of|sau khi, do hậu quả của|phrase|C1|natural-disasters|phrase
+in terms of|về mặt|phrase|B1|academic|phrase
+in light of|dựa trên, xét theo|phrase|C1|academic|phrase
+in favour of|ủng hộ|phrase|B2|society|phrase
+in line with|phù hợp với|phrase|B2|government|phrase
+in charge of|chịu trách nhiệm về|phrase|B1|workplace|phrase
+in response to|đáp lại, phản ứng với|phrase|B2|media|phrase
+in comparison with|so với|phrase|B1|academic|phrase
+in contrast to|trái ngược với|phrase|B2|academic|phrase
+in addition to|ngoài ra|phrase|B1|academic|phrase
+in accordance with|theo đúng|phrase|C1|law|phrase
+in the face of|đối mặt với|phrase|B2|society|phrase
+in the meantime|trong lúc đó|phrase|B2|time|phrase
+in the vicinity of|gần khu vực|phrase|C1|travel|phrase
+in the public eye|được công chúng chú ý|phrase|C1|celebrities|phrase
+on the verge of|sắp, bên bờ của|phrase|C1|climate-change|phrase
+on the grounds of|với lý do|phrase|C1|law|phrase
+on the contrary|ngược lại|phrase|B2|communication|phrase
+on the whole|nhìn chung|phrase|B2|academic|phrase
+on behalf of|thay mặt cho|phrase|B2|workplace|phrase
+on a large scale|trên quy mô lớn|phrase|B2|environment|phrase
+on an annual basis|hằng năm|phrase|B2|business|phrase
+on short notice|với thông báo gấp|phrase|C1|workplace|phrase
+to some extent|ở một mức độ nào đó|phrase|B2|academic|phrase
+to a certain degree|ở mức độ nhất định|phrase|B2|communication|phrase
+with regard to|liên quan đến|phrase|B2|academic|phrase
+with respect to|về phương diện|phrase|C1|academic|phrase
+as a result of|do kết quả của|phrase|B1|academic|phrase
+as opposed to|thay vì, ngược với|phrase|C1|academic|phrase
+as far as I am concerned|theo tôi|phrase|B2|communication|phrase
+for the sake of|vì lợi ích của|phrase|B2|family|phrase
+for the time being|tạm thời|phrase|C1|time|phrase
+from scratch|từ đầu, từ con số không|phrase|B2|construction|phrase
+from a young age|từ nhỏ|phrase|B1|family|phrase
+under no circumstances|trong bất kỳ trường hợp nào cũng không|phrase|C1|law|phrase
+under pressure|dưới áp lực|phrase|B2|workplace|phrase
+under the weather|không được khỏe|phrase|B2|health|phrase
+without a doubt|không còn nghi ngờ gì|phrase|B2|communication|phrase
+prior to departure|trước khi khởi hành|phrase|C1|travel|phrase
+due to unforeseen circumstances|do hoàn cảnh không lường trước|phrase|C1|travel|phrase
+subject to change|có thể thay đổi|phrase|B2|business|phrase
+in the event of|trong trường hợp|phrase|C1|law|phrase
+beyond reasonable doubt|không còn nghi ngờ hợp lý|phrase|C2|courts|phrase
+public transport network|mạng lưới giao thông công cộng|phrase|B2|traffic|phrase
+traffic congestion charge|phí ùn tắc giao thông|phrase|C1|traffic|phrase
+greenhouse gas emissions|khí thải nhà kính|phrase|B2|climate-change|phrase
+carbon footprint|dấu chân carbon|phrase|B2|environment|phrase
+renewable energy sources|nguồn năng lượng tái tạo|phrase|B2|environment|phrase
+fossil fuel dependence|sự phụ thuộc nhiên liệu hóa thạch|phrase|C1|environment|phrase
+sustainable development goals|mục tiêu phát triển bền vững|phrase|C1|environment|phrase
+biodiversity loss|sự mất đa dạng sinh học|phrase|C1|wildlife|phrase
+habitat destruction|sự phá hủy môi trường sống|phrase|B2|wildlife|phrase
+water scarcity|sự khan hiếm nước|phrase|C1|environment|phrase
+food security|an ninh lương thực|phrase|C1|food-industry|phrase
+work-life balance|cân bằng công việc và cuộc sống|phrase|B2|workplace|phrase
+job satisfaction|sự hài lòng trong công việc|phrase|B2|jobs|phrase
+career prospects|triển vọng nghề nghiệp|phrase|B2|jobs|phrase
+professional development|phát triển chuyên môn|phrase|B2|workplace|phrase
+minimum wage|mức lương tối thiểu|phrase|B2|economy|phrase
+living standards|mức sống|phrase|B2|society|phrase
+cost of living|chi phí sinh hoạt|phrase|B2|economy|phrase
+social inequality|bất bình đẳng xã hội|phrase|B2|society|phrase
+income gap|khoảng cách thu nhập|phrase|C1|economy|phrase
+aging population|dân số già|phrase|B2|population|phrase
+birth rate|tỷ lệ sinh|phrase|B2|population|phrase
+population density|mật độ dân số|phrase|B2|population|phrase
+life expectancy|tuổi thọ trung bình|phrase|B2|health|phrase
+infant mortality|tỷ lệ tử vong ở trẻ sơ sinh|phrase|C1|health|phrase
+healthcare system|hệ thống chăm sóc sức khỏe|phrase|B2|health|phrase
+mental well-being|sức khỏe tâm lý|phrase|B2|mental-health|phrase
+balanced diet|chế độ ăn cân đối|phrase|B2|nutrition|phrase
+processed food|thực phẩm chế biến sẵn|phrase|B2|unhealthy-habits|phrase
+sedentary lifestyle|lối sống ít vận động|phrase|B2|unhealthy-habits|phrase
+physical activity|hoạt động thể chất|phrase|B2|fitness|phrase
+chronic illness|bệnh mãn tính|phrase|B2|diseases|phrase
+infectious disease|bệnh truyền nhiễm|phrase|B2|diseases|phrase
+preventive measures|biện pháp phòng ngừa|phrase|B2|health|phrase
+academic performance|kết quả học tập|phrase|B2|education|phrase
+academic achievement|thành tích học tập|phrase|B2|education|phrase
+extracurricular activities|hoạt động ngoại khóa|phrase|B2|student-life|phrase
+vocational training|đào tạo nghề|phrase|C1|education|phrase
+higher education|giáo dục đại học|phrase|B2|university|phrase
+tuition fees|học phí|phrase|B2|university|phrase
+student loan|khoản vay sinh viên|phrase|B2|university|phrase
+entrance examination|kỳ thi đầu vào|phrase|B2|exams|phrase
+mock exam|bài thi thử|phrase|B2|exams|phrase
+distance learning|học từ xa|phrase|B2|education|phrase
+critical thinking|tư duy phản biện|phrase|B2|education|phrase
+lifelong learning|học tập suốt đời|phrase|C1|education|phrase
+information overload|quá tải thông tin|phrase|C1|technology|phrase
+digital literacy|hiểu biết số|phrase|C1|technology|phrase
+data privacy|quyền riêng tư dữ liệu|phrase|C1|technology|phrase
+artificial intelligence|trí tuệ nhân tạo|phrase|B2|technology|phrase
+social media platform|nền tảng mạng xã hội|phrase|B2|media|phrase
+fake news|tin giả|phrase|B2|press|phrase
+media coverage|sự đưa tin của truyền thông|phrase|B2|media|phrase
+public opinion|dư luận|phrase|B2|media|phrase
+freedom of speech|tự do ngôn luận|phrase|B2|press|phrase
+press freedom|tự do báo chí|phrase|C1|press|phrase
+advertising campaign|chiến dịch quảng cáo|phrase|B2|marketing|phrase
+brand loyalty|lòng trung thành thương hiệu|phrase|C1|marketing|phrase
+market research|nghiên cứu thị trường|phrase|B2|marketing|phrase
+consumer behaviour|hành vi người tiêu dùng|phrase|C1|marketing|phrase
+impulse buying|mua bốc đồng|phrase|C1|shopping|phrase
+disposable income|thu nhập khả dụng|phrase|C1|economy|phrase
+interest rate|lãi suất|phrase|B2|economy|phrase
+economic growth|tăng trưởng kinh tế|phrase|B2|economy|phrase
+trade deficit|thâm hụt thương mại|phrase|C1|economy|phrase
+national budget|ngân sách quốc gia|phrase|B2|government|phrase
+tax evasion|trốn thuế|phrase|C1|law|phrase
+public spending|chi tiêu công|phrase|B2|government|phrase
+welfare state|nhà nước phúc lợi|phrase|C1|government|phrase
+political stability|ổn định chính trị|phrase|B2|government|phrase
+foreign policy|chính sách đối ngoại|phrase|B2|government|phrase
+human rights|nhân quyền|phrase|B2|society|phrase
+rule of law|nhà nước pháp quyền|phrase|C1|law|phrase
+legal framework|khuôn khổ pháp lý|phrase|C1|law|phrase
+court hearing|phiên tòa|phrase|B2|courts|phrase
+jury trial|phiên tòa có bồi thẩm đoàn|phrase|C1|courts|phrase
+capital punishment|án tử hình|phrase|C1|law|phrase
+community service|lao động công ích|phrase|B2|courts|phrase
+white-collar crime|tội phạm cổ cồn trắng|phrase|C1|crime|phrase
+organized crime|tội phạm có tổ chức|phrase|B2|crime|phrase
+death penalty|hình phạt tử hình|phrase|C1|law|phrase
+residential area|khu dân cư|phrase|B2|urbanisation|phrase
+city centre|trung tâm thành phố|phrase|A2|urbanisation|phrase
+rural community|cộng đồng nông thôn|phrase|B2|rural-life|phrase
+urban sprawl|sự mở rộng đô thị|phrase|C1|urbanisation|phrase
+public amenities|tiện ích công cộng|phrase|C1|urbanisation|phrase
+affordable housing|nhà ở giá phải chăng|phrase|C1|urbanisation|phrase
+household chores|việc nhà|phrase|B1|family|phrase
+family ties|mối quan hệ gia đình|phrase|B2|family|phrase
+generation gap|khoảng cách thế hệ|phrase|B2|family|phrase
+peer pressure|áp lực đồng trang lứa|phrase|B2|student-life|phrase
+role model|hình mẫu lý tưởng|phrase|B2|family|phrase
+work ethic|tinh thần làm việc|phrase|C1|workplace|phrase
+team spirit|tinh thần đồng đội|phrase|B2|sports|phrase
+competitive edge|lợi thế cạnh tranh|phrase|C1|business|phrase
+start-up company|công ty khởi nghiệp|phrase|B2|business|phrase
+supply chain|chuỗi cung ứng|phrase|C1|business|phrase
+customer service|dịch vụ khách hàng|phrase|B2|business|phrase
+quality control|kiểm soát chất lượng|phrase|B2|construction|phrase
+construction site|công trường xây dựng|phrase|B2|construction|phrase
+heritage site|di sản|phrase|B2|museums|phrase
+art gallery|phòng trưng bày nghệ thuật|phrase|B2|museums|phrase
+fine arts|mỹ thuật|phrase|B2|the-arts|phrase
+contemporary design|thiết kế đương đại|phrase|C1|design|phrase
+urban landscape|thắng cảnh đô thị|phrase|C1|architecture|phrase
+gothic architecture|kiến trúc gothic|phrase|C1|architecture|phrase
+nature reserve|khu bảo tồn thiên nhiên|phrase|B2|nature|phrase
+endangered species|loài có nguy cơ tuyệt chủng|phrase|B2|wildlife|phrase
+natural disaster relief|cứu trợ thiên tai|phrase|C1|natural-disasters|phrase
+extreme weather event|hiện tượng thời tiết cực đoan|phrase|C1|climate-change|phrase
+rising sea levels|mực nước biển dâng|phrase|C1|climate-change|phrase
+space exploration|khám phá vũ trụ|phrase|B2|space|phrase
+solar system|hệ mặt trời|phrase|B1|universe|phrase
+black hole|lỗ đen|phrase|B2|universe|phrase
+time zone|múa giờ|phrase|B1|time|phrase
+common language|ngôn ngữ chung|phrase|B2|language|phrase
+mother tongue|tiếng mẹ đẻ|phrase|B2|language|phrase
+second language|ngôn ngữ thứ hai|phrase|B2|language|phrase
+body language|ngôn ngữ cơ thể|phrase|B2|communication|phrase
+small talk|chuyện phiếm|phrase|B2|communication|phrase
+first impression|ấn tượng ban đầu|phrase|B2|communication|phrase
+personality trait|nét tính cách|phrase|B2|people|phrase
+emotional support|hỗ trợ tinh thần|phrase|B2|emotions|phrase
+coping mechanism|cơ chế đối phó|phrase|C1|mental-health|phrase
+burnout syndrome|hội chứng kiệt sức|phrase|C1|workplace|phrase
+# --- Academic & professional terminology ---
+abstraction|sự trừu tượng hóa|noun|C1|academic|word
+academia|giới học thuật|noun|C1|academic|word
+aggregation|sự tổng hợp, gom nhóm|noun|C2|academic|word
+algorithmic|thuộc thuật toán|adjective|C1|technology|word
+amalgamation|sự hợp nhất|noun|C2|business|word
+ambiguity|sự mơ hồ|noun|C1|academic|word
+amendable|có thể sửa đổi|adjective|C2|law|word
+analytical|mang tính phân tích|adjective|B2|academic|word
+apportion|phân chia theo tỷ lệ|verb|C2|economy|word
+appraisal report|báo cáo đánh giá|noun|C1|workplace|word
+aptitude test|bài kiểm tra năng khiếu|noun|C1|education|word
+arbitrary decision|quyết định tùy tiện|noun|C1|law|word
+articulation|sự diễn đạt rõ ràng|noun|C2|communication|word
+ascertainable|có thể xác định|adjective|C2|academic|word
+assessment criteria|tiêu chí đánh giá|noun|B2|education|word
+attributable|quy được cho|adjective|C2|academic|word
+benchmarking|việc so sánh chuẩn|noun|C1|business|word
+biodiversity|đa dạng sinh học|noun|B2|wildlife|word
+calibration|sự hiệu chuẩn|noun|C2|science|word
+case study|nghiên cứu tình huống|noun|B2|academic|word
+causal relationship|quan hệ nhân quả|noun|C1|academic|word
+causation|quan hệ nhân quả|noun|C2|academic|word
+centralization|sự tập trung hóa|noun|C1|government|word
+classification|sự phân loại|noun|B2|academic|word
+cognitive bias|thiên kiến nhận thức|noun|C1|academic|word
+cohort study|nghiên cứu theo nhóm|noun|C2|academic|word
+collaborative|mang tính hợp tác|adjective|B2|workplace|word
+comparative analysis|phân tích so sánh|noun|C1|academic|word
+compilation|sự biên soạn|noun|C1|academic|word
+computerized|được tin học hóa|adjective|C1|technology|word
+conceptual framework|khung khái niệm|noun|C1|academic|word
+conclusive evidence|bằng chứng thuyết phục|noun|C1|courts|word
+conformity|sự tuân thủ|noun|C1|society|word
+consolidation|sự củng cố|noun|C1|business|word
+consultation|việc tham vấn|noun|B2|government|word
+contextualize|đặt vào bối cảnh|verb|C2|academic|word
+contradictory|mâu thuẫn nhau|adjective|C1|academic|word
+corroborate|củng cố (bằng chứng)|verb|C2|law|word
+counterargument|luận điểm phản bác|noun|C1|academic|word
+criteria set|bộ tiêu chí|noun|B2|academic|word
+cumulative|tích lũy dần|adjective|C1|academic|word
+database management|quản trị cơ sở dữ liệu|noun|C1|technology|word
+decentralization|sự phân quyền|noun|C1|government|word
+deductive|mang tính suy diễn|adjective|C2|academic|word
+demographic shift|sự chuyển dịch nhân khẩu|noun|C1|population|word
+dependency ratio|tỷ lệ phụ thuộc|noun|C2|population|word
+depreciation|sự khấu hao|noun|C1|economy|word
+derivative|dẫn xuất, phái sinh|noun|C2|economy|word
+determinant|nhân tố quyết định|noun|C2|academic|word
+differentiate|phân biệt hóa|verb|B2|academic|word
+discrepancy|sự chênh lệch|noun|C1|academic|word
+discretionary|tùy ý, không bắt buộc|adjective|C2|economy|word
+disparity|sự chênh lệch, khác biệt|noun|C1|society|word
+dissertation|luận văn|noun|C1|university|word
+distortion|sự bóp méo|noun|C1|media|word
+diversification|sự đa dạng hóa|noun|C1|business|word
+doctoral thesis|luận án tiến sĩ|noun|C1|university|word
+empirical|thuộc thực nghiệm|adjective|C1|academic|word
+endorsement|sự chứng thực, ủng hộ|noun|C1|marketing|word
+epidemiological|thuộc dịch tễ học|adjective|C2|diseases|word
+equilibrium|trạng thái cân bằng|noun|C1|academic|word
+evaluation criteria|tiêu chí đánh giá|noun|C1|academic|word
+exogenous|ngoại sinh|adjective|C2|economy|word
+extrapolate|suy rộng ra|verb|C2|academic|word
+feasibility study|nghiên cứu khả thi|noun|C1|business|word
+financial statement|báo cáo tài chính|noun|C1|business|word
+framework agreement|hiệp định khung|noun|C2|government|word
+franchise|nhượng quyền thương mại|noun|C1|business|word
+governance|quản trị, điều hành|noun|C1|government|word
+groundbreaking|mang tính đột phá|adjective|C1|academic|word
+hierarchy|thứ bậc, hệ thống cấp bậc|noun|B2|workplace|word
+hypothesis|giả thuyết|noun|B2|academic|word
+illustrative|mang tính minh họa|adjective|C1|academic|word
+implementation|việc triển khai|noun|B2|government|word
+incremental|tăng dần từng bước|adjective|C2|workplace|word
+indicative of|biểu hiện cho|adjective|C1|academic|word
+inductive reasoning|lý luận quy nạp|noun|C2|academic|word
+inference|sự suy luận|noun|C1|academic|word
+infrastructure|hạ tầng|noun|B2|construction|word
+institutional|thuộc thể chế|adjective|C1|government|word
+interdisciplinary|liên ngành|adjective|C2|academic|word
+interpretation|sự giải thích|noun|B2|academic|word
+invalidation|sự vô hiệu hóa|noun|C2|academic|word
+jurisdiction|thẩm quyền xét xử|noun|C1|courts|word
+legislation|pháp chế, luật|noun|B2|law|word
+leverage|đòn bẩy; tận dụng|verb|C1|business|word
+literature review|tổng quan tài liệu|noun|C1|academic|word
+longitudinal study|nghiên cứu dọc|noun|C2|academic|word
+macroeconomic|thuộc kinh tế vĩ mô|adjective|C2|economy|word
+manuscript|bản thảo|noun|C1|academic|word
+methodology|phương pháp luận|noun|B2|academic|word
+microeconomic|thuộc kinh tế vi mô|adjective|C2|economy|word
+mitigation|sự giảm thiểu|noun|C1|climate-change|word
+monetization|sự kiếm tiền hóa|noun|C2|business|word
+multidisciplinary|đa ngành|adjective|C2|academic|word
+notwithstanding|mặc dù vậy|adverb|C2|law|word
+objective criteria|tiêu chí khách quan|noun|C1|academic|word
+optimization|sự tối ưu hóa|noun|C1|technology|word
+outcome-based|dựa trên kết quả|adjective|C1|education|word
+paradigm|hệ hình, mô thức|noun|C1|academic|word
+parameter|tham số|noun|C1|academic|word
+peer review|bình duyệt của đồng nghiệp|noun|C1|academic|word
+performance indicator|chỉ số hiệu suất|noun|C1|workplace|word
+peripheral|ngoại vi, thứ yếu|adjective|C1|academic|word
+plagiarism|đạo văn|noun|C1|academic|word
+plausible|hợp lý, có khả năng đúng|adjective|C1|academic|word
+postgraduate|sau đại học|adjective|B2|university|word
+precedent|tiền lệ|noun|C1|courts|word
+predominantly|chủ yếu là|adverb|C1|academic|word
+preliminary findings|kết quả sơ bộ|noun|C1|academic|word
+prerequisite|điều kiện tiên quyết|noun|C1|education|word
+prescriptive|mang tính quy định|adjective|C2|academic|word
+procurement|việc mua sắm, thu gom|noun|C1|business|word
+proficiency|sự thành thạo|noun|B2|language|word
+projection|dự báo|noun|C1|economy|word
+proliferation|sự gia tăng nhanh chóng|noun|C2|technology|word
+proportional|tương ứng, tỷ lệ|adjective|C1|academic|word
+provisional|tạm thời|adjective|C1|law|word
+qualitative data|dữ liệu định tính|noun|C1|academic|word
+quantitative data|dữ liệu định lượng|noun|C1|academic|word
+rationale|lý lẽ, cơ sở lý giải|noun|C1|academic|word
+reciprocal|tương hỗ|adjective|C1|academic|word
+refinement|sự tinh chỉnh|noun|C1|academic|word
+regulatory body|cơ quan quản lý|noun|C1|government|word
+relevance|sự liên quan|noun|B2|academic|word
+reliability|độ tin cậy|noun|B2|academic|word
+replication|sự nhân bản, lặp lại|noun|C2|science|word
+representative sample|mẫu đại diện|noun|C1|academic|word
+research grant|khoản tài trợ nghiên cứu|noun|C1|academic|word
+retrospective|hồi cứu, nhìn lại|adjective|C2|academic|word
+rigorous|nghiêm ngặt|adjective|C1|academic|word
+scalability|khả năng mở rộng|noun|C1|technology|word
+scenario analysis|phân tích kịch bản|noun|C2|business|word
+scholarly|mang tính học thuật|adjective|C1|academic|word
+sector-specific|đặc thù theo ngành|adjective|C2|business|word
+segmentation|sự phân khúc|noun|C1|marketing|word
+signatory|bên ký kết|noun|C2|government|word
+specification|bản đặc tả, quy cách|noun|C1|construction|word
+stakeholder|bên liên quan|noun|C1|business|word
+standardization|sự tiêu chuẩn hóa|noun|C1|workplace|word
+statistical significance|ý nghĩa thống kê|noun|C2|academic|word
+strategic planning|lập kế hoạch chiến lược|noun|C1|business|word
+subsidy|trợ cấp|noun|C1|government|word
+substantiate|chứng minh, củng cố|verb|C2|academic|word
+sustainability|sự bền vững|noun|B2|environment|word
+taxonomy|hệ thống phân loại|noun|C2|academic|word
+tentative conclusion|kết luận dè dặt|noun|C2|academic|word
+theoretical framework|khung lý thuyết|noun|C1|academic|word
+threshold|ngưỡng|noun|C1|academic|word
+transparency|sự minh bạch|noun|B2|government|word
+undergraduate|bậc đại học|adjective|B2|university|word
+validity|tính hiệu lực, hợp lệ|noun|C1|academic|word
+variable|biến số|noun|C1|academic|word
+verification|sự xác minh|noun|C1|academic|word
+viability|khả năng tồn tại, khả thi|noun|C1|business|word
+whistleblower|người tố giác|noun|C2|workplace|word
+workload allocation|phân bổ khối lượng công việc|noun|C2|workplace|word
+# --- Advanced topic lexis ---
+immunity|khả năng miễn dịch|noun|C1|staying-healthy|word
+inoculation|sự tiêm chủng|noun|C2|staying-healthy|word
+metabolism|sự trao đổi chất|noun|C1|nutrition|word
+nutrient-dense|giàu dinh dưỡng|adjective|C1|nutrition|word
+malnutrition|suy dinh dưỡng|noun|C1|nutrition|word
+obesity|béo phì|noun|B2|unhealthy-habits|word
+addictive|gây nghiện|adjective|B2|unhealthy-habits|word
+relapse|tái phát, tái nghiện|noun|C1|unhealthy-habits|word
+withdrawal symptoms|triệu chứng cai nghiện|noun|C1|unhealthy-habits|word
+craving|sự thèm muốn|noun|C1|unhealthy-habits|word
+stamina|sức bền|noun|C1|fitness|word
+endurance|sức chịu đựng|noun|C1|fitness|word
+warm-up routine|bài khởi động|noun|B2|fitness|word
+muscle strain|căng cơ|noun|C1|fitness|word
+rehabilitation|sự phục hồi chức năng|noun|C1|health|word
+therapeutic|mang tính trị liệu|adjective|C1|mental-health|word
+counselling|việc tư vấn tâm lý|noun|C1|mental-health|word
+stigma|sự kỳ thị|noun|C1|mental-health|word
+resilience|khả năng phục hồi|noun|C1|mental-health|word
+exhaustion|sự kiệt sức|noun|B2|mental-health|word
+insomnia|chứng mất ngủ|noun|C1|diseases|word
+symptomatic|có triệu chứng|adjective|C1|diseases|word
+contagious|lây nhiễm|adjective|B2|diseases|word
+outbreak|sự bùng phát|noun|B2|diseases|word
+vaccination programme|chương trình tiêm chủng|noun|B2|diseases|word
+contaminant|chất gây ô nhiễm|noun|C1|pollution|word
+particulate matter|bụi mịn|noun|C2|pollution|word
+sewage|nước thải|noun|C1|pollution|word
+toxic waste|chất thải độc hại|noun|B2|pollution|word
+deforestation|sự phá rừng|noun|B2|environment|word
+desertification|sự sa mạc hóa|noun|C1|environment|word
+emission|khí thải|noun|B2|climate-change|word
+warming trajectory|xu hướng nóng lên|noun|C2|climate-change|word
+adaptation strategy|chiến lược thích ứng|noun|C1|climate-change|word
+drought|hạn hán|noun|B2|natural-disasters|word
+earthquake|động đất|noun|A2|natural-disasters|word
+volcanic eruption|phun trào núi lửa|noun|B2|natural-disasters|word
+landslide|sạt lở đất|noun|B2|natural-disasters|word
+evacuation|việc sơ tán|noun|B2|natural-disasters|word
+predator|động vật ăn thịt|noun|B2|wildlife|word
+prey|con mồi|noun|B2|wildlife|word
+extinction|sự tuyệt chủng|noun|B2|wildlife|word
+sanctuary|khu bảo tồn|noun|C1|wildlife|word
+fauna|hệ động vật|noun|C1|wildlife|word
+flora|hệ thực vật|noun|C1|nature|word
+astronaut|phi hành gia|noun|A2|space|word
+satellite|vệ tinh|noun|B1|space|word
+orbit|quỹ đạo|noun|B2|space|word
+telescope|kính viễn vọng|noun|B1|space|word
+galaxy|thiên hà|noun|B2|universe|word
+supernova|siêu tân tinh|noun|C2|universe|word
+gravity|trọng lực|noun|B1|universe|word
+dynasty|triều đại|noun|B2|history|word
+excavation|việc khai quật|noun|C1|history|word
+artefact|cổ vật|noun|C1|museums|word
+archaeologist|nhà khảo cổ học|noun|B2|history|word
+medieval|thuộc thời trung cổ|adjective|B2|history|word
+restoration|sự trùng tu|noun|C1|museums|word
+facade|mặt tiền công trình|noun|C1|architecture|word
+blueprint|bản thiết kế chi tiết|noun|C1|architecture|word
+spacious|rộng rãi|adjective|B1|architecture|word
+aesthetic appeal|sức hút thẩm mỹ|noun|C1|design|word
+typography|nghệ thuật sắp chữ|noun|C2|design|word
+prototype|nguyên mẫu|noun|C1|design|word
+burglary|tội trộm cắp|noun|B2|crime|word
+smuggling|việc buôn lậu|noun|B2|crime|word
+fraud|tội lừa đảo|noun|B2|crime|word
+vandalism|hành vi phá hoại|noun|C1|crime|word
+surveillance|sự giám sát|noun|C1|crime|word
+prosecution|việc truy tố|noun|C1|courts|word
+verdict|phán quyết|noun|C1|courts|word
+defendant|bị cáo|noun|B2|courts|word
+plaintiff|nguyên đơn|noun|C2|courts|word
+testimony|lời khai|noun|C1|courts|word
+appeal against|kháng cáo|verb|B2|courts|word
+censorship|sự kiểm duyệt|noun|C1|press|word
+slander|sự vu khống|noun|C2|media|word
+sensationalism|chủ nghĩa giật gân|noun|C2|press|word
+tabloid|báo lá cải|noun|C1|press|word
+editorial|bài xã luận|noun|C1|press|word
+circulation figures|số liệu phát hành|noun|C2|press|word
+headline|tiêu đề bài báo|noun|B1|press|word
+subscription|sự đăng ký mua dài hạn|noun|B2|media|word
+target audience|đối tượng mục tiêu|noun|B2|marketing|word
+brand awareness|nhận diện thương hiệu|noun|C1|marketing|word
+word of mouth|truyền miệng|noun|C1|marketing|word
+sponsorship|sự tài trợ|noun|C1|marketing|word
+internship|kỳ thực tập|noun|B2|jobs|word
+freelance|tự do (nghề nghiệp)|adjective|B2|jobs|word
+probation period|thời gian thử việc|noun|C1|jobs|word
+redundancy|sự dôi dư, mất việc|noun|C1|jobs|word
+promotion prospects|cơ hội thăng tiến|noun|C1|jobs|word
+delegate|giao phó, ủy quyền|verb|C1|workplace|word
+mentor|người hướng dẫn|noun|B2|workplace|word
+productivity|năng suất|noun|B2|workplace|word
+overtime|giờ làm thêm|noun|B1|workplace|word
+collaboration platform|nền tảng cộng tác|noun|C2|workplace|word
+scaffolding|giàn giáo|noun|C1|construction|word
+masonry|kết cấu đá, gạch|noun|C2|construction|word
+renovation|việc cải tạo|noun|B2|construction|word
+demolition|việc phá dỡ|noun|C1|construction|word
+durable|bền chắc|adjective|B2|construction|word
+preservative|chất bảo quản|noun|C1|food-industry|word
+additive|phụ gia|noun|C1|food-industry|word
+pasteurization|sự tiệt trùng|noun|C2|food-industry|word
+organic produce|nông sản hữu cơ|noun|C1|food-industry|word
+harvest|vụ thu hoạch|noun|B2|green-revolution|word
+irrigation|sự tưới tiêu|noun|C1|green-revolution|word
+pesticide|thuốc trừ sâu|noun|B2|green-revolution|word
+yield|năng suất, sản lượng|noun|C1|green-revolution|word
+monoculture|độc canh|noun|C2|green-revolution|word
+deforestation rate|tốc độ phá rừng|noun|C2|human-impact|word
+ecological footprint|dấu chân sinh thái|noun|C1|human-impact|word
+exploitation|sự khai thác|noun|C1|human-impact|word
+congestion charging|thu phí ùn tắc|noun|C2|traffic|word
+pedestrian zone|khu vực dành cho người đi bộ|noun|C1|traffic|word
+cycle lane|làn đường xe đạp|noun|B2|traffic|word
+commuter|người đi làm xa|noun|B2|traffic|word
+roundabout|vòng xuyến|noun|B1|traffic|word
+metropolitan|thuộc đô thị lớn|adjective|C1|urbanisation|word
+suburb|vùng ngoại ô|noun|B2|urbanisation|word
+gentrification|sự "quý tộc hóa" khu phố|noun|C2|urbanisation|word
+overcrowding|sự quá tải dân cư|noun|C1|population|word
+migration|sự di cư|noun|B2|population|word
+census|cuộc tổng điều tra dân số|noun|C1|population|word
+livelihood|sinh kế|noun|C1|developing-world|word
+humanitarian|mang tính nhân đạo|adjective|C1|developing-world|word
+deprivation|sự thiếu thốn|noun|C1|developing-world|word
+malnourished|suy dinh dưỡng|adjective|C1|developing-world|word
+aid agency|tổ chức cứu trợ|noun|C2|developing-world|word
+glamorous|hào nhoáng|adjective|C1|celebrities|word
+paparazzi|thợ săn ảnh|noun|C2|celebrities|word
+endorsement deal|hợp đồng quảng cáo|noun|C2|celebrities|word
+philanthropy|hoạt động từ thiện|noun|C2|celebrities|word
+fame|sự nổi tiếng|noun|B2|celebrities|word
+inflation|sự lạm phát|noun|B2|economy|word
+recession|suy thoái kinh tế|noun|B2|economy|word
+surplus|thặng dư|noun|C1|economy|word
+deficit|thâm hụt|noun|C1|economy|word
+liquidity|tính thanh khoản|noun|C2|economy|word
+incentive|động lực, ưu đãi|noun|B2|economy|word
+tariff|thuế quan|noun|C1|economy|word
+entrepreneur|doanh nhân khởi nghiệp|noun|B2|business|word
+merger|sự sáp nhập|noun|C1|business|word
+portfolio|danh mục đầu tư|noun|C1|business|word
+clientele|tệp khách hàng|noun|C2|business|word
+bipartisan|thuộc lưỡng đảng|adjective|C2|government|word
+referendum|cuộc trưng cầu dân ý|noun|C1|government|word
+constituency|khu vực bầu cử|noun|C2|government|word
+manifesto|cương lĩnh tranh cử|noun|C1|government|word
+cabinet reshuffle|cải tổ nội các|noun|C2|government|word
+diplomacy|ngoại giao|noun|B2|government|word
+sanction|biện pháp trừng phạt|noun|C1|government|word
+treaty|hiệp ước|noun|B2|government|word
+sovereignty|chủ quyền|noun|C2|government|word
+curriculum|chương trình giảng dạy|noun|B2|education|word
+enrolment|việc ghi danh|noun|C1|university|word
+scholarship|học bổng|noun|B1|university|word
+semester|học kỳ|noun|A2|university|word
+campus facilities|cơ sở vật chất trong trường|noun|B2|university|word
+grade point average|điểm trung bình tích lũy|noun|C1|exams|word
+cheating|hành vi gian lận|noun|B2|exams|word
+invigilator|giám thị|noun|C2|exams|word
+cram|học nhồi nhét|verb|C1|exams|word
+revision timetable|lịch ôn thi|noun|B2|exams|word
+dormitory|ký túc xá|noun|B2|student-life|word
+clique|nhóm nhỏ khép kín|noun|C2|student-life|word
+extracurricular|ngoại khóa|adjective|B2|student-life|word
+part-time job|việc làm bán thời gian|noun|B1|student-life|word
+binge drinking|uống rượu quá độ|noun|C1|student-life|word
+polyglot|người biết nhiều thứ tiếng|noun|C2|language|word
+bilingual|song ngữ|adjective|B2|language|word
+dialect|phương ngữ|noun|B2|language|word
+lingua franca|ngôn ngữ chung|noun|C2|language|word
+language barrier|rào cản ngôn ngữ|noun|B2|language|word
+idiomatic|mang tính thành ngữ|adjective|C1|language|word
+etymology|từ nguyên học|noun|C2|language|word
+anniversary|ngày kỷ niệm|noun|B1|time|word
+decade|thập kỷ|noun|B1|time|word
+simultaneous|đồng thời|adjective|C1|time|word
+prolonged|kéo dài|adjective|C1|time|word
+nightlife|cuộc sống về đêm|noun|B1|lifestyle|word
+minimalist|tối giản|adjective|C1|lifestyle|word
+materialism|chủ nghĩa vật chất|noun|C2|lifestyle|word
+self-care|tự chăm sóc bản thân|noun|B2|lifestyle|word
+leisure|thời gian rảnh rỗi|noun|B1|lifestyle|word
+rural decline|sự suy giảm nông thôn|noun|C2|rural-life|word
+homestead|trang trại, nơi sinh sống|noun|C2|rural-life|word
+harvest season|mùa thu hoạch|noun|B2|rural-life|word
+scenery|phong cảnh|noun|B1|nature|word
+advent of technology|sự ra đời của công nghệ|noun|C1|modern-world|word
+globalization|toàn cầu hóa|noun|B2|modern-world|word
+interconnected|liên kết với nhau|adjective|C1|modern-world|word
+unprecedented|chưa từng có|adjective|C1|modern-world|word
+paradox|nghịch lý|noun|C1|modern-world|word

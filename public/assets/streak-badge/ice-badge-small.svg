@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" width="100%" height="100%">
+    <defs>
+        <radialGradient id="iceGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="#BAE6FD" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.5"/>
+        </radialGradient>
+        <filter id="blurIce" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="3"/>
+        </filter>
+
+        <!-- Hiệu ứng nhấp nháy cho sương giá -->
+        <style>
+            @keyframes fadeFrost {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+            }
+            @keyframes fallSnow {
+            0% { transform: translateY(-5px) rotate(0deg); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(15px) rotate(180deg); opacity: 0; }
+            }
+            @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+            }
+            .frost { animation: fadeFrost 3s infinite ease-in-out; }
+            .snow1 { animation: fallSnow 2.5s infinite linear; }
+            .snow2 { animation: fallSnow 3s infinite linear 1s; }
+            .snow3 { animation: fallSnow 2s infinite linear 0.5s; }
+            .glow-layer { animation: pulseGlow 2s infinite ease-in-out; transform-origin: center; }
+        </style>
+    </defs>
+
+    <!-- Hào quang lạnh động -->
+    <rect x="0" y="0" width="200" height="80" rx="40" fill="url(#iceGlow)" class="glow-layer"/>
+
+    <!-- Viền băng phát sáng -->
+    <rect x="4" y="12" width="192" height="56" rx="28" fill="none" stroke="#7DD3FC" stroke-width="4" opacity="0.6" filter="url(#blurIce)" class="frost"/>
+    <rect x="6" y="14" width="188" height="52" rx="26" fill="none" stroke="#E0F2FE" stroke-width="1.5" opacity="0.9"/>
+
+    <!-- Mảng băng đọng -->
+    <path d="M4 12 L40 12 Q20 30 4 50 Z" fill="#FFFFFF" opacity="0.7" filter="url(#blurIce)" class="frost"/>
+    <path d="M196 12 L160 12 Q180 30 196 50 Z" fill="#FFFFFF" opacity="0.7" filter="url(#blurIce)" class="frost"/>
+    <path d="M4 68 L40 68 Q20 50 4 30 Z" fill="#BAE6FD" opacity="0.6" filter="url(#blurIce)" class="frost"/>
+    <path d="M196 68 L160 68 Q180 50 196 30 Z" fill="#BAE6FD" opacity="0.6" filter="url(#blurIce)" class="frost"/>
+
+    <!-- Tinh thể tuyết rơi -->
+    <g stroke="#FFF" stroke-width="1.5" opacity="0.9">
+        <g class="snow1" transform="translate(30, 20) scale(0.6)">
+            <path d="M0 -10 L0 10 M-10 0 L10 0 M-7 -7 L7 7 M-7 7 L7 -7"/>
+        </g>
+        <g class="snow2" transform="translate(170, 50) scale(0.7)">
+            <path d="M0 -10 L0 10 M-10 0 L10 0 M-7 -7 L7 7 M-7 7 L7 -7"/>
+        </g>
+        <g class="snow3" transform="translate(100, 10) scale(0.5)">
+            <path d="M0 -10 L0 10 M-10 0 L10 0 M-7 -7 L7 7 M-7 7 L7 -7"/>
+        </g>
+    </g>
+
+    <!-- Hạt tuyết nhỏ -->
+    <g fill="#FFF">
+        <circle cx="60" cy="20" r="1" class="snow2"/>
+        <circle cx="140" cy="30" r="1.5" class="snow1"/>
+        <circle cx="50" cy="60" r="1" class="snow3"/>
+        <circle cx="160" cy="15" r="1.5" class="snow2"/>
+    </g>
+</svg>

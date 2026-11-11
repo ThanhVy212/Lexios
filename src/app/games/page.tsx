@@ -1,0 +1,380 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Brain,
+  Ear,
+  Gamepad2,
+  HelpCircle,
+  Keyboard,
+  ListChecks,
+  Quote,
+  RefreshCw,
+  Shuffle,
+  Sparkles,
+  SpellCheck,
+  Timer,
+  Trophy,
+} from "lucide-react";
+import { useProgress, useSettings } from "@/components/providers";
+import { Badge, Button, Card, Segmented, Select, Spinner } from "@/components/ui";
+import {
+  ChoiceGame,
+  ContextGame,
+  FillGame,
+  ListeningGame,
+  MemoryGame,
+  ScrambleGame,
+  SentenceGame,
+  SpeedGame,
+  SpellingGame,
+  type GameProps,
+} from "@/components/games";
+import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
+import { isDue } from "@/lib/schedule";
+import type { Level } from "@/lib/types";
+import { useLocalizedWords } from "@/lib/use-meanings";
+import { useWords } from "@/lib/use-words";
+
+const COUNT_PRESETS = [10, 20, 30, 50];
+
+type WordSource = "random" | "learned" | "due";
+
+type GameId =
+  | "memory"
+  | "scramble"
+  | "sentence"
+  | "listening"
+  | "fill"
+  | "speed"
+  | "spelling"
+  | "choice"
+  | "context";
+
+const GAMES: Array<{
+  id: GameId;
+  titleKey: string;
+  descKey: string;
+  icon: typeof Brain;
+  /** Preview artwork from `public/assets/images`. */
+  thumb: string;
+  soft: string;
+  component: (props: GameProps) => React.JSX.Element;
+}> = [
+  {
+    id: "spelling",
+    titleKey: "games.spelling",
+    descKey: "games.spellingDesc",
+    icon: SpellCheck,
+    thumb: "/assets/images/spelling-challenge-thumb.jpg",
+    soft: "bg-primary-soft text-primary",
+    component: SpellingGame,
+  },
+  {
+    id: "memory",
+    titleKey: "games.memory",
+    descKey: "games.memoryDesc",
+    icon: Brain,
+    thumb: "/assets/images/matching-pair-thumb.avif",
+    soft: "bg-primary-soft text-primary",
+    component: MemoryGame,
+  },
+  {
+    id: "choice",
+    titleKey: "games.choice",
+    descKey: "games.choiceDesc",
+    icon: HelpCircle,
+    thumb: "/assets/images/meaning-quiz-thumb.jpg",
+    soft: "bg-coral-soft text-[#d95736]",
+    component: ChoiceGame,
+  },
+  {
+    id: "context",
+    titleKey: "games.context",
+    descKey: "games.contextDesc",
+    icon: Quote,
+    thumb: "/assets/images/context-choice-thumb.png",
+    soft: "bg-sky-50 text-sky-600",
+    component: ContextGame,
+  },
+  {
+    id: "scramble",
+    titleKey: "games.scramble",
+    descKey: "games.scrambleDesc",
+    icon: Keyboard,
+    thumb: "/assets/images/word-scramble-thumb.webp",
+    soft: "bg-sun-soft text-[#a67800]",
+    component: ScrambleGame,
+  },
+  {
+    id: "sentence",
+    titleKey: "games.sentence",
+    descKey: "games.sentenceDesc",
+    icon: ListChecks,
+    thumb: "/assets/images/sentence-builder-thumb.png",
+    soft: "bg-mint-soft text-[#178f86]",
+    component: SentenceGame,
+  },
+  {
+    id: "listening",
+    titleKey: "games.listening",
+    descKey: "games.listeningDesc",
+    icon: Ear,
+    thumb: "/assets/images/listen-choose-thumb.jpg",
+    soft: "bg-sky-50 text-sky-600",
+    component: ListeningGame,
+  },
+  {
+    id: "fill",
+    titleKey: "games.fill",
+    descKey: "games.fillDesc",
+    icon: Sparkles,
+    thumb: "/assets/images/fill-in-the-blank-thumb.png",
+    soft: "bg-coral-soft text-[#d95736]",
+    component: FillGame,
+  },
+  {
+    id: "speed",
+    titleKey: "games.speed",
+    descKey: "games.speedDesc",
+    icon: Timer,
+    thumb: "/assets/images/speed-quiz-thumb.webp",
+    soft: "bg-[#f3e8ff] text-[#9333ea]",
+    component: SpeedGame,
+  },
+];
+
+export default function GamesPage() {
+  const { t, language } = useSettings();
+  const { progress } = useProgress();
+  const [level, setLevel] = useState<Level | "all">("all");
+  const [topic, setTopic] = useState("all");
+  const [count, setCount] = useState(20);
+  const [source, setSource] = useState<WordSource>("random");
+  const [active, setActive] = useState<GameId | null>(null);
+
+  const { words: fetched, loading, total, reload } = useWords({
+    level,
+    topic,
+    random: true,
+    count: source === "random" ? count : 200,
+    limit: 200,
+  });
+
+  const localized = useLocalizedWords(fetched, language);
+
+  /** The pool honours both the selected source and the requested word count. */
+  const words = useMemo(() => {
+    if (source === "random") return localized.slice(0, count);
+    if (source === "learned") {
+      return localized.filter((word) => progress.wordProgress[word.id]).slice(0, count);
+    }
+    return localized.filter((word) => isDue(progress.wordProgress[word.id])).slice(0, count);
+  }, [localized, source, count, progress.wordProgress]);
+
+  const sourceOptions = useMemo(
+    () => [
+      { value: "random" as const, label: t("games.sourceRandom") },
+      { value: "learned" as const, label: t("games.sourceLearned") },
+      { value: "due" as const, label: t("games.sourceDue") },
+    ],
+    [t]
+  );
+
+  const topicOptions = useMemo(
+    () => [
+      { value: "all", label: `${t("common.topic")}: ${t("common.all")}` },
+      ...TOPIC_KEYS.map((key) => ({
+        value: key,
+        label: topicName(key, language),
+        icon: topicInfo(key).icon,
+      })),
+    ],
+    [language, t]
+  );
+
+  const activeGame = GAMES.find((game) => game.id === active);
+
+  if (activeGame) {
+    const GameComponent = activeGame.component;
+    return (
+      <div className="mx-auto max-w-3xl">
+        {/* The artwork banner and the play panel share one rounded surface, so the
+            thumbnail reads as the game's header instead of a floating extra card. */}
+        <section className="overflow-hidden rounded-[30px] border border-line/70 bg-paper/70 shadow-card">
+          <div className="relative flex h-32 items-center justify-center overflow-hidden bg-cream p-3 sm:h-40">
+            {/* Blurred copy of the same art fills the frame, so no banner is
+                letterboxed and the crisp artwork keeps its real proportions. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeGame.thumb}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl saturate-150"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeGame.thumb}
+              alt={t(activeGame.titleKey)}
+              className="relative max-h-full w-auto max-w-full rounded-2xl object-contain ring-1 ring-white/70 drop-shadow-[0_16px_28px_rgba(29,21,48,0.28)]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-paper via-paper/55 to-transparent" />
+          </div>
+          <div className="px-3 pb-4 pt-2 sm:px-5 sm:pb-5">
+            <GameComponent
+              key={`${activeGame.id}-${words.length}-${words[0]?.id ?? ""}`}
+              words={words}
+              onExit={() => setActive(null)}
+            />
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="primary">
+            <Gamepad2 size={12} /> {t("nav.games")}
+          </Badge>
+          <Badge tone="mint">
+            <Trophy size={12} /> {total.toLocaleString()} {t("common.words")}
+          </Badge>
+        </div>
+        <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">{t("games.title")}</h1>
+        <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("games.subtitle")}</p>
+      </header>
+
+      {/* `relative z-20` keeps the filter dropdown above the game cards. */}
+      <Card className="relative z-20 space-y-4 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setLevel("all")}
+              className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === "all" ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
+            >
+              {t("common.all")}
+            </button>
+            {LEVEL_ORDER.map((item) => (
+              <button
+                key={item}
+                onClick={() => setLevel(item)}
+                className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === item ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <Select
+            value={topic}
+            options={topicOptions}
+            onChange={setTopic}
+            ariaLabel={t("common.topic")}
+            size="sm"
+            className="w-full sm:w-60"
+          />
+          <button
+            onClick={reload}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-cream px-2.5 py-1.5 text-2xs font-extrabold text-muted transition-colors hover:text-primary"
+          >
+            <RefreshCw size={13} /> {t("games.refresh")}
+          </button>
+        </div>
+
+        <div className="grid gap-4 border-t border-line/70 pt-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("games.wordCount")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {COUNT_PRESETS.map((value) => (
+                <button
+                  key={value}
+                  onClick={() => setCount(value)}
+                  className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${count === value ? "bg-primary text-white shadow-sm" : "bg-cream text-muted hover:text-ink"}`}
+                >
+                  {t("setup.countOption", { count: value })}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("games.source")}
+            </p>
+            <Segmented options={sourceOptions} value={source} onChange={setSource} />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream/70 px-3.5 py-2.5">
+          <span className="text-xs font-extrabold text-muted">
+            {t("games.poolSize", { count: words.length })}
+          </span>
+          <span className="text-xs font-bold text-muted">{t("games.config")}</span>
+        </div>
+
+        {!loading && words.length === 0 && (
+          <div className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-bold leading-relaxed text-[#8a6200]">
+            {t("games.sourceEmpty")}
+          </div>
+        )}
+      </Card>
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {GAMES.map((game) => {
+            const Icon = game.icon;
+            return (
+              <Card key={game.id} className="group overflow-hidden p-0">
+                <div className="relative h-36 overflow-hidden bg-cream">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={game.thumb}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute right-3 top-3 rounded-full bg-[#1d1530]/55 px-2 py-0.5 text-2xs font-extrabold text-white backdrop-blur">
+                    {t("games.wordsAvailable", { count: words.length })}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <div className="flex items-center gap-2">
+                    <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${game.soft}`}>
+                      <Icon size={16} />
+                    </span>
+                    <h2 className="font-display text-base font-extrabold text-ink">{t(game.titleKey)}</h2>
+                  </div>
+                  <p className="mt-2 line-clamp-2 min-h-9 text-xs font-medium leading-relaxed text-muted">{t(game.descKey)}</p>
+                  <Button onClick={() => setActive(game.id)} size="sm" className="mt-3 w-full">
+                    {t("games.play")} <ArrowRight size={14} />
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Card className="flex flex-wrap items-center gap-3 bg-gradient-to-r from-primary-soft/60 to-sun-soft/60 p-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-paper text-primary">
+          <Shuffle size={18} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-extrabold text-ink">{t("games.tipTitle")}</p>
+          <p className="text-xs font-medium text-muted">{t("games.tipDesc")}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => setActive("speed")}>
+          <Timer size={14} /> {t("games.sixty")}
+        </Button>
+      </Card>
+    </div>
+  );
+}

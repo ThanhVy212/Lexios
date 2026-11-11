@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0C4A6E"/>
+            <stop offset="55%" stop-color="#0284C7"/>
+            <stop offset="100%" stop-color="#34D399"/>
+        </linearGradient>
+        <linearGradient id="paperGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#E0F2FE"/>
+        </linearGradient>
+        <linearGradient id="pencilGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0C4A6E" flood-opacity="0.45"/>
+        </filter>
+    </defs>
+
+    <!-- App icon base -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgGrad)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none"
+          stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.15"/>
+
+    <!-- Ambient accents -->
+    <circle cx="428" cy="100" r="16" fill="#D1FAE5" opacity="0.25"/>
+    <circle cx="96" cy="426" r="12" fill="#BAE6FD" opacity="0.3"/>
+
+    <g filter="url(#softShadow)">
+        <!-- Exam paper -->
+        <g transform="rotate(-6 256 250)">
+            <rect x="146" y="104" width="220" height="290" rx="24" fill="url(#paperGrad)"/>
+
+            <!-- Header -->
+            <rect x="176" y="130" width="110" height="12" rx="6" fill="#0284C7" opacity="0.7"/>
+            <rect x="176" y="150" width="70" height="8" rx="4" fill="#CBD5E1"/>
+
+            <!-- Row 1 -->
+            <rect x="164" y="173" width="34" height="34" rx="9" fill="#D1FAE5"/>
+            <path d="M171 190 L179 198 L194 181" fill="none" stroke="#10B981" stroke-width="7"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="214" y="178" width="130" height="9" rx="4.5" fill="#CBD5E1"/>
+            <rect x="214" y="193" width="90" height="9" rx="4.5" fill="#CBD5E1"/>
+
+            <!-- Row 2 -->
+            <rect x="164" y="221" width="34" height="34" rx="9" fill="#D1FAE5"/>
+            <path d="M171 238 L179 246 L194 229" fill="none" stroke="#10B981" stroke-width="7"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="214" y="226" width="130" height="9" rx="4.5" fill="#CBD5E1"/>
+            <rect x="214" y="241" width="90" height="9" rx="4.5" fill="#CBD5E1"/>
+
+            <!-- Row 3 -->
+            <rect x="164" y="269" width="34" height="34" rx="9" fill="#D1FAE5"/>
+            <path d="M171 286 L179 294 L194 277" fill="none" stroke="#10B981" stroke-width="7"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="214" y="274" width="130" height="9" rx="4.5" fill="#CBD5E1"/>
+            <rect x="214" y="289" width="90" height="9" rx="4.5" fill="#CBD5E1"/>
+
+            <!-- Grade stamp -->
+            <circle cx="326" cy="352" r="46" fill="#FFF1F2" stroke="#E11D48" stroke-width="6"/>
+            <path d="M298 376 L314 336 L330 376" fill="none" stroke="#E11D48" stroke-width="8"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M304 362 H324" fill="none" stroke="#E11D48" stroke-width="7" stroke-linecap="round"/>
+            <path d="M344 344 H362 M353 335 V353" fill="none" stroke="#E11D48" stroke-width="6"
+                  stroke-linecap="round"/>
+        </g>
+
+        <!-- Pencil -->
+        <g transform="rotate(35 140 330)">
+            <rect x="132" y="238" width="16" height="14" rx="4" fill="#FDA4AF"/>
+            <rect x="132" y="252" width="16" height="10" fill="#94A3B8"/>
+            <rect x="132" y="262" width="16" height="98" fill="url(#pencilGrad)"/>
+            <polygon points="132,360 148,360 140,384" fill="#FED7AA"/>
+            <polygon points="136,373 144,373 140,384" fill="#1F2937"/>
+        </g>
+    </g>
+
+    <!-- Small sparkles -->
+    <path d="M412 140 L417 152 L429 157 L417 162 L412 174 L407 162 L395 157 L407 152Z"
+          fill="#FDE68A" opacity="0.95"/>
+    <path d="M112 120 L116 130 L126 134 L116 138 L112 148 L108 138 L98 134 L108 130Z"
+          fill="#FDE68A" opacity="0.8"/>
+</svg>

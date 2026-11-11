@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bgOverview" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#4338CA"/>
+        </linearGradient>
+        <linearGradient id="globeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#C7D2FE"/>
+        </linearGradient>
+        <filter id="shOverview" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#312E81" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+
+    <!-- Nền App Icon -->
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bgOverview)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+
+    <!-- Các ngôi sao lấp lánh xung quanh -->
+    <path d="M110 140 L115 152 L127 157 L115 162 L110 174 L105 162 L93 157 L105 152 Z" fill="#FDE047" opacity="0.8"/>
+    <path d="M400 380 L403 388 L411 391 L403 394 L400 402 L397 394 L389 391 L397 388 Z" fill="#FDE047" opacity="0.6"/>
+
+    <g filter="url(#shOverview)">
+        <!-- Quả địa cầu làm nền trung tâm -->
+        <circle cx="256" cy="256" r="130" fill="url(#globeGrad)"/>
+
+        <!-- Đường kinh tuyến, vĩ tuyến -->
+        <ellipse cx="256" cy="256" rx="60" ry="130" fill="none" stroke="#A5B4FC" stroke-width="4" opacity="0.5"/>
+        <path d="M126 256 H386" stroke="#A5B4FC" stroke-width="4" opacity="0.5"/>
+        <path d="M150 190 H362 M150 322 H362" stroke="#A5B4FC" stroke-width="4" opacity="0.4"/>
+
+        <!-- Lục địa (Mảng xanh) -->
+        <path d="M200 180 C230 160 260 190 280 170 C310 150 330 180 310 210 C290 240 250 230 230 250 C210 270 190 250 180 220 Z" fill="#34D399" opacity="0.4"/>
+        <path d="M280 300 C310 280 350 290 360 320 C370 350 330 370 300 360 C270 350 260 320 280 300 Z" fill="#34D399" opacity="0.3"/>
+
+        <!-- Các yếu tố đặt trên quả địa cầu -->
+
+        <!-- 1. Tòa nhà (Kiến trúc, Đô thị) -->
+        <rect x="200" y="240" width="40" height="70" rx="4" fill="#FFF"/>
+        <rect x="210" y="250" width="8" height="8" fill="#4338CA"/>
+        <rect x="222" y="250" width="8" height="8" fill="#4338CA"/>
+        <rect x="210" y="265" width="8" height="8" fill="#4338CA"/>
+        <rect x="222" y="265" width="8" height="8" fill="#4338CA"/>
+        <path d="M195 240 L220 220 L245 240 Z" fill="#FDE047"/>
+
+        <!-- 2. Cây xanh (Thiên nhiên, Nông thôn) -->
+        <path d="M300 310 V280" stroke="#047857" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="300" cy="270" r="24" fill="#10B981"/>
+        <circle cx="285" cy="285" r="16" fill="#34D399"/>
+        <circle cx="315" cy="285" r="16" fill="#34D399"/>
+
+        <!-- 3. Con người / Xã hội / Dân số -->
+        <circle cx="270" cy="200" r="16" fill="#F472B6"/>
+        <path d="M245 250 C245 220 295 220 295 250 V265 H245 Z" fill="#F472B6"/>
+
+        <!-- 4. Bánh răng / Công nghệ / Kinh tế -->
+        <circle cx="190" cy="300" r="16" fill="none" stroke="#FFF" stroke-width="6"/>
+        <path d="M190 280 V286 M190 314 V320 M170 300 H176 M204 300 H210 M176 286 L180 290 M200 310 L204 314 M204 286 L200 290 M180 310 L176 314" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- Vòng xoay mũi tên (Sự phát triển, Kết nối) -->
+        <path d="M140 300 C110 260 140 180 200 150" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.8"/>
+        <path d="M370 220 C390 260 370 340 320 370" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.8"/>
+    </g>
+</svg>

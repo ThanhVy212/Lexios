@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+        <linearGradient id="bg9" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#4C1D95"/>
+        </linearGradient>
+        <filter id="sh9" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#2E1065" flood-opacity="0.4"/>
+        </filter>
+    </defs>
+    <rect x="32" y="32" width="448" height="448" rx="108" fill="url(#bg9)"/>
+    <rect x="33" y="33" width="446" height="446" rx="107" fill="none" stroke="#FFF" stroke-width="2" opacity="0.2"/>
+    <g filter="url(#sh9)">
+        <!-- Laptop -->
+        <rect x="140" y="180" width="232" height="150" rx="16" fill="#FFF"/>
+        <rect x="156" y="196" width="200" height="118" rx="8" fill="#7C3AED" opacity="0.3"/>
+        <path d="M110 340 H402 L380 370 H132 Z" fill="#FFF" opacity="0.8"/>
+        <!-- Biểu tượng wifi -->
+        <path d="M256 230 C280 230 300 240 310 256" fill="none" stroke="#FFF" stroke-width="8" stroke-linecap="round"/>
+        <path d="M256 250 C268 250 278 256 284 264" fill="none" stroke="#FFF" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="256" cy="280" r="10" fill="#FFF"/>
+        <!-- Vệ tinh nhỏ góc phải -->
+        <circle cx="400" cy="160" r="20" fill="#FFF" opacity="0.7"/>
+        <path d="M380 160 L360 140 M420 160 L440 140" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+        <!-- Mũi tên dữ liệu góc trái -->
+        <path d="M120 200 L120 240 H160" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="120" cy="200" r="6" fill="#FDE047"/>
+    </g>
+</svg>
