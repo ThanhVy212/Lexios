@@ -70,10 +70,33 @@ export interface AppSettings {
   theme: "light" | "dark";
 }
 
+/** Device-independent defaults; the server stores one copy per account. */
+export const DEFAULT_SETTINGS: AppSettings = {
+  language: "vi",
+  accent: "us",
+  rate: 0.9,
+  dailyGoal: 50,
+  theme: "light",
+};
+
+/** The signed-in account as the client sees it (never includes secrets). */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatar: string;
+  provider: "local" | "google";
+  role: "user" | "admin";
+  settings: AppSettings;
+  createdAt: string;
+}
+
 export interface ProgressState {
   wordProgress: Record<string, WordProgress>;
   logs: Record<string, StudyLog>;
 }
+
+export const EMPTY_PROGRESS: ProgressState = { wordProgress: {}, logs: {} };
 
 export interface WordFilters {
   q?: string;

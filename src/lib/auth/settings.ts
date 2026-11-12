@@ -1,0 +1,34 @@
+import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/types";
+
+const LANGUAGES = new Set<AppSettings["language"]>(["vi", "en", "zh"]);
+const ACCENTS = new Set<AppSettings["accent"]>(["us", "uk"]);
+const THEMES = new Set<AppSettings["theme"]>(["light", "dark"]);
+
+/** Accepts any object shape but only keeps known, in-range settings fields. */
+export function sanitizeSettings(input: unknown): Partial<AppSettings> {
+  if (!input || typeof input !== "object") return {};
+  const source = input as Record<string, unknown>;
+  const patch: Partial<AppSettings> = {};
+
+  if (typeof source.language === "string" && LANGUAGES.has(source.language as AppSettings["language"])) {
+    patch.language = source.language as AppSettings["language"];
+  }
+  if (typeof source.accent === "string" && ACCENTS.has(source.accent as AppSettings["accent"])) {
+    patch.accent = source.accent as AppSettings["accent"];
+  }
+  if (typeof source.theme === "string" && THEMES.has(source.theme as AppSettings["theme"])) {
+    patch.theme = source.theme as AppSettings["theme"];
+  }
+  if (typeof source.rate === "number" && Number.isFinite(source.rate)) {
+    patch.rate = Math.min(1.2, Math.max(0.5, source.rate));
+  }
+  if (typeof source.dailyGoal === "number" && Number.isFinite(source.dailyGoal)) {
+    patch.dailyGoal = Math.min(500, Math.max(1, Math.round(source.dailyGoal)));
+  }
+
+  return patch;
+}
+
+export function settingsWithDefaults(settings: unknown): AppSettings {
+  return { ...DEFAULT_SETTINGS, ...sanitizeSettings(settings) };
+}

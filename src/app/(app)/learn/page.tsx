@@ -356,7 +356,7 @@ function LearnInner() {
                         onClick={() => pickTopic(key)}
                         className="card-surface group flex w-full items-center gap-3.5 rounded-[22px] px-3.5 py-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100"
                       >
-                        <span className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-cream">
+                        <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-cream sm:h-24 sm:w-24">
                           {info.image ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
@@ -371,7 +371,7 @@ function LearnInner() {
                               src={info.icon}
                               alt=""
                               loading="lazy"
-                              className="h-full w-full object-contain p-2.5"
+                              className="h-full w-full object-contain p-3"
                             />
                           )}
                         </span>

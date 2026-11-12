@@ -65,6 +65,23 @@ words that are due:
 | Điền từ · Fill in the blank | supply the missing word in an example |
 | Đấu tốc độ · Speed quiz | as many answers as possible in 60 seconds |
 
+### Accounts
+
+- **Guest mode** — the dictionary, learn sessions, review rounds and games all work without
+  an account. Guest progress lives in memory for the session only: no streak, no calendar,
+  nothing written to the database. Adding a word is the exception — it belongs to a private
+  collection, so `/add` sends guests to `/signin?next=/add` first.
+- **Email + password or Google** — passwords are hashed with bcrypt before they ever touch
+  the database; Google sign-in goes through OAuth 2.0 with a signed state cookie.
+- **JWT sessions** — a 15-minute access token in an httpOnly cookie plus a rotating opaque
+  refresh token stored as a SHA-256 hash; the client refreshes silently when the access
+  token expires, so a session survives a page reload without re-authenticating.
+- **Per-user data** — every word you add lands in your own Mongo collection
+  (`user_words_<userId>`), never in the shared dictionary, and learn/review/games all read
+  from the shared dictionary plus your collection.
+- **Streaks, activity calendar, settings and progress** are stored per account instead of
+  the browser.
+
 ### Track
 
 - **Today’s goal** ring and bars, capped at 100% — extra activity never stretches the bar.
@@ -133,11 +150,28 @@ deep blue one, so the badge reads correctly even before you look at the number.
 | Icons & artwork | `lucide-react` for chrome, hand-authored SVG/WebP packs in `public/assets` |
 | Fonts | `Nunito` for UI text and `Baloo 2` for display headings, declared as `--font-sans` / `--font-display` tokens |
 | Tooling | Turbopack for `next dev`, webpack for `next build`, ESLint 9 with `eslint-config-next` |
+| Data | MongoDB via Mongoose — one document per user, progress and logs shared across the app |
+| Auth | `jose` (HS256 JWT) + opaque refresh tokens, `bcryptjs` password hashing, Google OAuth 2.0 |
 
 ## Getting started
+
 ```bash
-The access link will be updated later.
+npm install
+cp .env.example .env.local   # then fill in the values below
+npm run dev
 ```
+
+Required for accounts:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `MONGODB_URI` | Users, sessions, progress and the shared dictionary |
+| `AUTH_JWT_SECRET` | Signing key for access tokens — any long random string |
+| `APP_URL` | Public origin, e.g. `http://localhost:3000`; used to build OAuth redirects |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in (redirect URI: `{APP_URL}/api/auth/google/callback`) |
+| `AUTH_ACCESS_TTL_MINUTES` / `AUTH_REFRESH_TTL_DAYS` | Optional overrides — default 15 minutes / 30 days |
+
+The access link will be updated later.
 
 ## Dataset
 
@@ -165,7 +199,12 @@ Coverage:
 
 ## Notes
 
-- Progress, streaks and settings live in `localStorage`; clearing site data resets them.
+- Word data, plus progress, streaks and settings, are stored per account in MongoDB; the
+  browser keeps only UI preferences such as the sidebar state and the meaning cache.
+- Guest sessions are deliberately ephemeral: reloading the page restarts progress at zero,
+  which is why the header and the settings page both offer a sign-in shortcut.
+- Personal words live in a `user_words_<userId>` collection that is created on first sign-up
+  or on the first word added, and is merged into every dictionary query for that user.
 - The daily goal is capped at 100% — `110/30` still reads as a finished day, not 367%.
 - Cards without a usable photo fall back to the topic glyph instead of a broken image.
 - Badge animations switch off entirely under `prefers-reduced-motion`.

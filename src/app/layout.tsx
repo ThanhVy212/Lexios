@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProviders } from "@/components/providers";
-import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: {
@@ -28,9 +27,7 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body className="antialiased">
-        <AppProviders>
-          <AppShell>{children}</AppShell>
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

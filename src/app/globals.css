@@ -62,6 +62,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* One root size for every screen. Bumping it on large monitors (17px/19px)
+   made the whole rem-based layout read as zoomed in, so the canvas below
+   handles wide screens instead. */
+html {
+  font-size: 16px;
+}
+
 body {
   background:
     radial-gradient(1200px 700px at 85% -10%, rgba(108, 76, 241, 0.12), transparent 60%),
@@ -98,11 +105,16 @@ button:not(:disabled),
   border: 3px solid #fbf8f3;
 }
 
-@utility card-surface {
-  background: rgba(255, 253, 249, 0.92);
-  border: 1px solid #eee7dc;
-  box-shadow: 0 10px 30px -18px rgba(57, 38, 112, 0.28);
-  backdrop-filter: blur(14px);
+/* The card skin lives in the components layer so a gradient or tint utility
+   added by a specific card always wins — an `@utility` would be emitted after
+   Tailwind's own background utilities and silently erase them. */
+@layer components {
+  .card-surface {
+    background-color: rgba(255, 253, 249, 0.92);
+    border: 1px solid #eee7dc;
+    box-shadow: 0 10px 30px -18px rgba(57, 38, 112, 0.28);
+    backdrop-filter: blur(14px);
+  }
 }
 
 /* Native selects share one look with the rest of the filter chrome. */

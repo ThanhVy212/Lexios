@@ -1,9 +1,21 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { PipelineStage } from "mongoose";
 import { LEVEL_ORDER } from "@/data/topics";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordModel } from "@/lib/models/Word";
 import type { Word, WordFilters, WordsResponse } from "@/lib/types";
+import {
+  aggregateUserWords,
+  countUserWords,
+  deleteUserWord,
+  findUserWord,
+  insertUserWord,
+  isValidUserId,
+  updateUserWord,
+  userWordsCollectionName,
+} from "@/lib/user-words";
+import { forgetWordProgress } from "@/lib/user-progress";
 
 export interface WordQuery extends WordFilters {
   ids?: string[];
@@ -74,7 +86,20 @@ function emptyResponse(limit = 24): WordsResponse {
   return { words: [], total: 0, page: 1, limit, hasMore: false, source: "offline" };
 }
 
-export async function getWords(query: WordQuery = {}): Promise<WordsResponse> {
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * `userId` merges that account's own collection into every query. Guests get
+ * the shared dictionary only.
+ */
+export async function getWords(query: WordQuery = {}, userId?: string): Promise<WordsResponse> {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(200, Math.max(1, query.limit ?? 24));
 
@@ -94,17 +119,27 @@ export async function getWords(query: WordQuery = {}): Promise<WordsResponse> {
       filter.$or = [{ word: rx }, { meaning: rx }, { definition: rx }, { example: rx }];
     }
 
-    const total = await WordModel.countDocuments(filter);
+    const ownerId = userId && isValidUserId(userId) ? userId : "";
+    const personal = ownerId ? userWordsCollectionName(ownerId) : null;
+    const total = personal
+      ? (await WordModel.countDocuments(filter)) + (await countUserWords(ownerId, filter))
+      : await WordModel.countDocuments(filter);
 
     if (query.random) {
       const size = Math.min(200, Math.max(1, query.count ?? limit));
-      const words = await WordModel.aggregate([
-        { $match: filter },
-        { $sample: { size } },
-        { $project: { _id: 0 } },
+      const [shared, mine] = await Promise.all([
+        WordModel.aggregate([{ $match: filter }, { $sample: { size } }, { $project: { _id: 0 } }]),
+        personal
+          ? aggregateUserWords(ownerId, [
+              { $match: filter },
+              { $sample: { size } },
+              { $project: { _id: 0 } },
+            ])
+          : Promise.resolve([] as Record<string, unknown>[]),
       ]);
+      const words = shuffle([...(shared as Word[]), ...(mine as unknown as Word[])]).slice(0, size);
       return {
-        words: words as Word[],
+        words,
         total,
         page: 1,
         limit: size,
@@ -119,14 +154,20 @@ export async function getWords(query: WordQuery = {}): Promise<WordsResponse> {
       level: { level: 1, word: 1 },
       newest: { createdAt: -1 },
     };
-    const words = await WordModel.find(filter, { _id: 0 })
-      .sort(sortMap[query.sort ?? "az"] ?? sortMap.az)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean();
+    const pipeline: Record<string, unknown>[] = [{ $match: filter }];
+    if (personal) {
+      pipeline.push({ $unionWith: { coll: personal, pipeline: [{ $match: filter }] } });
+    }
+    pipeline.push(
+      { $sort: sortMap[query.sort ?? "az"] ?? sortMap.az },
+      { $skip: (page - 1) * limit },
+      { $limit: limit },
+      { $project: { _id: 0 } }
+    );
+    const words = (await WordModel.aggregate(pipeline as unknown as PipelineStage[])) as Word[];
 
     return {
-      words: words as unknown as Word[],
+      words,
       total,
       page,
       limit,
@@ -139,19 +180,22 @@ export async function getWords(query: WordQuery = {}): Promise<WordsResponse> {
   }
 }
 
-export async function getWordById(id: string): Promise<Word | null> {
+export async function getWordById(id: string, userId?: string): Promise<Word | null> {
   if (!isDbConfigured()) return null;
   try {
     await ensureSeeded();
     const word = await WordModel.findOne({ id }, { _id: 0 }).lean();
-    return (word as unknown as Word) ?? null;
+    if (word) return word as unknown as Word;
+    return userId ? findUserWord(userId, id) : null;
   } catch (error) {
     console.error("[lexio] MongoDB lookup failed:", error);
     return null;
   }
 }
 
-export async function createWord(word: Word) {
+/** Without a `userId` the word goes to the shared dictionary (scripts only). */
+export async function createWord(word: Word, userId?: string) {
+  if (userId && isValidUserId(userId)) return insertUserWord(userId, word);
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
   const created = await WordModel.create(word);
@@ -160,7 +204,10 @@ export async function createWord(word: Word) {
   return object as unknown as Word;
 }
 
-export async function updateWord(id: string, patch: Partial<Word>) {
+export async function updateWord(id: string, patch: Partial<Word>, userId?: string) {
+  if (userId && isValidUserId(userId) && (await findUserWord(userId, id))) {
+    return updateUserWord(userId, id, patch);
+  }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
   const updated = await WordModel.findOneAndUpdate(
@@ -171,33 +218,46 @@ export async function updateWord(id: string, patch: Partial<Word>) {
   return (updated as unknown as Word) ?? null;
 }
 
-export async function deleteWord(id: string) {
+/** Personal words are deleted from the owner's collection, never the dictionary. */
+export async function deleteWord(id: string, userId?: string) {
+  if (userId && isValidUserId(userId) && (await deleteUserWord(userId, id))) {
+    await forgetWordProgress(userId, id);
+    return true;
+  }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
   const result = await WordModel.deleteOne({ id });
   return result.deletedCount > 0;
 }
 
-export async function countWords() {
+export async function countWords(userId?: string) {
   if (!isDbConfigured()) return 0;
   try {
     await ensureSeeded();
-    return await WordModel.countDocuments();
+    const total = await WordModel.countDocuments();
+    return userId ? total + (await countUserWords(userId)) : total;
   } catch {
     return 0;
   }
 }
 
 /** Topic keys that actually contain words, with their counts. */
-export async function getTopicCounts(): Promise<Record<string, number>> {
+export async function getTopicCounts(userId?: string): Promise<Record<string, number>> {
   if (!isDbConfigured()) return {};
   try {
     await ensureSeeded();
-    const rows = await WordModel.aggregate<{ _id: string; count: number }>([
+    const personal = userId && isValidUserId(userId) ? userWordsCollectionName(userId) : null;
+    const pipeline: Record<string, unknown>[] = personal
+      ? [{ $unionWith: { coll: personal } }]
+      : [];
+    pipeline.push(
       { $match: { topic: { $nin: ["", null] } } },
       { $group: { _id: "$topic", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-    ]);
+      { $sort: { count: -1 } }
+    );
+    const rows = await WordModel.aggregate<{ _id: string; count: number }>(
+      pipeline as unknown as PipelineStage[]
+    );
     const counts: Record<string, number> = {};
     for (const row of rows) if (row._id) counts[row._id] = row.count;
     return counts;
@@ -231,30 +291,33 @@ function emptySummary(): WordStatsSummary {
   };
 }
 
-export async function getWordStats(): Promise<WordStatsSummary> {
+export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
   const summary = emptySummary();
   if (!isDbConfigured()) return summary;
 
   try {
     await ensureSeeded();
+    const personal = userId && isValidUserId(userId) ? userWordsCollectionName(userId) : null;
+    const groupBy = (field: string) =>
+      WordModel.aggregate<{ _id: string; count: number }>([
+        ...(personal ? [{ $unionWith: { coll: personal } }] : []),
+        { $group: { _id: field, count: { $sum: 1 } } },
+      ]);
+    const countMerged = async (filter: Record<string, unknown>) => {
+      const shared = await WordModel.countDocuments(filter);
+      return userId ? shared + (await countUserWords(userId, filter)) : shared;
+    };
+
     const [levels, topics, types, sources, total, withImages, withExamples, withTranslations] =
       await Promise.all([
-        WordModel.aggregate<{ _id: string; count: number }>([
-          { $group: { _id: "$level", count: { $sum: 1 } } },
-        ]),
-        WordModel.aggregate<{ _id: string; count: number }>([
-          { $group: { _id: "$topic", count: { $sum: 1 } } },
-        ]),
-        WordModel.aggregate<{ _id: string; count: number }>([
-          { $group: { _id: "$type", count: { $sum: 1 } } },
-        ]),
-        WordModel.aggregate<{ _id: string; count: number }>([
-          { $group: { _id: "$source", count: { $sum: 1 } } },
-        ]),
-        WordModel.countDocuments(),
-        WordModel.countDocuments({ imageUrl: { $nin: ["", null] } }),
-        WordModel.countDocuments({ example: { $nin: ["", null] } }),
-        WordModel.countDocuments({ exampleTranslation: { $nin: ["", null] } }),
+        groupBy("$level"),
+        groupBy("$topic"),
+        groupBy("$type"),
+        groupBy("$source"),
+        countMerged({}),
+        countMerged({ imageUrl: { $nin: ["", null] } }),
+        countMerged({ example: { $nin: ["", null] } }),
+        countMerged({ exampleTranslation: { $nin: ["", null] } }),
       ]);
 
     summary.total = total;

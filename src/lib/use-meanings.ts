@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import type { Language } from "@/lib/i18n";
 import type { Word } from "@/lib/types";
 
@@ -109,7 +110,7 @@ export function useLocalizedMeanings(words: Word[], language: Language) {
       const collected: Record<string, string> = {};
       for (const chunk of chunks) {
         try {
-          const response = await fetch("/api/words/localize", {
+          const response = await apiFetch("/api/words/localize", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ids: chunk, target: language }),

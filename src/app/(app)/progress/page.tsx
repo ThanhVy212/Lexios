@@ -275,7 +275,7 @@ export default function ProgressPage() {
             <ProgressRing value={goalPct} size={104} stroke={10} color="#6c4cf1">
               <div className="text-center">
                 <p className="font-display text-2xl font-extrabold leading-none text-ink">{goalPct}%</p>
-                <p className="text-3xs font-bold uppercase tracking-wider text-muted">{t("progress.completed")}</p>
+                <p className="text-3xs font-bold tracking-wider text-muted">{t("progress.completed")}</p>
               </div>
             </ProgressRing>
             <div className="space-y-2 text-xs font-bold text-muted">

@@ -1,8 +1,10 @@
+import { getAuthUser } from "@/lib/auth/session";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { dictionaryDefinitions, isDictionaryWord } from "@/lib/dictionary";
 import { WordModel } from "@/lib/models/Word";
 import { translateMany } from "@/lib/translate";
 import type { PosClass } from "@/lib/types";
+import { bulkWriteUserWords, findUserWords } from "@/lib/user-words";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,23 +56,44 @@ export async function POST(request: Request) {
     const db = await connectDB();
     if (!db) return Response.json({ meanings: {} });
 
-    const docs = await WordModel.find(
-      { id: { $in: ids } },
-      {
-        _id: 0,
-        id: 1,
-        word: 1,
-        meaning: 1,
-        posClass: 1,
-        meaningEn: 1,
-        meaningZh: 1,
-        meaningEnSource: 1,
-      }
-    ).lean<LocalizeDoc[]>();
+    const user = await getAuthUser();
+    const [sharedDocs, personalDocs] = await Promise.all([
+      WordModel.find(
+        { id: { $in: ids } },
+        {
+          _id: 0,
+          id: 1,
+          word: 1,
+          meaning: 1,
+          posClass: 1,
+          meaningEn: 1,
+          meaningZh: 1,
+          meaningEnSource: 1,
+        }
+      ).lean<LocalizeDoc[]>(),
+      user ? findUserWords(user.id, ids) : Promise.resolve([]),
+    ]);
+
+    // Personal words are resolved from the account collection; the shared
+    // dictionary always wins when both hold the same id.
+    const personalIds = new Set<string>();
+    const sharedIds = new Set(sharedDocs.map((doc) => doc.id));
+    const docs: LocalizeDoc[] = [...sharedDocs];
+    for (const doc of personalDocs as unknown as LocalizeDoc[]) {
+      if (!doc.id || sharedIds.has(doc.id)) continue;
+      docs.push(doc);
+      personalIds.add(doc.id);
+    }
 
     const meanings: Record<string, string> = {};
     const operations: Array<Record<string, unknown>> = [];
+    const personalOperations: Array<Record<string, unknown>> = [];
     const pending: Array<{ id: string; text: string }> = [];
+    const cacheUpdate = (id: string, update: Record<string, unknown>) => {
+      const operation = { updateOne: { filter: { id }, update } };
+      if (personalIds.has(id)) personalOperations.push(operation);
+      else operations.push(operation);
+    };
 
     if (target === "en") {
       // Words whose definition already came from a dictionary never need a
@@ -88,12 +111,7 @@ export async function POST(request: Request) {
         const defined = await dictionaryDefinitions(lookups);
         for (const [id, definition] of Object.entries(defined)) {
           meanings[id] = definition;
-          operations.push({
-            updateOne: {
-              filter: { id },
-              update: { $set: { meaningEn: definition, meaningEnSource: "dictionary" } },
-            },
-          });
+          cacheUpdate(id, { $set: { meaningEn: definition, meaningEnSource: "dictionary" } });
         }
       }
 
@@ -123,14 +141,15 @@ export async function POST(request: Request) {
         // cache that as an English definition.
         if (target === "en" && value.trim() === entry.text.trim()) return;
         meanings[entry.id] = value;
-        operations.push({
-          updateOne: { filter: { id: entry.id }, update: { $set: { [FIELD[target]]: value } } },
-        });
+        cacheUpdate(entry.id, { $set: { [FIELD[target]]: value } });
       });
     }
 
     if (operations.length) {
       await WordModel.bulkWrite(operations as never[], { ordered: false });
+    }
+    if (user && personalOperations.length) {
+      await bulkWriteUserWords(user.id, personalOperations);
     }
 
     return Response.json({ meanings });

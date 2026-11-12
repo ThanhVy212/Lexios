@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   BookOpenText,
   Check,
@@ -9,18 +10,21 @@ import {
   Info,
   Languages,
   Loader2,
+  LogIn,
+  LogOut,
   RotateCcw,
   Settings2,
   Trash2,
+  UserRound,
   Volume2,
   Zap,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { Badge, Button, Card, ProgressBar, Segmented, Spinner } from "@/components/ui";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
+import { saveAccount } from "@/lib/api";
 import { speak } from "@/lib/audio";
 import { useWordStats } from "@/lib/use-words";
-import { syncVocabulary } from "@/app/settings/actions";
 
 interface SeedStatus {
   dbConfigured: boolean;
@@ -32,12 +36,20 @@ const GOAL_OPTIONS = [20, 30, 50, 100];
 export default function SettingsPage() {
   const { t, settings, updateSettings, language } = useSettings();
   const { resetProgress, progress, spelling } = useProgress();
+  const { user, ready, setUser, signOut } = useAuth();
   const { stats, loading: statsLoading } = useWordStats();
   const [seedStatus, setSeedStatus] = useState<SeedStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
-  const [seedMessage, setSeedMessage] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [name, setName] = useState(user?.name ?? "");
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+
+  useEffect(() => {
+    // Adopt the account name once the session probe resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setName(user?.name ?? "");
+  }, [user?.name]);
 
   useEffect(() => {
     fetch("/api/seed")
@@ -49,18 +61,16 @@ export default function SettingsPage() {
       .catch(() => setStatusLoading(false));
   }, []);
 
-  const seedDatabase = async () => {
-    if (!window.confirm(t("settings.confirmSync"))) return;
-    setSeeding(true);
-    setSeedMessage("");
-    const result = await syncVocabulary();
-    if (result.ok) {
-      setSeedMessage(t("settings.syncDone", { count: (result.seeded ?? 0).toLocaleString() }));
-      setSeedStatus({ dbConfigured: true, words: result.total ?? 0 });
-    } else {
-      setSeedMessage(t("settings.syncFailed"));
-    }
-    setSeeding(false);
+  const saveName = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const next = name.trim();
+    if (!next || savingName) return;
+    setSavingName(true);
+    setNameSaved(false);
+    const updated = await saveAccount({ name: next }).catch(() => null);
+    if (updated) setUser(updated);
+    setNameSaved(Boolean(updated));
+    setSavingName(false);
   };
 
   const testVoice = () => {
@@ -82,6 +92,91 @@ export default function SettingsPage() {
         <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">{t("settings.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm font-medium text-muted">{t("settings.subtitle")}</p>
       </header>
+
+      {user && (
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft font-display text-lg font-extrabold text-primary">
+            {user.avatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={user.avatar} alt="" className="h-full w-full object-cover" />
+            ) : (
+              (user.name || user.email || "?").slice(0, 2).toUpperCase()
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-extrabold text-ink">{user.name}</h2>
+              <Badge tone={user.provider === "google" ? "sky" : "primary"}>
+                {t(user.provider === "google" ? "account.google" : "account.local")}
+              </Badge>
+              <Badge tone="mint">{t("account.signedIn")}</Badge>
+            </div>
+            <p className="truncate text-xs font-semibold text-muted">{user.email}</p>
+            <p className="mt-0.5 text-2xs font-bold text-muted/80">
+              {t("account.memberSince", {
+                date: new Date(user.createdAt).toLocaleDateString(
+                  language === "zh" ? "zh-CN" : language === "en" ? "en-US" : "vi-VN"
+                ),
+              })}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => void signOut()}>
+            <LogOut size={15} /> {t("account.signOut")}
+          </Button>
+        </div>
+
+        <form onSubmit={saveName} className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <label className="flex-1">
+            <span className="mb-1 block text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("account.displayName")}
+            </span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder={t("account.displayName")}
+              maxLength={80}
+              className="h-11 w-full rounded-2xl border border-line bg-cream px-3.5 text-sm font-semibold text-ink outline-none transition-all focus:border-primary/40 focus:bg-paper focus:ring-4 focus:ring-primary/10"
+            />
+          </label>
+          <Button
+            type="submit"
+            className="mt-auto h-11"
+            disabled={savingName || !name.trim() || name.trim() === user.name}
+          >
+            {savingName ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+            {t("account.save")}
+          </Button>
+        </form>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-2xs font-semibold text-muted">
+          <span>{t("account.privateCollection")}</span>
+        </div>
+        {nameSaved && <p className="mt-1 text-xs font-bold text-primary">{t("account.saved")}</p>}
+      </Card>
+      )}
+
+      {!user && ready && (
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <UserRound size={22} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-extrabold text-ink">{t("account.guestTitle")}</h2>
+              <Badge tone="sun">{t("account.guestBadge")}</Badge>
+            </div>
+            <p className="mt-0.5 text-xs font-semibold text-muted">{t("account.guestDesc")}</p>
+          </div>
+          <Link href="/signin?next=%2Fsettings">
+            <Button>
+              <LogIn size={15} /> {t("account.guestCta")}
+            </Button>
+          </Link>
+        </div>
+      </Card>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
@@ -197,17 +292,11 @@ export default function SettingsPage() {
                 <span className="text-xs font-bold text-muted">{t("settings.totalWords")}</span>
                 <span className="text-sm font-extrabold text-ink">{totalWords.toLocaleString()}</span>
               </div>
-              {seedStatus?.dbConfigured ? (
-                <Button variant="outline" size="sm" onClick={seedDatabase} disabled={seeding} className="w-full">
-                  {seeding ? <Loader2 size={14} className="animate-spin" /> : <Database size={14} />}
-                  {seeding ? t("settings.syncing") : t("settings.syncButton")}
-                </Button>
-              ) : (
+              {!seedStatus?.dbConfigured && (
                 <div className="rounded-2xl bg-sun-soft p-3 text-2xs font-semibold leading-relaxed text-[#8a6200]">
                   {t("settings.envHint")}
                 </div>
               )}
-              {seedMessage && <p className="text-xs font-bold text-primary">{seedMessage}</p>}
             </div>
           )}
         </Card>

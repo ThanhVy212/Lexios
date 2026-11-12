@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import { createWord, getWordById, getWords } from "@/lib/server-words";
 import type { Level, PosClass, Source, Word, WordType } from "@/lib/types";
 import { slugify } from "@/lib/utils";
@@ -12,26 +13,33 @@ export async function GET(request: NextRequest) {
   const source = searchParams.get("source") as Source | null;
   const pos = searchParams.get("pos") as PosClass | null;
   const countParam = Number(searchParams.get("count") ?? 0);
+  const user = await getAuthUser();
 
-  const result = await getWords({
-    q: searchParams.get("q") ?? undefined,
-    level: level ?? undefined,
-    topic: searchParams.get("topic") ?? undefined,
-    type: type ?? undefined,
-    pos: pos ?? undefined,
-    source: source ?? undefined,
-    page: Number(searchParams.get("page") ?? 1),
-    limit: Number(searchParams.get("limit") ?? 24),
-    sort: (searchParams.get("sort") as "az" | "za" | "level" | "newest" | null) ?? "az",
-    ids: searchParams.get("ids")?.split(",").filter(Boolean),
-    random: searchParams.get("random") === "1",
-    count: Number.isFinite(countParam) && countParam > 0 ? countParam : undefined,
-  });
+  const result = await getWords(
+    {
+      q: searchParams.get("q") ?? undefined,
+      level: level ?? undefined,
+      topic: searchParams.get("topic") ?? undefined,
+      type: type ?? undefined,
+      pos: pos ?? undefined,
+      source: source ?? undefined,
+      page: Number(searchParams.get("page") ?? 1),
+      limit: Number(searchParams.get("limit") ?? 24),
+      sort: (searchParams.get("sort") as "az" | "za" | "level" | "newest" | null) ?? "az",
+      ids: searchParams.get("ids")?.split(",").filter(Boolean),
+      random: searchParams.get("random") === "1",
+      count: Number.isFinite(countParam) && countParam > 0 ? countParam : undefined,
+    },
+    user?.id
+  );
 
   return Response.json(result);
 }
 
 export async function POST(request: Request) {
+  const user = await getAuthUser();
+  if (!user) return unauthorized();
+
   try {
     const body = (await request.json()) as Partial<Word>;
     const word = (body.word ?? "").trim();
@@ -43,7 +51,9 @@ export async function POST(request: Request) {
 
     const baseId = slugify(word) || `word-${Date.now().toString(36)}`;
     let id = baseId;
-    if (await getWordById(id)) {
+    // Look inside the account collection as well: the dictionary should be
+    // untouched by personal words, but the same account must stay unique.
+    if (await getWordById(id, user.id)) {
       id = `${baseId}-${Date.now().toString(36)}`;
     }
 
@@ -71,7 +81,7 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    const created = await createWord(record);
+    const created = await createWord(record, user.id);
     return Response.json({ word: created }, { status: 201 });
   } catch (error) {
     console.error("[lexio] create word failed:", error);
