@@ -9,23 +9,84 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
+import {
+  fetchProgress,
+  fetchSession,
+  learnWordOnServer,
+  logPracticeOnServer,
+  logSpellingOnServer,
+  resetProgressOnServer,
+  reviewWordOnServer,
+  saveAccount,
+  signOut as signOutRequest,
+} from "@/lib/api";
 import { translate, type Language } from "@/lib/i18n";
 import { isDue, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
-import type { AppSettings, ProgressState, StudyLog, Word, WordProgress } from "@/lib/types";
+import {
+  DEFAULT_SETTINGS,
+  EMPTY_PROGRESS,
+  type AppSettings,
+  type AuthUser,
+  type ProgressState,
+  type StudyLog,
+  type Word,
+  type WordProgress,
+} from "@/lib/types";
 import { dateKey } from "@/lib/utils";
 
-const SETTINGS_KEY = "lexio.settings.v1";
-const PROGRESS_KEY = "lexio.progress.v1";
+/* ------------------------------------------------------------------ account */
 
-const DEFAULT_SETTINGS: AppSettings = {
-  language: "vi",
-  accent: "us",
-  rate: 0.9,
-  dailyGoal: 50,
-  theme: "light",
-};
+interface AuthContextValue {
+  user: AuthUser | null;
+  /** False until the first session probe resolved (avoids a sign-in flash). */
+  ready: boolean;
+  setUser: (user: AuthUser | null) => void;
+  signOut: () => Promise<void>;
+}
 
-const EMPTY_PROGRESS: ProgressState = { wordProgress: {}, logs: {} };
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // The server answers with the account and silently rotates an expired
+  // access token into a fresh one, so a reload never signs the user out.
+  useEffect(() => {
+    let alive = true;
+    fetchSession()
+      .then((session) => {
+        if (alive) setUser(session);
+      })
+      .finally(() => {
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await signOutRequest();
+    setUser(null);
+    router.replace("/signin");
+    // The shell still holds the previous route's trees; refresh drops them.
+    router.refresh();
+  }, [router]);
+
+  const value = useMemo(() => ({ user, ready, setUser, signOut }), [user, ready, signOut]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
+  return context;
+}
+
+/* ----------------------------------------------------------------- settings */
 
 interface SettingsContextValue {
   settings: AppSettings;
@@ -38,30 +99,33 @@ interface SettingsContextValue {
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [hydrated, setHydrated] = useState(false);
+  const { user, setUser } = useAuth();
+  const [settings, setSettings] = useState<AppSettings>(user?.settings ?? DEFAULT_SETTINGS);
+
+  // Preferences live on the account, which arrives one request after mount.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (user) setSettings(user.settings);
+  }, [user]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      // Hydration-safe restore of the device-local settings.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
-    } catch {
-      // ignore malformed storage
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     document.documentElement.lang = settings.language;
-  }, [settings, hydrated]);
+  }, [settings.language]);
 
-  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((current) => ({ ...current, ...patch }));
-  }, []);
+  const updateSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      setSettings((current) => ({ ...current, ...patch }));
+      if (!user) return;
+      saveAccount({ settings: patch })
+        .then((updated) => {
+          if (updated) setUser(updated);
+        })
+        .catch(() => {
+          // Keep the optimistic value; the next successful save persists it.
+        });
+    },
+    [user, setUser]
+  );
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => translate(settings.language, key, vars),
@@ -69,8 +133,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ settings, hydrated, updateSettings, t, language: settings.language }),
-    [settings, hydrated, updateSettings, t]
+    () => ({ settings, hydrated: true, updateSettings, t, language: settings.language }),
+    [settings, updateSettings, t]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
@@ -86,6 +150,8 @@ export function useI18n() {
   const { t, language, settings, updateSettings } = useSettings();
   return { t, language, settings, updateSettings };
 }
+
+/* ----------------------------------------------------------------- progress */
 
 function zeroLog(date: string): StudyLog {
   return { date, newWords: 0, reviews: 0, correct: 0, wrong: 0, spellingCorrect: 0, spellingWrong: 0 };
@@ -111,12 +177,21 @@ function touchLog(state: ProgressState, patch: Partial<Omit<StudyLog, "date">>):
   };
 }
 
+/** Word metadata travels to the API so dashboards can render without a join. */
+function metaBody(meta?: WordMeta): Record<string, string> {
+  if (!meta) return {};
+  const body: Record<string, string> = {};
+  if (meta.level) body.level = meta.level;
+  if (meta.topic) body.topic = meta.topic;
+  if (meta.word) body.word = meta.word;
+  return body;
+}
+
 export interface SpellingStats {
   attempts: number;
   correct: number;
   accuracy: number;
 }
-
 
 interface ProgressContextValue {
   progress: ProgressState;
@@ -149,81 +224,104 @@ export interface ProgressStats {
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
+/**
+ * Signed-in accounts read and write their schedule on the server. Guests keep
+ * a session-only copy: learning and games work, but nothing survives a reload
+ * and no streak is recorded for them.
+ */
 export function ProgressProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
   const [progress, setProgress] = useState<ProgressState>(EMPTY_PROGRESS);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(PROGRESS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as ProgressState;
-        // Hydration-safe restore of the device-local learning progress.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setProgress({
-          wordProgress: parsed.wordProgress ?? {},
-          logs: parsed.logs ?? {},
-        });
-      }
-    } catch {
-      // ignore malformed storage
+    let alive = true;
+    if (!userId) {
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setProgress(EMPTY_PROGRESS);
+      setHydrated(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+      return () => {
+        alive = false;
+      };
     }
-    setHydrated(true);
-  }, []);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
-  }, [progress, hydrated]);
-
-  const learnWord = useCallback((wordId: string, meta?: WordMeta) => {
-    setProgress((current) => {
-      if (current.wordProgress[wordId]) return current;
-      const record = newWordProgress(wordId, new Date(), meta);
-      return touchLog(
-        { ...current, wordProgress: { ...current.wordProgress, [wordId]: record } },
-        { newWords: 1, correct: 1 }
-      );
+    fetchProgress().then((state) => {
+      if (!alive) return;
+      setProgress(state);
+      setHydrated(true);
     });
-  }, []);
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
 
-  const reviewWord = useCallback((wordId: string, correct: boolean, meta?: WordMeta) => {
-    setProgress((current) => {
-      const existing = current.wordProgress[wordId];
-      if (!existing) {
+  const learnWord = useCallback(
+    (wordId: string, meta?: WordMeta) => {
+      setProgress((current) => {
+        if (current.wordProgress[wordId]) return current;
         const record = newWordProgress(wordId, new Date(), meta);
         return touchLog(
           { ...current, wordProgress: { ...current.wordProgress, [wordId]: record } },
-          { newWords: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+          { newWords: 1, correct: 1 }
         );
-      }
-      const updated = reviewWordProgress(existing, correct, new Date(), meta);
-      return touchLog(
-        { ...current, wordProgress: { ...current.wordProgress, [wordId]: updated } },
-        { reviews: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+      });
+      if (userId) learnWordOnServer(wordId, metaBody(meta)).catch(() => {});
+    },
+    [userId]
+  );
+
+  const reviewWord = useCallback(
+    (wordId: string, correct: boolean, meta?: WordMeta) => {
+      setProgress((current) => {
+        const existing = current.wordProgress[wordId];
+        if (!existing) {
+          const record = newWordProgress(wordId, new Date(), meta);
+          return touchLog(
+            { ...current, wordProgress: { ...current.wordProgress, [wordId]: record } },
+            { newWords: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+          );
+        }
+        const updated = reviewWordProgress(existing, correct, new Date(), meta);
+        return touchLog(
+          { ...current, wordProgress: { ...current.wordProgress, [wordId]: updated } },
+          { reviews: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+        );
+      });
+      if (userId) reviewWordOnServer(wordId, correct, metaBody(meta)).catch(() => {});
+    },
+    [userId]
+  );
+
+  const logPractice = useCallback(
+    (correct: boolean, count = 1) => {
+      setProgress((current) =>
+        touchLog(current, {
+          reviews: count,
+          correct: correct ? count : 0,
+          wrong: correct ? 0 : count,
+        })
       );
-    });
-  }, []);
+      if (userId) logPracticeOnServer(correct, count).catch(() => {});
+    },
+    [userId]
+  );
 
-  const logPractice = useCallback((correct: boolean, count = 1) => {
-    setProgress((current) =>
-      touchLog(current, {
-        reviews: count,
-        correct: correct ? count : 0,
-        wrong: correct ? 0 : count,
-      })
-    );
-  }, []);
-
-  const logSpelling = useCallback((correct: boolean) => {
-    setProgress((current) =>
-      touchLog(current, { spellingCorrect: correct ? 1 : 0, spellingWrong: correct ? 0 : 1 })
-    );
-  }, []);
+  const logSpelling = useCallback(
+    (correct: boolean) => {
+      setProgress((current) =>
+        touchLog(current, { spellingCorrect: correct ? 1 : 0, spellingWrong: correct ? 0 : 1 })
+      );
+      if (userId) logSpellingOnServer(correct).catch(() => {});
+    },
+    [userId]
+  );
 
   const resetProgress = useCallback(() => {
     setProgress(EMPTY_PROGRESS);
-  }, []);
+    if (userId) resetProgressOnServer().catch(() => {});
+  }, [userId]);
 
   const getWordProgress = useCallback(
     (wordId: string) => progress.wordProgress[wordId],
@@ -373,8 +471,10 @@ export function computeStreak(logs: Record<string, StudyLog>) {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <SettingsProvider>
-      <ProgressProvider>{children}</ProgressProvider>
-    </SettingsProvider>
+    <AuthProvider>
+      <SettingsProvider>
+        <ProgressProvider>{children}</ProgressProvider>
+      </SettingsProvider>
+    </AuthProvider>
   );
 }

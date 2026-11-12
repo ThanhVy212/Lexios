@@ -38,7 +38,7 @@ function TopicThumb({ topic, size = "md" }: { topic: string; size?: "md" | "lg" 
     <span
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden",
-        size === "lg" ? "h-24 w-24 rounded-[28px] sm:h-28 sm:w-28" : "h-16 w-16 rounded-2xl",
+        size === "lg" ? "h-24 w-24 rounded-[28px] sm:h-28 sm:w-28" : "h-20 w-20 rounded-[22px]",
         "bg-cream"
       )}
     >
@@ -51,7 +51,7 @@ function TopicThumb({ topic, size = "md" }: { topic: string; size?: "md" | "lg" 
           src={info.icon}
           alt=""
           loading="lazy"
-          className={cn("object-contain", size === "lg" ? "h-16 w-16" : "h-11 w-11")}
+          className={cn("object-contain", size === "lg" ? "h-16 w-16" : "h-14 w-14")}
         />
       )}
     </span>

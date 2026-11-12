@@ -1,4 +1,47 @@
-import type { Word, WordFilters, WordsResponse } from "@/lib/types";
+import type {
+  AppSettings,
+  AuthUser,
+  ProgressState,
+  Word,
+  WordFilters,
+  WordsResponse,
+} from "@/lib/types";
+
+let refreshPromise: Promise<boolean> | null = null;
+
+/** Exchanges the refresh cookie for a new access token, sharing parallel calls. */
+async function refreshAccessToken(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch("/api/auth/refresh", { method: "POST" })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+/**
+ * `fetch` for app data. The access JWT lives ~15 minutes, so a 401 is answered
+ * by refreshing once and replaying the request instead of signing the user out.
+ */
+export async function apiFetch(url: string, init?: RequestInit, retry = true): Promise<Response> {
+  const response = await fetch(url, init);
+  if (response.status !== 401 || !retry) return response;
+  const refreshed = await refreshAccessToken();
+  if (!refreshed) return response;
+  return fetch(url, init);
+}
+
+async function sendJson<T>(url: string, body?: unknown): Promise<T> {
+  const response = await apiFetch(url, {
+    method: "POST",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return (await response.json().catch(() => ({}))) as T;
+}
 
 export async function fetchWords(
   params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}
@@ -17,13 +60,13 @@ export async function fetchWords(
   if (params.random) search.set("random", "1");
   if (params.count) search.set("count", String(params.count));
 
-  const response = await fetch(`/api/words?${search.toString()}`);
+  const response = await apiFetch(`/api/words?${search.toString()}`);
   if (!response.ok) throw new Error("Could not load words");
   return (await response.json()) as WordsResponse;
 }
 
 export async function fetchWord(id: string): Promise<Word | null> {
-  const response = await fetch(`/api/words/${encodeURIComponent(id)}`);
+  const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`);
   if (!response.ok) return null;
   const data = (await response.json()) as { word: Word };
   return data.word;
@@ -38,7 +81,7 @@ export async function fetchWordsByIds(ids: string[]): Promise<Word[]> {
 
   const results = await Promise.all(
     chunks.map(async (chunk) => {
-      const response = await fetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
+      const response = await apiFetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
       if (!response.ok) return [];
       const data = (await response.json()) as WordsResponse;
       return data.words;
@@ -63,13 +106,13 @@ export interface WordStatsResponse {
 }
 
 export async function fetchWordStats(): Promise<WordStatsResponse> {
-  const response = await fetch("/api/stats");
+  const response = await apiFetch("/api/stats");
   if (!response.ok) throw new Error("Could not load word stats");
   return (await response.json()) as WordStatsResponse;
 }
 
 export async function translateText(text: string, target = "vi") {
-  const response = await fetch(`/api/translate?text=${encodeURIComponent(text)}&target=${target}`);
+  const response = await apiFetch(`/api/translate?text=${encodeURIComponent(text)}&target=${target}`);
   if (!response.ok) return "";
   const data = (await response.json()) as { translation?: string };
   return data.translation ?? "";
@@ -86,7 +129,7 @@ export interface ImageResult {
 }
 
 export async function searchImages(q: string): Promise<ImageResult[]> {
-  const response = await fetch(`/api/images?q=${encodeURIComponent(q)}`);
+  const response = await apiFetch(`/api/images?q=${encodeURIComponent(q)}`);
   if (!response.ok) return [];
   const data = (await response.json()) as { images: ImageResult[] };
   return data.images ?? [];
@@ -95,14 +138,14 @@ export async function searchImages(q: string): Promise<ImageResult[]> {
 export async function uploadImage(file: File) {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch("/api/upload", { method: "POST", body: form });
+  const response = await apiFetch("/api/upload", { method: "POST", body: form });
   const data = (await response.json()) as { url?: string; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Upload failed");
   return data.url ?? "";
 }
 
 export async function createWord(word: Partial<Word>) {
-  const response = await fetch("/api/words", {
+  const response = await apiFetch("/api/words", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(word),
@@ -113,6 +156,73 @@ export async function createWord(word: Partial<Word>) {
 }
 
 export async function deleteWord(id: string) {
-  const response = await fetch(`/api/words/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`, { method: "DELETE" });
   if (!response.ok) throw new Error("Could not delete word");
+}
+
+/* ---------------------------------------------------------------- account */
+
+export interface AuthResult {
+  user?: AuthUser;
+  error?: string;
+}
+
+/** Current account, refreshing the access token transparently when needed. */
+export async function fetchSession(): Promise<AuthUser | null> {
+  const response = await apiFetch("/api/auth/session");
+  if (!response.ok) return null;
+  const data = (await response.json().catch(() => ({}))) as { user?: AuthUser };
+  return data.user ?? null;
+}
+
+export function signIn(email: string, password: string) {
+  return sendJson<AuthResult>("/api/auth/login", { email, password });
+}
+
+export function signUp(input: { name: string; email: string; password: string }) {
+  return sendJson<AuthResult>("/api/auth/register", input);
+}
+
+export async function signOut() {
+  await apiFetch("/api/auth/logout", { method: "POST" }, false);
+}
+
+export async function saveAccount(patch: { name?: string; settings?: Partial<AppSettings> }) {
+  const response = await apiFetch("/api/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json().catch(() => ({}))) as { user?: AuthUser };
+  return data.user ?? null;
+}
+
+/* --------------------------------------------------------------- progress */
+
+const EMPTY_PROGRESS: ProgressState = { wordProgress: {}, logs: {} };
+
+export async function fetchProgress(): Promise<ProgressState> {
+  const response = await apiFetch("/api/progress");
+  if (!response.ok) return EMPTY_PROGRESS;
+  return (await response.json().catch(() => EMPTY_PROGRESS)) as ProgressState;
+}
+
+export function learnWordOnServer(wordId: string, meta: Record<string, string> = {}) {
+  return sendJson<{ ok?: boolean }>("/api/progress/learn", { wordId, ...meta });
+}
+
+export function reviewWordOnServer(wordId: string, correct: boolean, meta: Record<string, string> = {}) {
+  return sendJson<{ ok?: boolean }>("/api/progress/review", { wordId, correct, ...meta });
+}
+
+export function logPracticeOnServer(correct: boolean, count = 1) {
+  return sendJson<{ ok?: boolean }>("/api/progress/practice", { correct, count });
+}
+
+export function logSpellingOnServer(correct: boolean) {
+  return sendJson<{ ok?: boolean }>("/api/progress/spelling", { correct });
+}
+
+export async function resetProgressOnServer() {
+  await apiFetch("/api/progress", { method: "DELETE" });
 }

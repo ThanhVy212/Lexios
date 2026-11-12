@@ -4,14 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
-  Brain,
   Check,
   CheckCircle2,
-  Clock,
   Play,
   RotateCcw,
   Sparkles,
-  Target,
   X,
   XCircle,
 } from "lucide-react";
@@ -21,7 +18,6 @@ import {
   Badge,
   Button,
   Card,
-  EmptyState,
   LevelBadge,
   ProgressBar,
   Spinner,
@@ -36,7 +32,6 @@ import {
   stepTitle,
 } from "@/lib/schedule";
 import { fetchWords, fetchWordsByIds } from "@/lib/api";
-import { streakBadgeIcon, streakIconMotion } from "@/lib/streak";
 import type { Word } from "@/lib/types";
 import { pronounceWord } from "@/lib/audio";
 import { useLocalizedWords } from "@/lib/use-meanings";
@@ -71,7 +66,7 @@ function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string,
 
 export default function ReviewPage() {
   const { t, language } = useSettings();
-  const { progress, reviewWord, streak } = useProgress();
+  const { progress, reviewWord } = useProgress();
 
   const [nowTick, setNowTick] = useState(0);
   const [fetchedDueWords, setFetchedDueWords] = useState<Word[]>([]);
@@ -402,158 +397,159 @@ export default function ReviewPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="coral">
-            <RotateCcw size={12} /> {t("nav.review")}
-          </Badge>
-          <Badge tone="sun">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={streakBadgeIcon(streak)}
-              alt=""
-              aria-hidden="true"
-              className={cn("h-4 w-4 rounded-[5px] object-cover", streakIconMotion(streak))}
-            />
-            {streak} {t("common.days")}
-          </Badge>
+    <div className="space-y-8 sm:space-y-9">
+      <header className="px-1">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.eyebrow")}</p>
+            <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-ink text-balance sm:text-[2.125rem]">
+              {t("review.pageTitle")}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("review.pageSubtitle")}</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-4 py-2 text-xs font-extrabold text-[#a67800]">
+            <Sparkles size={13} /> {t("review.smartPill")}
+          </span>
         </div>
-        <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">{t("review.title")}</h1>
-        <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("review.subtitle")}</p>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
-        <Card className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-coral-soft text-[#d95736]">
-                <Clock size={22} />
-              </span>
-              <div>
-                <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("review.dueNow")}</p>
-                <p className="font-display text-2xl font-extrabold text-ink">
-                  {loading ? "…" : dueWords.length} <span className="text-sm font-bold text-muted">{t("common.words")}</span>
-                </p>
-              </div>
-            </div>
-            <Button onClick={startQuiz} disabled={!dueWords.length || loading || starting} size="lg">
-              {starting ? <Spinner className="text-white" /> : <Target size={18} />}
-              {t("review.start")}
+      {/* Today's checkpoint: one line, one action */}
+      <section className="card-surface rounded-[24px] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center">
+            {/* Round artwork owns its tinted tile, so it is not wrapped in another chip. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={GOLDEN_STEPS[0].icon} alt="" loading="lazy" className="h-14 w-14" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-extrabold leading-tight text-ink sm:text-2xl">
+              {dueWords.length > 0 ? t("review.ctaDueTitle", { count: dueWords.length }) : t("review.ctaNothingTitle")}
+            </p>
+            <p className="mt-1.5 max-w-2xl text-sm font-semibold leading-relaxed text-muted">
+              {dueWords.length > 0 ? t("review.ctaDueDesc") : t("review.ctaNothingDesc")}
+            </p>
+            <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("review.dueCountLabel", { count: dueWords.length })}
+              {nextDue ? ` · ${t("review.nextSlot", { time: relativeTime(nextDue, language) })}` : ""}
+            </p>
+          </div>
+          {dueWords.length > 0 ? (
+            <Button onClick={startQuiz} disabled={loading || starting} size="lg">
+              {starting ? <Spinner className="text-white" /> : t("review.start")}
               <ArrowRight size={16} />
             </Button>
-          </div>
-
-          {dueWords.length === 0 && !loading ? (
-            <div className="mt-5">
-              <EmptyState
-                emoji="🎉"
-                title={t("review.nothingDue")}
-                description={
-                  nextDue
-                    ? t("review.nextUp", { time: relativeTime(nextDue, language) })
-                    : t("review.learnToStart")
-                }
-                action={
-                  <Link href="/learn">
-                    <Button>
-                      <Sparkles size={16} /> {t("learn.start")}
-                    </Button>
-                  </Link>
-                }
-              />
-            </div>
           ) : (
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              {loading ? (
-                <div className="col-span-full flex justify-center py-8">
-                  <Spinner />
-                </div>
-              ) : (
-                localizedDue.slice(0, 12).map((word) => {
-                  const record = progress.wordProgress[word.id];
-                  // Same round artwork as the schedule cards below, so every step
-                  // marker in the review flow reads as one icon set.
-                  const stepIcon = stepInfo(record?.step ?? 1).icon;
-                  return (
-                    <div key={word.id} className="flex items-center gap-2.5 rounded-2xl border border-line bg-cream/60 p-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-paper">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={stepIcon} alt="" loading="lazy" className="h-full w-full object-cover" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-ink">{word.word}</p>
-                        <p className="truncate text-xs font-semibold text-muted">{word.meaning}</p>
-                      </div>
-                      <AudioButton word={word} />
-                    </div>
-                  );
-                })
-              )}
-              {dueWords.length > 12 && (
-                <p className="col-span-full text-center text-xs font-bold text-muted">
-                  {t("review.moreWaiting", { count: dueWords.length - 12 })}
-                </p>
-              )}
-            </div>
+            <Link href="/learn">
+              <Button size="lg">
+                {t("learn.start")} <ArrowRight size={16} />
+              </Button>
+            </Link>
           )}
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center gap-2">
-            <Brain size={18} className="text-primary" />
-            <h2 className="font-display text-base font-extrabold text-ink">{t("review.memoryStrength")}</h2>
-          </div>
-          <div className="mt-4 space-y-3">
-            {GOLDEN_STEPS.map((step) => {
-              const count = stepCounts[step.step] ?? 0;
-              return (
-                <div key={step.step}>
-                  <div className="mb-1 flex items-center justify-between text-xs font-bold">
-                    <span className="inline-flex items-center gap-1.5 text-ink">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={step.icon} alt="" loading="lazy" className="h-5 w-5 rounded-md object-cover" />
-                      {stepDelayLabel(step.step, t)}
-                    </span>
-                    <span className="text-muted">{t("review.wordsInStep", { count })}</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#eee8de]">
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${Math.min(100, (count / Math.max(1, records.length)) * 100)}%`, background: step.color }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {nextDue && (
-            <div className="mt-4 rounded-2xl bg-sun-soft p-3 text-xs font-bold leading-relaxed text-[#8a6200]">
-              <Clock size={13} className="mr-1 inline" /> {t("review.nextSlot", { time: relativeTime(nextDue, language) })}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <Card className="p-5 sm:p-6">
-        <h2 className="font-display text-lg font-extrabold text-ink">{t("review.schedule")}</h2>
-        <p className="mt-1 text-xs font-medium text-muted">{t("review.subtitle")}</p>
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-5">
-          {GOLDEN_STEPS.map((step) => (
-            <div key={step.step} className="relative overflow-hidden rounded-2xl border border-line bg-cream/60 p-3.5">
-              <div className="flex items-center justify-between">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={step.icon} alt="" loading="lazy" className="h-10 w-10 rounded-xl object-cover" />
-                <span className="rounded-full bg-paper px-2 py-0.5 text-2xs font-extrabold text-muted">{stepCounts[step.step] ?? 0}</span>
-              </div>
-              <p className="mt-2 text-xs font-extrabold text-ink">{stepTitle(step.step, t)}</p>
-              <p className="text-2xs font-extrabold text-primary">{stepDelayLabel(step.step, t)}</p>
-              <p className="mt-1 text-2xs font-medium leading-snug text-muted">{stepDescription(step.step, t)}</p>
-              <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: step.color }} />
-            </div>
-          ))}
         </div>
-      </Card>
+      </section>
+
+      {/* Words that are due right now */}
+      {(loading || dueWords.length > 0) && (
+        <section className="card-surface rounded-[24px] p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-extrabold text-ink">{t("review.dueListTitle")}</h2>
+            <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("review.dueCountLabel", { count: dueWords.length })}
+            </span>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {loading ? (
+              <div className="col-span-full flex justify-center py-8">
+                <Spinner />
+              </div>
+            ) : (
+              localizedDue.slice(0, 12).map((word) => {
+                const record = progress.wordProgress[word.id];
+                // Same round artwork as the journey cards below, so every step
+                // marker in the review flow reads as one icon set.
+                const stepIcon = stepInfo(record?.step ?? 1).icon;
+                return (
+                  <div key={word.id} className="flex items-center gap-3 rounded-2xl border border-line/80 bg-cream/50 p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-paper">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={stepIcon} alt="" loading="lazy" className="h-9 w-9" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-extrabold text-ink">{word.word}</p>
+                      <p className="truncate text-xs font-semibold text-muted">{word.meaning}</p>
+                    </div>
+                    <AudioButton word={word} />
+                  </div>
+                );
+              })
+            )}
+          </div>
+          {dueWords.length > 12 && (
+            <p className="mt-4 text-center text-xs font-bold text-muted">
+              {t("review.moreWaiting", { count: dueWords.length - 12 })}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* The five rounds, drawn as a journey from new to known */}
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-ink">{t("review.journeyTitle")}</h2>
+            <p className="mt-1.5 text-sm font-medium leading-relaxed text-muted">{t("review.journeySubtitle")}</p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {GOLDEN_STEPS.map((step) => {
+            const count = stepCounts[step.step] ?? 0;
+            return (
+              <div
+                key={step.step}
+                className={cn(
+                  "flex flex-col rounded-[20px] border bg-paper p-4",
+                  step.step === 1 ? "border-sun ring-1 ring-sun/40 shadow-soft" : "border-line/80"
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={step.icon} alt="" loading="lazy" className="h-12 w-12 shrink-0" />
+                  <span
+                    className={cn(
+                      "rounded-lg px-2 py-1 text-2xs font-extrabold",
+                      step.step === 1 ? "bg-sun-soft text-[#a67800]" : "bg-primary-soft text-primary"
+                    )}
+                  >
+                    {String(step.step).padStart(2, "0")}
+                  </span>
+                </div>
+                <p className="mt-3 text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
+                  {stepTitle(step.step, t)}
+                </p>
+                <p className="mt-1 font-display text-lg font-extrabold leading-tight text-ink">{stepDelayLabel(step.step, t)}</p>
+                <p className="mt-1 text-xs font-bold text-muted">{t(`review.round${step.step}.tag`)}</p>
+                <p className="mt-2.5 flex-1 text-xs font-medium leading-relaxed text-muted">{stepDescription(step.step, t)}</p>
+                <p className="mt-4 border-t border-line/70 pt-3 text-xs font-bold text-muted">
+                  {t("review.wordsWaiting", { count })}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Why five rounds */}
+      <section className="rounded-[22px] bg-primary-soft/60 px-5 py-5 sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-10">
+          <p className="font-display text-lg font-extrabold leading-snug text-ink lg:w-52 lg:shrink-0">
+            {t("review.whyTitle")}
+          </p>
+          <div className="flex-1 lg:border-l lg:border-primary/15 lg:pl-10">
+            <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary/70">{t("review.whyEyebrow")}</p>
+            <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-muted">{t("review.whyDesc")}</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

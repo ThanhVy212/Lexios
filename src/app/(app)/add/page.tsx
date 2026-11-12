@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,7 +14,7 @@ import {
   Upload,
   Wand2,
 } from "lucide-react";
-import { useSettings } from "@/components/providers";
+import { useAuth, useSettings } from "@/components/providers";
 import { Badge, Button, Card, LevelBadge, Modal, Select, Spinner, TopicBadge, WordImage } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { createWord, searchImages, translateText, uploadImage, type ImageResult } from "@/lib/api";
@@ -42,6 +43,8 @@ type FormState = typeof EMPTY_FORM;
 
 export default function AddWordPage() {
   const { t, language } = useSettings();
+  const { user, ready } = useAuth();
+  const router = useRouter();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +57,13 @@ export default function AddWordPage() {
   const [imageResults, setImageResults] = useState<ImageResult[]>([]);
   const [imageLoading, setImageLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // New words belong to an account's own collection, so guests are sent to
+  // sign in first — the proxy already does this on a cold navigation, and this
+  // covers a session that expired while the form was open.
+  useEffect(() => {
+    if (ready && !user) router.replace("/signin?next=%2Fadd");
+  }, [ready, user, router]);
 
   const levelOptions = useMemo(() => LEVEL_ORDER.map((level) => ({ value: level, label: level })), []);
   const topicOptions = useMemo(
@@ -172,6 +182,14 @@ export default function AddWordPage() {
     }
     setSaving(false);
   };
+
+  if (!ready || !user) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   if (created) {
     return (
