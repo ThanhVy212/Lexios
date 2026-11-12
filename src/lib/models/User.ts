@@ -10,12 +10,12 @@ const SettingsSchema = new Schema(
     theme: { type: String, enum: ["light", "dark"], default: DEFAULT_SETTINGS.theme },
     dictionaryCollection: {
       type: String,
-      enum: ["all", "system", "personal"],
+      enum: ["all", "system", "personal", "learned", "mastered", "due"],
       default: DEFAULT_SETTINGS.dictionaryCollection,
     },
     studyCollection: {
       type: String,
-      enum: ["all", "system", "personal"],
+      enum: ["all", "system", "personal", "learned", "mastered", "due"],
       default: DEFAULT_SETTINGS.studyCollection,
     },
   },

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node scripts/seed.mjs",
-    "splash": "node scripts/generate-splash.mjs"
+    "splash": "node scripts/generate-splash.mjs",
+    "badges": "node scripts/build-streak-badges.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

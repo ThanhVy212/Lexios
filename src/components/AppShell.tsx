@@ -23,11 +23,12 @@ import {
   X,
 } from "lucide-react";
 import Logo from "@/components/Logo";
+import StreakBadge from "@/components/StreakBadge";
 import { AvatarContent } from "@/components/ui";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { LANGUAGE_LABELS, LANGUAGE_SHORT } from "@/lib/i18n";
-import { streakBadge, streakBadgeIcon, streakIconMotion, streakBadgeTone } from "@/lib/streak";
-import { cn, percent } from "@/lib/utils";
+import { streakBadgeIcon, streakIconMotion } from "@/lib/streak";
+import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", key: "nav.home", icon: Home },
@@ -51,7 +52,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t, settings, updateSettings } = useSettings();
-  const { streak, today } = useProgress();
+  const { streak } = useProgress();
   const { user, ready, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -105,12 +106,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   };
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const done = today.newWords + today.reviews;
-  // Capped at 100% so the sidebar bar cannot overflow its track.
-  const goalPct = Math.min(100, percent(done, settings.dailyGoal));
-  // One surface for both badges: the navbar pill and the sidebar card differ
-  // only in size, never in colour.
-  const badgeTone = streakBadgeTone(streak);
+  // The plates carry the count themselves; screen readers get one sentence.
+  const streakLabel = `${streak} ${t("common.days")}`;
   // Avatar fallback: two initials from the display name (or the email).
   const initials = user
     ? (user.name || user.email)
@@ -194,37 +191,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </form>
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <div
-              className={cn(
-                "relative flex items-center gap-1.5 overflow-hidden rounded-full px-3 py-2 text-xs font-extrabold ring-1 ring-white/10",
-                badgeTone.surface,
-                badgeTone.text
-              )}
-              title={t("nav.streak")}
-            >
-              {/* Compact streak artwork: the fire grows with every milestone. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={streakBadge(streak, "small")}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-95"
-              />
-              {/* Soft scrim keeps the number readable on the brightest tiers. */}
-              <span className="pointer-events-none absolute inset-0 bg-[#160f2b]/25" aria-hidden="true" />
-              {/* Tier glyph replaces the generic flame, so the icon matches the milestone. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={streakBadgeIcon(streak)}
-                alt=""
-                aria-hidden="true"
-                className={cn("relative h-5 w-5 shrink-0 rounded-md object-cover", streakIconMotion(streak))}
-              />
-              <span className="relative">{streak}</span>
-              <span className={cn("relative hidden font-bold sm:inline", badgeTone.caption)}>
-                {t("common.days")}
-              </span>
-            </div>
+            {/* The plate is the whole pill: flame, rim and the live count. */}
+            <StreakBadge streak={streak} size="small" label={streakLabel} className="w-[5.5rem] shrink-0 sm:w-[6.5rem]" />
             <div className="hidden sm:block">{languageSwitch}</div>
             <button
               type="button"
@@ -279,77 +247,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         {collapsed ? (
-          <div
-            className={cn(
-              "relative mt-3 flex shrink-0 flex-col items-center gap-1 overflow-hidden rounded-2xl py-3",
-              badgeTone.surface,
-              badgeTone.text
-            )}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={streakBadge(streak, "full")}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover animate-streak-glow"
-            />
-            <span className="pointer-events-none absolute inset-0 bg-[#160f2b]/30" aria-hidden="true" />
+          // Collapsed, the wide plate has no room to be readable: the square
+          // glyph plus the count stands in, exactly like the progress tile.
+          <div className="mt-3 flex shrink-0 flex-col items-center gap-1.5 rounded-2xl bg-[#f4efe7] py-2.5" title={streakLabel}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={streakBadgeIcon(streak)}
               alt=""
               aria-hidden="true"
-              className={cn("relative h-8 w-8 rounded-xl object-cover", streakIconMotion(streak))}
+              className={cn("h-8 w-8 rounded-xl object-cover", streakIconMotion(streak))}
             />
-            <span className="relative text-sm font-extrabold">{streak}</span>
+            <span className="text-sm font-extrabold text-ink tabular-nums">{streak}</span>
           </div>
         ) : (
-          <div
-            className={cn(
-              "relative mt-3 shrink-0 overflow-hidden rounded-[22px] p-4 ring-1 ring-white/10",
-              badgeTone.surface,
-              badgeTone.text
-            )}
-          >
-            {/* Full-strength streak artwork glows behind the streak card. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={streakBadge(streak, "full")}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover animate-streak-glow"
-            />
-            <span className="pointer-events-none absolute inset-0 bg-[#160f2b]/35" aria-hidden="true" />
-            <div className="relative flex items-center gap-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={streakBadgeIcon(streak)}
-                alt=""
-                aria-hidden="true"
-                className={cn("h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/15", streakIconMotion(streak))}
-              />
-              <div>
-                <p className={cn("text-2xs font-bold uppercase tracking-[0.16em]", badgeTone.caption)}>{t("common.streak")}</p>
-                <p className="font-display text-xl font-extrabold leading-tight">
-                  {streak} <span className={cn("text-xs font-bold", badgeTone.caption)}>{t("common.days")}</span>
-                </p>
-              </div>
-            </div>
-            <div className="relative mt-3">
-              <div className={cn("flex items-center justify-between text-2xs font-bold", badgeTone.caption)}>
-                <span>{t("common.today")}</span>
-                <span>
-                  {done}/{settings.dailyGoal}
-                </span>
-              </div>
-              <div className={cn("mt-1.5 h-2 overflow-hidden rounded-full", badgeTone.track)}>
-                <div
-                  className={cn("h-full rounded-full transition-all duration-700", badgeTone.fill)}
-                  style={{ width: `${goalPct}%` }}
-                />
-              </div>
-            </div>
-          </div>
+          <StreakBadge streak={streak} size="full" label={streakLabel} className="mt-3 w-full shrink-0" />
         )}
 
         {/* Sign-in sits under the streak card now: the app stays readable as a

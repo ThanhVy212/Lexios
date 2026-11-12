@@ -2,7 +2,13 @@ import { connectDB, isDbConfigured } from "@/lib/db";
 import { StudyLogModel } from "@/lib/models/StudyLog";
 import { UserProgressModel } from "@/lib/models/UserProgress";
 import { newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
-import type { ProgressState, StudyLog, WordProgress } from "@/lib/types";
+import {
+  isProgressCollection,
+  type ProgressCollection,
+  type ProgressState,
+  type StudyLog,
+  type WordProgress,
+} from "@/lib/types";
 import { dateKey } from "@/lib/utils";
 
 interface StoredProgress {
@@ -64,6 +70,36 @@ function toStudyLog(log: StoredLog): StudyLog {
     spellingCorrect: log.spellingCorrect ?? 0,
     spellingWrong: log.spellingWrong ?? 0,
   };
+}
+
+/**
+ * Word ids behind the progress collections of the settings picker: everything
+ * learned, the words that finished round 5, or the ones a review is waiting on.
+ * The schedule is the only place this lives, so the server has to translate a
+ * scope into an id list before it can filter the word data.
+ */
+export async function getProgressWordIds(userId: string, scope: ProgressCollection): Promise<string[]> {
+  if (!isDbConfigured() || !isProgressCollection(scope)) return [];
+  try {
+    await connectDB();
+    const records = await UserProgressModel.find(
+      { userId },
+      { wordId: 1, mastered: 1, nextReviewAt: 1 }
+    ).lean<Pick<StoredProgress, "wordId" | "mastered" | "nextReviewAt">[]>();
+
+    const now = Date.now();
+    return records
+      .filter((record) => {
+        if (scope === "learned") return true;
+        if (scope === "mastered") return record.mastered;
+        if (record.mastered) return false;
+        return Boolean(record.nextReviewAt) && new Date(record.nextReviewAt as string).getTime() <= now;
+      })
+      .map((record) => record.wordId);
+  } catch (error) {
+    console.error("[lexio] progress ids failed:", error);
+    return [];
+  }
 }
 
 /** Reads the whole Golden-review state and activity calendar of one account. */

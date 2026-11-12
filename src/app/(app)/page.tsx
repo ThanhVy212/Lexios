@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { AppleLogo } from "@/components/BrandIcons";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { RecentWordGridSkeleton, Skeleton } from "@/components/skeletons";
 import {
@@ -136,14 +135,22 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8 sm:space-y-9">
-      <header className="px-1">
-        <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("home.eyebrow")}</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-ink text-balance sm:text-[2.25rem]">
-          {t(greeting)}
-          {user?.name ? t("home.nameGreeting", { name: user.name }) : t("home.h1Suffix")}{" "}
-          <span className="inline-block animate-float">👋</span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("home.lede")}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("home.eyebrow")}</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-ink text-balance sm:text-[2.25rem]">
+            {t(greeting)}
+            {user?.name ? t("home.nameGreeting", { name: user.name }) : t("home.h1Suffix")}{" "}
+            <span className="inline-block animate-float">👋</span>
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("home.lede")}</p>
+        </div>
+        {/* Install entry point: iPhone/iPad users land on the guide page. */}
+        <Link href="/download" className="shrink-0">
+          <Button variant="outline" size="md">
+            <AppleLogo size={15} /> {t("download.cta")}
+          </Button>
+        </Link>
       </header>
 
       {/* Today's plan — dark card with the goal split on the right */}

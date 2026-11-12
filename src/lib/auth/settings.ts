@@ -3,7 +3,14 @@ import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/types";
 const LANGUAGES = new Set<AppSettings["language"]>(["vi", "en", "zh"]);
 const ACCENTS = new Set<AppSettings["accent"]>(["us", "uk"]);
 const THEMES = new Set<AppSettings["theme"]>(["light", "dark"]);
-const COLLECTIONS = new Set<AppSettings["dictionaryCollection"]>(["all", "system", "personal"]);
+const COLLECTIONS = new Set<AppSettings["dictionaryCollection"]>([
+  "all",
+  "system",
+  "personal",
+  "learned",
+  "mastered",
+  "due",
+]);
 
 /** Accepts any object shape but only keeps known, in-range settings fields. */
 export function sanitizeSettings(input: unknown): Partial<AppSettings> {

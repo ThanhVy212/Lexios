@@ -62,8 +62,21 @@ export interface StudyLog {
   spellingWrong?: number;
 }
 
-/** Which words a screen reads: the shared dictionary, this account's own words, or both. */
-export type CollectionScope = "all" | "system" | "personal";
+/**
+ * Which words a screen reads: the shared dictionary, this account's own words,
+ * both, or a slice of the account's progress — everything learned so far, the
+ * words that finished round 5, or the ones whose review is due.
+ */
+export type CollectionScope = "all" | "system" | "personal" | "learned" | "mastered" | "due";
+
+/** Progress-based scopes are read from the account's schedule, not from word data. */
+export const PROGRESS_COLLECTIONS = ["learned", "mastered", "due"] as const;
+
+export type ProgressCollection = (typeof PROGRESS_COLLECTIONS)[number];
+
+export function isProgressCollection(scope: CollectionScope): scope is ProgressCollection {
+  return (PROGRESS_COLLECTIONS as readonly CollectionScope[]).includes(scope);
+}
 
 export interface AppSettings {
   language: "vi" | "en" | "zh";

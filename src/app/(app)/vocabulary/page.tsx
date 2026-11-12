@@ -34,7 +34,7 @@ import {
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { deleteWord } from "@/lib/api";
 import { stepDelayLabel, stepInfo } from "@/lib/schedule";
-import type { Level, Word, WordType } from "@/lib/types";
+import { isProgressCollection, type Level, type Word, type WordType } from "@/lib/types";
 import { useDebouncedValue, useWords } from "@/lib/use-words";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { posLabel, relativeTime } from "@/lib/utils";
@@ -107,6 +107,9 @@ function VocabularyInner() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // An empty personal or progress pool is a normal state, not a missing dataset.
+  const scopedEmpty =
+    settings.dictionaryCollection === "personal" || isProgressCollection(settings.dictionaryCollection);
 
   const topicOptions = useMemo(
     () => [
@@ -156,6 +159,14 @@ function VocabularyInner() {
               <Badge tone={source === "mongodb" ? "sky" : "sun"}>
                 {source === "mongodb" ? "MongoDB" : "Offline"}
               </Badge>
+            )}
+            {/* The pool comes from Settings; without a reminder the short list looks broken. */}
+            {settings.dictionaryCollection !== "all" && (
+              <Link href="/settings#collections" title={t("settings.collections")}>
+                <Badge tone="sun" className="transition-colors hover:bg-[#ffefc0]">
+                  <Filter size={12} /> {t("collection.filtered", { name: t(`collection.${settings.dictionaryCollection}`) })}
+                </Badge>
+              </Link>
             )}
           </div>
           <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">{t("dictionary.title")}</h1>
@@ -358,7 +369,13 @@ function VocabularyInner() {
         <EmptyState
           emoji="🔎"
           title={t("vocabulary.empty")}
-          description={total === 0 && !debouncedQ ? t("vocabulary.seedEmpty") : t("vocabulary.emptyDesc")}
+          description={
+            total === 0 && !debouncedQ
+              ? scopedEmpty
+                ? t("vocabulary.emptyScope", { name: t(`collection.${settings.dictionaryCollection}`) })
+                : t("vocabulary.seedEmpty")
+              : t("vocabulary.emptyDesc")
+          }
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button

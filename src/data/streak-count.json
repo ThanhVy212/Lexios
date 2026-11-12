@@ -1,0 +1,74 @@
+{
+  "full-1": {
+    "left": 65.5,
+    "top": 37.6,
+    "ink": 12.9,
+    "color": "#F4D8B6"
+  },
+  "full-2": {
+    "left": 65.6,
+    "top": 37.6,
+    "ink": 12.9,
+    "color": "#FFE1A0"
+  },
+  "full-3": {
+    "left": 65.4,
+    "top": 36,
+    "ink": 13.8,
+    "color": "#FFE8AF"
+  },
+  "full-4": {
+    "left": 65.3,
+    "top": 34.5,
+    "ink": 12.9,
+    "color": "#FFE2AC"
+  },
+  "full-5": {
+    "left": 61.4,
+    "top": 34.3,
+    "ink": 13.4,
+    "color": "#FFF4CF"
+  },
+  "full-ice": {
+    "left": 65.5,
+    "top": 37.9,
+    "ink": 13.2,
+    "color": "#DCF8FF"
+  },
+  "small-1": {
+    "left": 61,
+    "top": 48.6,
+    "ink": 11.1,
+    "color": "#F4D8B6"
+  },
+  "small-2": {
+    "left": 61.1,
+    "top": 52.3,
+    "ink": 11.1,
+    "color": "#FFE1A0"
+  },
+  "small-3": {
+    "left": 60.9,
+    "top": 41.9,
+    "ink": 11.9,
+    "color": "#FFE8AF"
+  },
+  "small-4": {
+    "left": 60.8,
+    "top": 39,
+    "ink": 11.1,
+    "color": "#FFE2AC"
+  },
+  "small-5": {
+    "left": 56,
+    "top": 38.7,
+    "ink": 11.3,
+    "color": "#FFF4CF"
+  },
+  "small-ice": {
+    "left": 61,
+    "top": 47.7,
+    "ink": 11.4,
+    "color": "#DCF8FF"
+  }
+}

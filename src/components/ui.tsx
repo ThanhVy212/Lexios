@@ -51,13 +51,16 @@ export function Card({
   children,
   className,
   onClick,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       onClick={onClick}
       className={cn("card-surface rounded-[26px]", onClick && "cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-soft", className)}
     >

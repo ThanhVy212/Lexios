@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlarmClock,
+  Award,
   BookMarked,
   BookOpen,
+  BookOpenCheck,
   BookOpenText,
   Check,
   Globe2,
@@ -28,7 +31,9 @@ import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/co
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
 import { speak } from "@/lib/audio";
-import type { CollectionScope } from "@/lib/types";
+import { streakBadgeIcon } from "@/lib/streak";
+import { isDue } from "@/lib/schedule";
+import { isProgressCollection, type CollectionScope } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +46,7 @@ const GOAL_OPTIONS = [20, 30, 50, 100];
 
 export default function SettingsPage() {
   const { t, settings, updateSettings, language } = useSettings();
-  const { resetProgress, progress, spelling } = useProgress();
+  const { resetProgress, progress, spelling, bestStreak } = useProgress();
   const { user, ready, setUser, signOut } = useAuth();
   const { stats, loading: statsLoading } = useWordStats();
   const [seedStatus, setSeedStatus] = useState<SeedStatus | null>(null);
@@ -65,6 +70,14 @@ export default function SettingsPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    // The collections card only mounts once the session resolves, which is after
+    // the browser's own fragment jump, so a link to /settings#collections has to
+    // scroll again here.
+    if (!user || window.location.hash !== "#collections") return;
+    document.getElementById("collections")?.scrollIntoView({ block: "start" });
+  }, [user]);
+
   const saveName = async (event: React.FormEvent) => {
     event.preventDefault();
     const next = name.trim();
@@ -86,12 +99,24 @@ export default function SettingsPage() {
 
   const learnedCount = Object.keys(progress.wordProgress).length;
   const totalWords = seedStatus?.words ?? stats?.total ?? 0;
-  const collectionTiles: Array<{
+
+  // The three progress collections live in the schedule the client already
+  // holds, so their counts cost no extra request.
+  const progressTotals = { learned: 0, mastered: 0, due: 0 };
+  for (const record of Object.values(progress.wordProgress)) {
+    progressTotals.learned += 1;
+    if (record.mastered) progressTotals.mastered += 1;
+    else if (isDue(record)) progressTotals.due += 1;
+  }
+
+  const collectionOptions: Array<{
     value: CollectionScope;
     label: string;
     hint: string;
     icon: typeof Layers;
     count: number;
+    /** Word-data counts wait for the stats request; progress counts do not. */
+    fromStats: boolean;
   }> = [
     {
       value: "all",
@@ -99,6 +124,7 @@ export default function SettingsPage() {
       hint: t("collection.allHint"),
       icon: Layers,
       count: stats?.total ?? 0,
+      fromStats: true,
     },
     {
       value: "system",
@@ -106,6 +132,7 @@ export default function SettingsPage() {
       hint: t("collection.systemHint"),
       icon: LibraryBig,
       count: stats?.systemTotal ?? 0,
+      fromStats: true,
     },
     {
       value: "personal",
@@ -113,6 +140,31 @@ export default function SettingsPage() {
       hint: t("collection.personalHint"),
       icon: BookMarked,
       count: stats?.personalTotal ?? 0,
+      fromStats: true,
+    },
+    {
+      value: "learned",
+      label: t("collection.learned"),
+      hint: t("collection.learnedHint"),
+      icon: BookOpenCheck,
+      count: progressTotals.learned,
+      fromStats: false,
+    },
+    {
+      value: "mastered",
+      label: t("collection.mastered"),
+      hint: t("collection.masteredHint"),
+      icon: Award,
+      count: progressTotals.mastered,
+      fromStats: false,
+    },
+    {
+      value: "due",
+      label: t("collection.due"),
+      hint: t("collection.dueHint"),
+      icon: AlarmClock,
+      count: progressTotals.due,
+      fromStats: false,
     },
   ];
   const collectionGroups: Array<{
@@ -137,6 +189,9 @@ export default function SettingsPage() {
       apply: (value) => updateSettings({ studyCollection: value }),
     },
   ];
+  // A progress pool has no unseen words, so the learn path falls back to games
+  // and reviews; say so instead of letting the session come up empty.
+  const studyUsesProgress = isProgressCollection(settings.studyCollection);
 
   return (
     <div className="space-y-6">
@@ -150,14 +205,16 @@ export default function SettingsPage() {
 
       {user && (
       <Card className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-4">
+        {/* A real flex basis keeps the row from collapsing: with `flex-1` the text
+            shrank to a narrow column and the button never wrapped. */}
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft font-display text-lg font-extrabold text-primary">
             <AvatarContent
               src={user.avatar}
               fallback={(user.name || user.email || "?").slice(0, 2).toUpperCase()}
             />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xl font-extrabold text-ink">{user.name}</h2>
               <Badge tone={user.provider === "google" ? "sky" : "primary"}>
@@ -174,7 +231,7 @@ export default function SettingsPage() {
               })}
             </p>
           </div>
-          <Button variant="outline" onClick={() => void signOut()}>
+          <Button variant="outline" onClick={() => void signOut()} className="w-full shrink-0 sm:w-auto">
             <LogOut size={15} /> {t("account.signOut")}
           </Button>
         </div>
@@ -206,16 +263,37 @@ export default function SettingsPage() {
           <span>{t("account.privateCollection")}</span>
         </div>
         {nameSaved && <p className="mt-1 text-xs font-bold text-primary">{t("account.saved")}</p>}
+
+        {/* The record lives in the activity calendar; here it comes back as a stat. */}
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-cream px-3.5 py-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={streakBadgeIcon(bestStreak)}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="h-10 w-10 shrink-0 rounded-xl object-cover"
+          />
+          <div className="min-w-0">
+            <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+              {t("account.bestStreak")}
+            </p>
+            <p className="mt-0.5 font-display text-lg font-extrabold leading-tight text-ink">
+              {bestStreak} <span className="text-xs font-bold text-muted">{t("common.days")}</span>
+            </p>
+            <p className="mt-0.5 text-2xs font-semibold text-muted/80">{t("account.bestStreakHint")}</p>
+          </div>
+        </div>
       </Card>
       )}
 
       {!user && ready && (
       <Card className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
             <UserRound size={22} />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xl font-extrabold text-ink">{t("account.guestTitle")}</h2>
               <Badge tone="sun">{t("account.guestBadge")}</Badge>
@@ -223,8 +301,8 @@ export default function SettingsPage() {
             <p className="mt-0.5 text-xs font-semibold text-muted">{t("account.guestDesc")}</p>
             <p className="mt-0.5 text-xs font-medium text-muted/80">{t("collection.guestNote")}</p>
           </div>
-          <Link href="/signin?next=%2Fsettings">
-            <Button>
+          <Link href="/signin?next=%2Fsettings" className="w-full shrink-0 sm:w-auto">
+            <Button className="w-full sm:w-auto">
               <LogIn size={15} /> {t("account.guestCta")}
             </Button>
           </Link>
@@ -233,7 +311,7 @@ export default function SettingsPage() {
       )}
 
       {user && (
-        <Card className="p-5 sm:p-6">
+        <Card id="collections" className="scroll-mt-24 p-5 sm:p-6">
           <div className="flex items-center gap-2">
             <Layers size={18} className="text-primary" />
             <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.collections")}</h2>
@@ -241,61 +319,64 @@ export default function SettingsPage() {
           <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">
             {t("settings.collectionsDesc")}
           </p>
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <div className="mt-5 grid gap-3 lg:grid-cols-2">
             {collectionGroups.map((group) => {
               const GroupIcon = group.icon;
+              const selected =
+                collectionOptions.find((option) => option.value === group.value) ?? collectionOptions[0];
               return (
-                <div key={group.key}>
-                  <span className="mb-2 flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+                <div
+                  key={group.key}
+                  className="rounded-2xl border border-line/70 bg-cream/50 p-3.5 sm:p-4"
+                >
+                  <span className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
                     <GroupIcon size={13} /> {group.title}
                   </span>
-                  <div className="space-y-2">
-                    {collectionTiles.map((tile) => {
-                      const TileIcon = tile.icon;
-                      const active = group.value === tile.value;
+                  <div role="group" aria-label={group.title} className="mt-2.5 flex flex-wrap gap-1.5">
+                    {collectionOptions.map((option) => {
+                      const OptionIcon = option.icon;
+                      const active = option.value === group.value;
+                      const pending = option.fromStats && statsLoading;
                       return (
                         <button
-                          key={tile.value}
+                          key={option.value}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => group.apply(tile.value)}
+                          title={option.hint}
+                          onClick={() => group.apply(option.value)}
                           className={cn(
-                            "flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all",
+                            "flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold transition-all",
                             active
-                              ? "border-primary bg-primary-soft"
-                              : "border-line bg-cream/60 hover:border-primary/30 hover:bg-cream"
+                              ? "border-primary bg-primary text-white shadow-sm"
+                              : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-cream"
                           )}
                         >
+                          <OptionIcon size={14} className={active ? "text-white" : "text-muted"} />
+                          {option.label}
                           <span
                             className={cn(
-                              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-                              active ? "bg-primary text-white" : "bg-paper text-primary"
+                              "text-[10px] font-extrabold tabular-nums",
+                              active ? "text-white/75" : "text-muted"
                             )}
                           >
-                            <TileIcon size={19} />
+                            {pending ? "…" : option.count.toLocaleString()}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
-                              <span className="truncate text-xs font-extrabold text-ink">{tile.label}</span>
-                              {!statsLoading && (
-                                <span className="shrink-0 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-extrabold text-muted">
-                                  {t("topics.wordsCount", { count: tile.count })}
-                                </span>
-                              )}
-                            </span>
-                            <span className="mt-0.5 block text-2xs font-semibold leading-snug text-muted">
-                              {tile.hint}
-                            </span>
-                          </span>
-                          {active && <Check size={16} className="shrink-0 text-primary" />}
                         </button>
                       );
                     })}
                   </div>
+                  <p className="mt-2 text-2xs font-semibold leading-relaxed text-muted">{selected.hint}</p>
                 </div>
               );
             })}
           </div>
+
+          {studyUsesProgress && (
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-sun-soft px-3.5 py-3 text-2xs font-bold leading-relaxed text-[#8a6200]">
+              <Info size={14} className="mt-px shrink-0" />
+              {t("settings.studyProgressNote")}
+            </p>
+          )}
         </Card>
       )}
 

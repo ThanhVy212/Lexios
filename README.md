@@ -82,6 +82,15 @@ words that are due:
   from the shared dictionary plus your collection.
 - **Streaks, activity calendar, settings and progress** are stored per account instead of
   the browser.
+- **Word collections** — Settings asks two questions: which pool the dictionary shows and
+  which pool learning sessions and games read. Three pools come from the word data
+  (everything, the shared dictionary, your own words); three follow the schedule instead of
+  the data — *learned* (started at least once), *mastered* (finished round 5) and *due*
+  (review waiting right now). The server resolves a progress pool into its word-id list
+  before querying, so search, paging, sorting and random sessions all narrow to the same
+  set. Whenever the dictionary is filtered by anything other than *everything*, its header
+  shows a chip back to the picker, and an empty pool explains itself instead of blaming the
+  search.
 
 ### Track
 
@@ -119,19 +128,36 @@ soon as anything is due, the dashboard's main action switches from learning to r
 
 ## Streak milestones
 
-The streak badge ships in three renditions — `icon` (200×200 square glyph), `small` (200×80
-navbar pill) and `full` (400×200 sidebar card) — in five fire tiers, plus an ice badge for a
-streak that has broken. Fire surfaces sit on a dark violet gradient, the frozen state on a
-deep blue one, so the badge reads correctly even before you look at the number.
+The streak badge ships in three renditions — `icon` (100×100 square glyph), `small` (200×80
+navbar pill) and `full` (400×200 sidebar card) — in five fire tiers, plus an ice plate for a
+streak that has broken. Fire plates sit on a dark ember field with gold framing, the frozen
+one is frosted blue, so the state reads before you look at the number. The taller tiers grow
+the plate to fit the bigger flame (up to 217×102 and 425×223).
+
+Each `small`/`full` plate already carries the flame and the word STREAK, so nothing is layered
+on top of it. The tier numeral drawn into the artwork is hidden by `npm run badges`
+(`scripts/build-streak-badges.mjs`), which measures where that numeral's ink sat and writes it
+to `src/data/streak-count.json`; `StreakBadge` then draws the account's real streak in exactly
+that spot, in the plate's own ink colour. The count is lettered with the artwork's own figures:
+`streak-count.svg` is the digit sheet, the same script extracts the ten outlines into
+`src/data/streak-digits.json`, and `streakNumber()` lays them out as an inline SVG, so the badge
+never falls back to a UI font. Only the square `icon` stands on its own — next to
+counters such as the streak tile on the progress screen — so the badges never show two flames.
+
+The longest streak a reader has ever reached is part of the activity calendar rather than a
+separate counter: `longestStreak()` (in `src/lib/streak.ts`) walks the stored days, where a day
+counts once it has new words or reviews, and returns the longest unbroken run. That record
+survives reloads with the account and clears with the progress itself; the Settings page shows
+it on the user card as "Longest streak" next to the square glyph.
 
 <div align="center">
 
-<img src="public/assets/streak-badge/ice-badge-icon.svg" width="42" alt="Broken streak — ice" />
-<img src="public/assets/streak-badge/fire-badge-icon-1.svg" width="42" alt="1–2 days" />
-<img src="public/assets/streak-badge/fire-badge-icon-2.svg" width="42" alt="3–6 days" />
-<img src="public/assets/streak-badge/fire-badge-icon-3.svg" width="42" alt="7–13 days" />
-<img src="public/assets/streak-badge/fire-badge-icon-4.svg" width="42" alt="14–29 days" />
-<img src="public/assets/streak-badge/fire-badge-icon-5.svg" width="42" alt="30+ days" />
+<img src="public/assets/streak-badge/ice-streak-badge-icon.svg" width="42" alt="Broken streak — ice" />
+<img src="public/assets/streak-badge/fire-streak-badge-icon-1.svg" width="42" alt="1–2 days" />
+<img src="public/assets/streak-badge/fire-streak-badge-icon-2.svg" width="42" alt="3–6 days" />
+<img src="public/assets/streak-badge/fire-streak-badge-icon-3.svg" width="42" alt="7–13 days" />
+<img src="public/assets/streak-badge/fire-streak-badge-icon-4.svg" width="42" alt="14–29 days" />
+<img src="public/assets/streak-badge/fire-streak-badge-icon-5.svg" width="42" alt="30+ days" />
 
 </div>
 
@@ -213,7 +239,9 @@ Coverage:
   form) so content lands without shifting anything. They all share the single `.skeleton` sweep
   from `globals.css`, announce themselves once per region via `role="status"`, and hold still
   under `prefers-reduced-motion`.
-- Badge animations switch off entirely under `prefers-reduced-motion`.
+- Badge animations switch off entirely under `prefers-reduced-motion`: the glyph pulse has a CSS
+  override, and `npm run badges` writes the matching rule into each plate's own stylesheet so the
+  halo, heat and sparkles inside the artwork stop too.
 - Added to the iOS home screen, Lexio launches without browser chrome: `src/app/manifest.ts`
   declares `display: "standalone"` and the root layout sends `apple-mobile-web-app-capable`,
   so there is no Safari URL bar or toolbar. The mobile tab bar pads itself with

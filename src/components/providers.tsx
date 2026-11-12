@@ -23,6 +23,7 @@ import {
 } from "@/lib/api";
 import { translate, type Language } from "@/lib/i18n";
 import { isDue, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
+import { longestStreak } from "@/lib/streak";
 import {
   DEFAULT_SETTINGS,
   EMPTY_PROGRESS,
@@ -207,6 +208,8 @@ interface ProgressContextValue {
   newWords: (words: Word[], limit?: number) => Word[];
   stats: (words: Word[]) => ProgressStats;
   streak: number;
+  /** Longest run of consecutive study days this account has ever reached. */
+  bestStreak: number;
   today: StudyLog;
 }
 
@@ -342,6 +345,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   const streak = useMemo(() => computeStreak(progress.logs), [progress.logs]);
+  const bestStreak = useMemo(() => longestStreak(progress.logs), [progress.logs]);
   const today = progress.logs[dateKey()] ?? zeroLog(dateKey());
 
   const spelling = useMemo<SpellingStats>(() => {
@@ -418,6 +422,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       newWords,
       stats,
       streak,
+      bestStreak,
       today,
     }),
     [
@@ -434,6 +439,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       newWords,
       stats,
       streak,
+      bestStreak,
       today,
     ]
   );

@@ -4,7 +4,7 @@ import type { PipelineStage } from "mongoose";
 import { LEVEL_ORDER } from "@/data/topics";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordModel } from "@/lib/models/Word";
-import type { Word, WordFilters, WordsResponse } from "@/lib/types";
+import { isProgressCollection, type Word, type WordFilters, type WordsResponse } from "@/lib/types";
 import {
   aggregateUserWords,
   countUserWords,
@@ -15,7 +15,7 @@ import {
   updateUserWord,
   userWordsCollectionName,
 } from "@/lib/user-words";
-import { forgetWordProgress } from "@/lib/user-progress";
+import { forgetWordProgress, getProgressWordIds } from "@/lib/user-progress";
 
 export interface WordQuery extends WordFilters {
   ids?: string[];
@@ -86,6 +86,11 @@ function emptyResponse(limit = 24): WordsResponse {
   return { words: [], total: 0, page: 1, limit, hasMore: false, source: "offline" };
 }
 
+/** No matches against a reachable database — not the same thing as an offline app. */
+function noMatches(limit: number): WordsResponse {
+  return { words: [], total: 0, page: 1, limit, hasMore: false, source: "mongodb" };
+}
+
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -97,8 +102,10 @@ function shuffle<T>(items: T[]): T[] {
 
 /**
  * `userId` merges that account's own collection into every query, unless the
- * caller narrows `collection` to `system` or `personal`. Guests always get the
- * shared dictionary only.
+ * caller narrows `collection` to `system` or `personal`. The progress scopes
+ * (`learned`, `mastered`, `due`) first become an id list from the account's
+ * schedule and then filter the merged data. Guests always get the shared
+ * dictionary; a progress scope has nothing to read without an account.
  */
 export async function getWords(query: WordQuery = {}, userId?: string): Promise<WordsResponse> {
   const page = Math.max(1, query.page ?? 1);
@@ -108,20 +115,31 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
 
   try {
     await ensureSeeded();
+    const ownerId = userId && isValidUserId(userId) ? userId : "";
+    const scope = query.collection ?? "all";
+
+    // A progress scope is a set of ids, so it narrows whatever else was asked
+    // for; when it is empty the page is empty rather than a full dictionary.
+    let ids = query.ids;
+    if (isProgressCollection(scope)) {
+      if (!ownerId) return noMatches(limit);
+      const allowed = new Set(await getProgressWordIds(ownerId, scope));
+      ids = ids?.length ? ids.filter((id) => allowed.has(id)) : Array.from(allowed);
+      if (!ids.length) return noMatches(limit);
+    }
+
     const filter: Record<string, unknown> = {};
     if (query.level && query.level !== "all") filter.level = query.level;
     if (query.topic && query.topic !== "all") filter.topic = query.topic;
     if (query.type && query.type !== "all") filter.type = query.type;
     if (query.pos && query.pos !== "all") filter.posClass = query.pos;
     if (query.source && query.source !== "all") filter.source = query.source;
-    if (query.ids?.length) filter.id = { $in: query.ids };
+    if (ids?.length) filter.id = { $in: ids };
     if (query.q?.trim()) {
       const rx = new RegExp(escapeRegex(query.q.trim()), "i");
       filter.$or = [{ word: rx }, { meaning: rx }, { definition: rx }, { example: rx }];
     }
 
-    const scope = query.collection === "personal" || query.collection === "system" ? query.collection : "all";
-    const ownerId = userId && isValidUserId(userId) ? userId : "";
     // A "system" scope hides the account's own words; "personal" reads only
     // them. Guests always fall back to the shared dictionary.
     const personal = ownerId && scope !== "system" ? userWordsCollectionName(ownerId) : null;
