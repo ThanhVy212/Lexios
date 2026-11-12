@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Check, ChevronDown, Volume2, X, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Check, ChevronDown, Search, Volume2, X, Loader2 } from "lucide-react";
 import { useSettings } from "@/components/providers";
 import { LEVELS, topicInfo, topicName } from "@/data/topics";
 import type { Level, Word } from "@/lib/types";
@@ -439,9 +439,20 @@ export interface SelectOption {
   icon?: string;
 }
 
+/** Diacritic-insensitive search so typing "su khoe" finds "Sức khỏe". */
+function foldText(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
+}
+
 /**
  * Filter dropdown. Native selects keep the OS chrome and cannot show artwork,
- * so the same options are rendered as a small listbox instead.
+ * so the same options are rendered as a small listbox instead. Long lists
+ * (topics) pass `searchable` to turn it into a type-ahead picker.
  */
 export function Select({
   value,
@@ -449,6 +460,9 @@ export function Select({
   onChange,
   ariaLabel,
   size = "md",
+  searchable = false,
+  searchPlaceholder,
+  emptyLabel,
   className,
 }: {
   value: string;
@@ -456,20 +470,43 @@ export function Select({
   onChange: (value: string) => void;
   ariaLabel?: string;
   size?: "sm" | "md";
+  /** Shows a search box inside the list and filters options as you type. */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyLabel?: string;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const active = options.find((option) => option.value === value) ?? options[0];
+
+  const filtered = useMemo(() => {
+    if (!searchable || !query.trim()) return options;
+    const term = foldText(query);
+    return options.filter((option) => foldText(option.label).includes(term));
+  }, [options, query, searchable]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -481,9 +518,9 @@ export function Select({
 
   // Open the list at the current choice instead of the very top.
   useEffect(() => {
-    if (!open) return;
+    if (!open || query) return;
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }, [open]);
+  }, [open, query]);
 
   const face = (option: SelectOption | undefined) => (
     <>
@@ -499,7 +536,14 @@ export function Select({
     <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          if (open) {
+            close();
+          } else {
+            setQuery("");
+            setOpen(true);
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -519,43 +563,101 @@ export function Select({
       </button>
 
       {open && (
-        <div
-          ref={listRef}
-          role="listbox"
-          aria-label={ariaLabel}
-          className="animate-pop absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-paper p-1.5 shadow-[0_22px_45px_-24px_rgba(57,38,112,0.45)]"
-        >
-          {options.map((option) => {
-            const selected = option.value === value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
+        <div className="animate-pop absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 rounded-2xl border border-line bg-paper p-1.5 shadow-[0_22px_45px_-24px_rgba(57,38,112,0.45)]">
+          {searchable && (
+            <div className="relative mb-1.5 border-b border-line/70 pb-1.5">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    const first = filtered[0];
+                    if (first) {
+                      onChange(first.value);
+                      close();
+                    }
+                  }
                 }}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-bold transition-colors",
-                  selected ? "bg-primary-soft text-primary" : "text-ink hover:bg-cream"
-                )}
-              >
-                {face(option)}
-                <Check size={14} className={cn("ml-auto shrink-0", selected ? "opacity-100" : "opacity-0")} />
-              </button>
-            );
-          })}
+                placeholder={searchPlaceholder ?? ariaLabel}
+                aria-label={searchPlaceholder ?? ariaLabel}
+                autoFocus
+                className="block h-9 w-full rounded-xl border border-line bg-cream pl-8 pr-2.5 text-xs font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/60 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+              />
+            </div>
+          )}
+
+          <div
+            ref={listRef}
+            role="listbox"
+            aria-label={ariaLabel}
+            className="max-h-60 overflow-y-auto overscroll-contain"
+          >
+            {filtered.map((option) => {
+              const selected = option.value === value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    onChange(option.value);
+                    close();
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-bold transition-colors",
+                    selected ? "bg-primary-soft text-primary" : "text-ink hover:bg-cream"
+                  )}
+                >
+                  {face(option)}
+                  <Check size={14} className={cn("ml-auto shrink-0", selected ? "opacity-100" : "opacity-0")} />
+                </button>
+              );
+            })}
+
+            {filtered.length === 0 && (
+              <p className="px-2 py-3 text-center text-2xs font-bold text-muted">
+                {emptyLabel ?? "—"}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-export type CharInputState = "idle" | "correct" | "wrong";
-
 /**
+ * Avatar image with an initials fallback: remote profile pictures can expire
+ * or be blocked, and a broken <img> icon looks worse than the initials.
+ */
+export function AvatarContent({ src, fallback }: { src?: string; fallback: ReactNode }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    // A new account/picture deserves a fresh attempt.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) return <>{fallback}</>;
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  );
+}
+
+export type CharInputState = "idle" | "correct" | "wrong";/**
  * CAPTCHA-style character boxes. The real input is transparent and covers the
  * boxes, so tapping anywhere focuses it and mobile keyboards keep working.
  */

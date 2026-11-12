@@ -43,7 +43,7 @@ const PAGE_SIZE = 24;
 
 function VocabularyInner() {
   const searchParams = useSearchParams();
-  const { t, language } = useSettings();
+  const { t, language, settings } = useSettings();
   const { progress, learnWord } = useProgress();
 
   const [q, setQ] = useState(searchParams.get("q") ?? "");
@@ -75,6 +75,7 @@ function VocabularyInner() {
     sort,
     page,
     limit: PAGE_SIZE,
+    collection: settings.dictionaryCollection,
   });
 
   const { meaningOf, ready } = useLocalizedMeanings(words, language);
@@ -229,6 +230,9 @@ function VocabularyInner() {
               setPage(1);
             }}
             ariaLabel={t("common.topic")}
+            searchable
+            searchPlaceholder={t("common.searchTopic")}
+            emptyLabel={t("common.noResults")}
           />
           <Select
             value={type}

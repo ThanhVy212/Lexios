@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import Logo from "@/components/Logo";
+import { AvatarContent } from "@/components/ui";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { LANGUAGE_LABELS, LANGUAGE_SHORT } from "@/lib/i18n";
 import { streakBadge, streakBadgeIcon, streakIconMotion, streakBadgeTone } from "@/lib/streak";
@@ -56,6 +57,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // The app is scaled to 95%; the learning screen keeps the full 100% scale.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (pathname === "/learn" || pathname.startsWith("/learn/")) root.dataset.learn = "1";
+    else delete root.dataset.learn;
+    return () => {
+      delete root.dataset.learn;
+    };
+  }, [pathname]);
 
   // Reading storage inside the state initializer would make the first client
   // render disagree with the server HTML, so the saved layout is restored
@@ -379,12 +390,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 aria-label={t("account.manage")}
                 className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-line bg-primary-soft text-xs font-extrabold text-primary transition-colors hover:border-primary/40"
               >
-                {user.avatar ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  initials
-                )}
+                <AvatarContent src={user.avatar} fallback={initials} />
               </Link>
               <button
                 type="button"
@@ -400,12 +406,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <div className="mt-2 shrink-0 rounded-2xl bg-[#f4efe7] p-2.5">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-soft text-xs font-extrabold text-primary">
-                  {user.avatar ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    initials
-                  )}
+                  <AvatarContent src={user.avatar} fallback={initials} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-ink">{user.name}</p>
@@ -478,12 +479,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             {user && (
               <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-[#f4efe7] p-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-soft text-xs font-extrabold text-primary">
-                  {user.avatar ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    initials
-                  )}
+                  <AvatarContent src={user.avatar} fallback={initials} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-ink">{user.name}</p>

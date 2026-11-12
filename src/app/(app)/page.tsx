@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useAuth, useProgress, useSettings } from "@/components/providers";
 import {
   AudioButton,
   Badge,
@@ -46,6 +46,7 @@ function levelGroup(level: keyof typeof LEVELS) {
 export default function HomePage() {
   const router = useRouter();
   const { t, language, settings } = useSettings();
+  const { user } = useAuth();
   const { progress, today } = useProgress();
   const { stats, loading: statsLoading } = useWordStats();
   const [greeting, setGreeting] = useState("home.greeting.morning");
@@ -137,7 +138,9 @@ export default function HomePage() {
       <header className="px-1">
         <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("home.eyebrow")}</p>
         <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-ink text-balance sm:text-[2.25rem]">
-          {t(greeting)}{t("home.h1Suffix")} <span className="inline-block animate-float">👋</span>
+          {t(greeting)}
+          {user?.name ? t("home.nameGreeting", { name: user.name }) : t("home.h1Suffix")}{" "}
+          <span className="inline-block animate-float">👋</span>
         </h1>
         <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("home.lede")}</p>
       </header>

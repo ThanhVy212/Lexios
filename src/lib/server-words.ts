@@ -96,8 +96,9 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * `userId` merges that account's own collection into every query. Guests get
- * the shared dictionary only.
+ * `userId` merges that account's own collection into every query, unless the
+ * caller narrows `collection` to `system` or `personal`. Guests always get the
+ * shared dictionary only.
  */
 export async function getWords(query: WordQuery = {}, userId?: string): Promise<WordsResponse> {
   const page = Math.max(1, query.page ?? 1);
@@ -119,8 +120,56 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       filter.$or = [{ word: rx }, { meaning: rx }, { definition: rx }, { example: rx }];
     }
 
+    const scope = query.collection === "personal" || query.collection === "system" ? query.collection : "all";
     const ownerId = userId && isValidUserId(userId) ? userId : "";
-    const personal = ownerId ? userWordsCollectionName(ownerId) : null;
+    // A "system" scope hides the account's own words; "personal" reads only
+    // them. Guests always fall back to the shared dictionary.
+    const personal = ownerId && scope !== "system" ? userWordsCollectionName(ownerId) : null;
+
+    const sortMap: Record<string, Record<string, 1 | -1>> = {
+      az: { word: 1 },
+      za: { word: -1 },
+      level: { level: 1, word: 1 },
+      newest: { createdAt: -1 },
+    };
+    const sort = sortMap[query.sort ?? "az"] ?? sortMap.az;
+
+    // Personal-only reads never have to merge two collections.
+    if (scope === "personal" && ownerId) {
+      const total = await countUserWords(ownerId, filter);
+      if (query.random) {
+        const size = Math.min(200, Math.max(1, query.count ?? limit));
+        const words = await aggregateUserWords(ownerId, [
+          { $match: filter },
+          { $sample: { size } },
+          { $project: { _id: 0 } },
+        ]);
+        return {
+          words: words as unknown as Word[],
+          total,
+          page: 1,
+          limit: size,
+          hasMore: false,
+          source: "mongodb",
+        };
+      }
+      const words = await aggregateUserWords(ownerId, [
+        { $match: filter },
+        { $sort: sort },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        { $project: { _id: 0 } },
+      ]);
+      return {
+        words: words as unknown as Word[],
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
+        source: "mongodb",
+      };
+    }
+
     const total = personal
       ? (await WordModel.countDocuments(filter)) + (await countUserWords(ownerId, filter))
       : await WordModel.countDocuments(filter);
@@ -148,18 +197,12 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       };
     }
 
-    const sortMap: Record<string, Record<string, 1 | -1>> = {
-      az: { word: 1 },
-      za: { word: -1 },
-      level: { level: 1, word: 1 },
-      newest: { createdAt: -1 },
-    };
     const pipeline: Record<string, unknown>[] = [{ $match: filter }];
     if (personal) {
       pipeline.push({ $unionWith: { coll: personal, pipeline: [{ $match: filter }] } });
     }
     pipeline.push(
-      { $sort: sortMap[query.sort ?? "az"] ?? sortMap.az },
+      { $sort: sort },
       { $skip: (page - 1) * limit },
       { $limit: limit },
       { $project: { _id: 0 } }
@@ -269,6 +312,8 @@ export async function getTopicCounts(userId?: string): Promise<Record<string, nu
 
 export interface WordStatsSummary {
   total: number;
+  systemTotal: number;
+  personalTotal: number;
   byLevel: Record<string, number>;
   byTopic: Record<string, number>;
   byType: Record<string, number>;
@@ -281,6 +326,8 @@ export interface WordStatsSummary {
 function emptySummary(): WordStatsSummary {
   return {
     total: 0,
+    systemTotal: 0,
+    personalTotal: 0,
     byLevel: {},
     byTopic: {},
     byType: {},
@@ -308,7 +355,7 @@ export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
       return userId ? shared + (await countUserWords(userId, filter)) : shared;
     };
 
-    const [levels, topics, types, sources, total, withImages, withExamples, withTranslations] =
+    const [levels, topics, types, sources, total, withImages, withExamples, withTranslations, systemTotal] =
       await Promise.all([
         groupBy("$level"),
         groupBy("$topic"),
@@ -318,9 +365,12 @@ export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
         countMerged({ imageUrl: { $nin: ["", null] } }),
         countMerged({ example: { $nin: ["", null] } }),
         countMerged({ exampleTranslation: { $nin: ["", null] } }),
+        WordModel.countDocuments({}),
       ]);
 
     summary.total = total;
+    summary.systemTotal = systemTotal;
+    summary.personalTotal = Math.max(total - systemTotal, 0);
     summary.withImages = withImages;
     summary.withExamples = withExamples;
     summary.withTranslations = withTranslations;

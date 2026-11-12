@@ -56,6 +56,7 @@ export default function AddWordPage() {
   const [imageQuery, setImageQuery] = useState("");
   const [imageResults, setImageResults] = useState<ImageResult[]>([]);
   const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   // New words belong to an account's own collection, so guests are sent to
@@ -151,11 +152,13 @@ export default function AddWordPage() {
       return;
     }
     setImageLoading(true);
+    setImageError("");
     try {
       const results = await searchImages(query);
       setImageResults(results);
     } catch {
       setImageResults([]);
+      setImageError(t("add.imageSearchFailed"));
     }
     setImageLoading(false);
   };
@@ -338,6 +341,9 @@ export default function AddWordPage() {
                   options={topicOptions}
                   onChange={(value) => update("topic", value)}
                   ariaLabel={t("common.topic")}
+                  searchable
+                  searchPlaceholder={t("common.searchTopic")}
+                  emptyLabel={t("common.noResults")}
                 />
               </Field>
               <Field label={t("common.type")} plain>
@@ -475,6 +481,12 @@ export default function AddWordPage() {
           </Button>
         </div>
 
+        {imageError && (
+          <div className="mt-3 rounded-2xl bg-coral-soft px-3.5 py-2.5 text-xs font-bold text-[#b4442a]">
+            {imageError}
+          </div>
+        )}
+
         {imageLoading ? (
           <div className="flex justify-center py-10"><Spinner /></div>
         ) : imageResults.length ? (
@@ -490,7 +502,17 @@ export default function AddWordPage() {
                 className="group overflow-hidden rounded-2xl border-2 border-line bg-cream text-left transition-all hover:border-primary"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={image.url} alt={image.title} loading="lazy" className="h-28 w-full object-cover transition-transform group-hover:scale-105" />
+                <img
+                  src={image.url}
+                  alt={image.title}
+                  loading="lazy"
+                  onError={(event) => {
+                    // Openverse thumbnails can expire; retry the original file.
+                    const img = event.currentTarget;
+                    if (image.fullUrl && img.src !== image.fullUrl) img.src = image.fullUrl;
+                  }}
+                  className="h-28 w-full object-cover transition-transform group-hover:scale-105"
+                />
                 <p className="line-clamp-1 px-2 py-1.5 text-2xs font-bold text-muted">{image.title || imageQuery}</p>
               </button>
             ))}

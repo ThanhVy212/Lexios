@@ -380,11 +380,6 @@ export function AuthPage({ mode, nextPath, errorCode }: AuthPageProps) {
               </Link>
             </p>
 
-            {isSignUp && (
-              <p className="mt-2.5 text-center text-xs font-semibold leading-relaxed text-muted/80 sm:mt-3">
-                {t("auth.passwordHint")}
-              </p>
-            )}
           </section>
         </div>
       </div>

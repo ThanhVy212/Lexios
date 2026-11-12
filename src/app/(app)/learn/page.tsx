@@ -108,6 +108,7 @@ function LearnInner() {
       try {
         const response = await fetchWords({
           topic,
+          collection: settings.studyCollection,
           // Easiest levels first so every topic ramps up gradually.
           sort: "level",
           count: Math.min(200, Math.max(requested * 6, 80)),
@@ -137,7 +138,7 @@ function LearnInner() {
       }
       setLoading(false);
     },
-    [progress.wordProgress, resetCard, t]
+    [progress.wordProgress, resetCard, settings.studyCollection, t]
   );
 
   // Auto-start whenever a configured session arrives through the URL.

@@ -53,6 +53,7 @@ export async function fetchWords(
   if (params.type && params.type !== "all") search.set("type", params.type);
   if (params.pos && params.pos !== "all") search.set("pos", params.pos);
   if (params.source && params.source !== "all") search.set("source", params.source);
+  if (params.collection && params.collection !== "all") search.set("collection", params.collection);
   if (params.page) search.set("page", String(params.page));
   if (params.limit) search.set("limit", String(params.limit));
   if (params.sort) search.set("sort", params.sort);
@@ -95,6 +96,8 @@ export async function fetchWordsByIds(ids: string[]): Promise<Word[]> {
 
 export interface WordStatsResponse {
   total: number;
+  systemTotal: number;
+  personalTotal: number;
   byLevel: Record<string, number>;
   byTopic: Record<string, number>;
   byType: Record<string, number>;

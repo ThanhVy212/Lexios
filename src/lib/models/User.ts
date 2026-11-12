@@ -8,6 +8,16 @@ const SettingsSchema = new Schema(
     rate: { type: Number, default: DEFAULT_SETTINGS.rate, min: 0.5, max: 1.2 },
     dailyGoal: { type: Number, default: DEFAULT_SETTINGS.dailyGoal, min: 1, max: 500 },
     theme: { type: String, enum: ["light", "dark"], default: DEFAULT_SETTINGS.theme },
+    dictionaryCollection: {
+      type: String,
+      enum: ["all", "system", "personal"],
+      default: DEFAULT_SETTINGS.dictionaryCollection,
+    },
+    studyCollection: {
+      type: String,
+      enum: ["all", "system", "personal"],
+      default: DEFAULT_SETTINGS.studyCollection,
+    },
   },
   { _id: false }
 );
