@@ -18,7 +18,8 @@ import {
   Trophy,
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
-import { Badge, Button, Card, Segmented, Select, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Segmented, Select } from "@/components/ui";
+import { GameGridSkeleton } from "@/components/skeletons";
 import {
   ChoiceGame,
   ContextGame,
@@ -328,9 +329,7 @@ export default function GamesPage() {
       </Card>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <GameGridSkeleton count={6} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GAMES.map((game) => {

@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
+import { WordRowGridSkeleton } from "@/components/skeletons";
 import {
   AudioButton,
   Badge,
@@ -459,9 +460,7 @@ export default function ReviewPage() {
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {loading ? (
-              <div className="col-span-full flex justify-center py-8">
-                <Spinner />
-              </div>
+              <WordRowGridSkeleton count={6} className="col-span-full" />
             ) : (
               localizedDue.slice(0, 12).map((word) => {
                 const record = progress.wordProgress[word.id];

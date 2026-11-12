@@ -70,7 +70,8 @@ words that are due:
 - **Guest mode** — the dictionary, learn sessions, review rounds and games all work without
   an account. Guest progress lives in memory for the session only: no streak, no calendar,
   nothing written to the database. Adding a word is the exception — it belongs to a private
-  collection, so `/add` sends guests to `/signin?next=/add` first.
+  collection, so `/add` sends guests to `/signin?next=/add` first. The word-collection picker
+  in Settings is account-only as well; guests always read the shared dictionary.
 - **Email + password or Google** — passwords are hashed with bcrypt before they ever touch
   the database; Google sign-in goes through OAuth 2.0 with a signed state cookie.
 - **JWT sessions** — a 15-minute access token in an httpOnly cookie plus a rotating opaque
@@ -207,4 +208,20 @@ Coverage:
   or on the first word added, and is merged into every dictionary query for that user.
 - The daily goal is capped at 100% — `110/30` still reads as a finished day, not 367%.
 - Cards without a usable photo fall back to the topic glyph instead of a broken image.
+- Screens that wait on the API show skeleton placeholders, not spinners: `src/components/skeletons.tsx`
+  redraws each layout's boxes (word cards, topic cards, game covers, level tiles, the add-word
+  form) so content lands without shifting anything. They all share the single `.skeleton` sweep
+  from `globals.css`, announce themselves once per region via `role="status"`, and hold still
+  under `prefers-reduced-motion`.
 - Badge animations switch off entirely under `prefers-reduced-motion`.
+- Added to the iOS home screen, Lexio launches without browser chrome: `src/app/manifest.ts`
+  declares `display: "standalone"` and the root layout sends `apple-mobile-web-app-capable`,
+  so there is no Safari URL bar or toolbar. The mobile tab bar pads itself with
+  `env(safe-area-inset-bottom)` (`viewport-fit=cover`), so it clears the home indicator.
+  iOS caches a home-screen icon, so remove and re-add the shortcut after changing these tags.
+- Launch screens live in `public/assets/splash` — one PNG per iPhone and iPad resolution in
+  both orientations (20 sizes × 2), carrying the mascot on the same cream/glow background as
+  the app's first paint, so the boot never flashes a blank white frame and a rotated device
+  still finds a matching one. `npm run splash` re-renders them from
+  `public/assets/brand/lexio-mark.webp` and rewrites the media-query map in
+  `src/data/splash-screens.json`, which `appleWebApp.startupImage` reads.

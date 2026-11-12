@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
+import { LearnPathSkeleton, Skeleton } from "@/components/skeletons";
 import {
   AudioButton,
   Badge,
@@ -323,9 +324,7 @@ function LearnInner() {
         </header>
 
         {statsLoading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <LearnPathSkeleton />
         ) : (
           <div className="space-y-7">
             {LEARNING_PATH_STAGES.map((stageGroup, stageIndex) => (
@@ -659,7 +658,7 @@ function LearnInner() {
                   {ready(current.id) ? (
                     meaningOf(current)
                   ) : (
-                    <span className="inline-block h-5 w-48 animate-pulse rounded-lg bg-cream align-middle" />
+                    <Skeleton className="h-5 w-48" />
                   )}
                 </p>
                 {current.definition && (
@@ -726,13 +725,7 @@ function LearnInner() {
 
 export default function LearnPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center py-20">
-          <Spinner />
-        </div>
-      }
-    >
+    <Suspense fallback={<LearnPathSkeleton />}>
       <LearnInner />
     </Suspense>
   );

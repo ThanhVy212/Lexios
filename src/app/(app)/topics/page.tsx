@@ -14,7 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { useSettings } from "@/components/providers";
-import { Badge, Button, Card, EmptyState, Spinner } from "@/components/ui";
+import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { TopicGridSkeleton } from "@/components/skeletons";
 import {
   LEARNING_PATH_STAGES,
   TOPIC_GROUPS,
@@ -250,9 +251,7 @@ function TopicsInner() {
       </Card>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <TopicGridSkeleton count={6} />
       ) : !term ? (
         <>
           <section>
@@ -323,11 +322,7 @@ function TopicsInner() {
 export default function TopicsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex justify-center py-20">
-          <Spinner />
-        </div>
-      }
+      fallback={<TopicGridSkeleton count={6} />}
     >
       <TopicsInner />
     </Suspense>

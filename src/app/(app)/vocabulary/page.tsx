@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
+import { Skeleton, WordGridSkeleton } from "@/components/skeletons";
 import {
   AudioButton,
   Badge,
@@ -27,7 +28,6 @@ import {
   Modal,
   ProgressBar,
   Select,
-  Spinner,
   TopicBadge,
   WordImage,
 } from "@/components/ui";
@@ -281,9 +281,7 @@ function VocabularyInner() {
       {error && <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold text-[#b4442a]">{error}</div>}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Spinner />
-        </div>
+        <WordGridSkeleton count={6} />
       ) : words.length ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -315,7 +313,7 @@ function VocabularyInner() {
                         <AudioButton word={word} className="shrink-0 px-1.5 py-1" />
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs font-semibold leading-relaxed text-muted">
-                        {ready(word.id) ? meaningOf(word) : <span className="inline-block h-3 w-32 animate-pulse rounded bg-cream align-middle" />}
+                        {ready(word.id) ? meaningOf(word) : <Skeleton className="h-3 w-32" />}
                       </p>
                       <div className="mt-1 flex items-center gap-1.5">
                         <span className="text-2xs font-bold text-muted/70">{posLabel(word, t, language)}</span>
@@ -457,7 +455,7 @@ function VocabularyInner() {
                   {ready(selected.id) ? (
                     meaningOf(selected)
                   ) : (
-                    <span className="inline-block h-4 w-40 animate-pulse rounded bg-cream align-middle" />
+                    <Skeleton className="h-4 w-40" />
                   )}
                 </p>
                 {selected.definition && <p className="mt-1 text-xs font-medium italic leading-relaxed text-muted">{selected.definition}</p>}
@@ -518,8 +516,9 @@ export default function VocabularyPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center py-20">
-          <Spinner />
+        <div className="space-y-5">
+          <Skeleton className="h-24 rounded-[26px]" />
+          <WordGridSkeleton count={6} />
         </div>
       }
     >

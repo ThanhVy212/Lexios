@@ -16,6 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
+import { LevelStatGridSkeleton, WordRowGridSkeleton } from "@/components/skeletons";
 import {
   Badge,
   Button,
@@ -24,7 +25,6 @@ import {
   LevelBadge,
   ProgressBar,
   ProgressRing,
-  Spinner,
 } from "@/components/ui";
 import { LEVEL_ORDER, topicName } from "@/data/topics";
 import { fetchWordsByIds } from "@/lib/api";
@@ -380,7 +380,7 @@ export default function ProgressPage() {
           </Link>
         </div>
         {loading ? (
-          <div className="flex justify-center py-8"><Spinner /></div>
+          <LevelStatGridSkeleton count={LEVEL_ORDER.length} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {levelStats.map(({ level, total, learned, mastered }) => (
@@ -408,7 +408,9 @@ export default function ProgressPage() {
             {t("common.all")} <ArrowRight size={13} />
           </Link>
         </div>
-        {recent.length ? (
+        {loading ? (
+          <WordRowGridSkeleton count={6} />
+        ) : recent.length ? (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {recent.map((word) => {
               const record = progress.wordProgress[word.id];

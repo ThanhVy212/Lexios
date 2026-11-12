@@ -221,6 +221,7 @@ export default function SettingsPage() {
               <Badge tone="sun">{t("account.guestBadge")}</Badge>
             </div>
             <p className="mt-0.5 text-xs font-semibold text-muted">{t("account.guestDesc")}</p>
+            <p className="mt-0.5 text-xs font-medium text-muted/80">{t("collection.guestNote")}</p>
           </div>
           <Link href="/signin?next=%2Fsettings">
             <Button>
@@ -231,71 +232,72 @@ export default function SettingsPage() {
       </Card>
       )}
 
-      <Card className="p-5 sm:p-6">
-        <div className="flex items-center gap-2">
-          <Layers size={18} className="text-primary" />
-          <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.collections")}</h2>
-        </div>
-        <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">
-          {t("settings.collectionsDesc")}
-        </p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {collectionGroups.map((group) => {
-            const GroupIcon = group.icon;
-            return (
-              <div key={group.key}>
-                <span className="mb-2 flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
-                  <GroupIcon size={13} /> {group.title}
-                </span>
-                <div className="space-y-2">
-                  {collectionTiles.map((tile) => {
-                    const TileIcon = tile.icon;
-                    const active = group.value === tile.value;
-                    return (
-                      <button
-                        key={tile.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => group.apply(tile.value)}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all",
-                          active
-                            ? "border-primary bg-primary-soft"
-                            : "border-line bg-cream/60 hover:border-primary/30 hover:bg-cream"
-                        )}
-                      >
-                        <span
+      {user && (
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <Layers size={18} className="text-primary" />
+            <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.collections")}</h2>
+          </div>
+          <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">
+            {t("settings.collectionsDesc")}
+          </p>
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            {collectionGroups.map((group) => {
+              const GroupIcon = group.icon;
+              return (
+                <div key={group.key}>
+                  <span className="mb-2 flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+                    <GroupIcon size={13} /> {group.title}
+                  </span>
+                  <div className="space-y-2">
+                    {collectionTiles.map((tile) => {
+                      const TileIcon = tile.icon;
+                      const active = group.value === tile.value;
+                      return (
+                        <button
+                          key={tile.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => group.apply(tile.value)}
                           className={cn(
-                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
-                            active ? "bg-primary text-white" : "bg-paper text-primary"
+                            "flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all",
+                            active
+                              ? "border-primary bg-primary-soft"
+                              : "border-line bg-cream/60 hover:border-primary/30 hover:bg-cream"
                           )}
                         >
-                          <TileIcon size={19} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="truncate text-xs font-extrabold text-ink">{tile.label}</span>
-                            {!statsLoading && (
-                              <span className="shrink-0 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-extrabold text-muted">
-                                {t("topics.wordsCount", { count: tile.count })}
-                              </span>
+                          <span
+                            className={cn(
+                              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+                              active ? "bg-primary text-white" : "bg-paper text-primary"
                             )}
+                          >
+                            <TileIcon size={19} />
                           </span>
-                          <span className="mt-0.5 block text-2xs font-semibold leading-snug text-muted">
-                            {tile.hint}
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-xs font-extrabold text-ink">{tile.label}</span>
+                              {!statsLoading && (
+                                <span className="shrink-0 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-extrabold text-muted">
+                                  {t("topics.wordsCount", { count: tile.count })}
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 block text-2xs font-semibold leading-snug text-muted">
+                              {tile.hint}
+                            </span>
                           </span>
-                        </span>
-                        {active && <Check size={16} className="shrink-0 text-primary" />}
-                      </button>
-                    );
-                  })}
+                          {active && <Check size={16} className="shrink-0 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-        {!user && <p className="mt-3 text-2xs font-semibold text-muted">{t("collection.guestNote")}</p>}
-      </Card>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">

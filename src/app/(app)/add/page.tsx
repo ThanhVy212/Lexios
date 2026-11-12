@@ -15,6 +15,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useAuth, useSettings } from "@/components/providers";
+import { FormSkeleton, ImageGridSkeleton } from "@/components/skeletons";
 import { Badge, Button, Card, LevelBadge, Modal, Select, Spinner, TopicBadge, WordImage } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { createWord, searchImages, translateText, uploadImage, type ImageResult } from "@/lib/api";
@@ -187,11 +188,7 @@ export default function AddWordPage() {
   };
 
   if (!ready || !user) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   if (created) {
@@ -488,7 +485,7 @@ export default function AddWordPage() {
         )}
 
         {imageLoading ? (
-          <div className="flex justify-center py-10"><Spinner /></div>
+          <ImageGridSkeleton count={6} />
         ) : imageResults.length ? (
           <div className="mt-4 grid max-h-[50vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
             {imageResults.map((image) => (

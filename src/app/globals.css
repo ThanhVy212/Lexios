@@ -118,6 +118,34 @@ button:not(:disabled),
     box-shadow: 0 10px 30px -18px rgba(57, 38, 112, 0.28);
     backdrop-filter: blur(14px);
   }
+
+  /* Loading placeholder. Sits in the components layer so utilities can still
+     override the radius/background, and every block on a screen shares one
+     sweep instead of pulsing on its own schedule. */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background-color: #efe8dd;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 253, 249, 0.85), transparent);
+    animation: skeleton-sweep 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
 }
 
 /* Native selects share one look with the rest of the filter chrome. */

@@ -7,6 +7,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
+import { RecentWordGridSkeleton, Skeleton } from "@/components/skeletons";
 import {
   AudioButton,
   Badge,
@@ -15,7 +16,6 @@ import {
   EmptyState,
   LevelBadge,
   ProgressBar,
-  Spinner,
   WordImage,
 } from "@/components/ui";
 import { LEVELS, LEVEL_ORDER, TOPICS, topicInfo, topicName } from "@/data/topics";
@@ -115,7 +115,8 @@ export default function HomePage() {
   const levelCounts = stats?.byLevel ?? {};
 
   const todayPlan = [
-    { label: t("common.total"), value: statsLoading ? "…" : (stats?.total ?? 0).toLocaleString(), accent: "#6c4cf1" },
+    // Skeleton reads as a number being counted up, not as a placeholder glyph.
+    { label: t("common.total"), value: statsLoading ? <Skeleton className="h-7 w-16" /> : (stats?.total ?? 0).toLocaleString(), accent: "#6c4cf1" },
     { label: t("common.learned"), value: learnedCount, accent: "#22c55e" },
     { label: t("common.due"), value: dueCount, accent: "#f59e0b" },
     { label: t("common.mastered"), value: masteredCount, accent: "#8b5cf6" },
@@ -359,9 +360,7 @@ export default function HomePage() {
           </Link>
         </div>
         {recentLoading ? (
-          <div className="flex justify-center rounded-[26px] border border-dashed border-line bg-paper/60 py-10">
-            <Spinner />
-          </div>
+          <RecentWordGridSkeleton count={6} />
         ) : recent.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {recent.map((word) => (
