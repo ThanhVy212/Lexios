@@ -62,12 +62,19 @@ export interface StudyLog {
   spellingWrong?: number;
 }
 
+/** Which words a screen reads: the shared dictionary, this account's own words, or both. */
+export type CollectionScope = "all" | "system" | "personal";
+
 export interface AppSettings {
   language: "vi" | "en" | "zh";
   accent: "us" | "uk";
   rate: number;
   dailyGoal: number;
   theme: "light" | "dark";
+  /** Word pool used by the dictionary screen. */
+  dictionaryCollection: CollectionScope;
+  /** Word pool used by learning sessions and games. */
+  studyCollection: CollectionScope;
 }
 
 /** Device-independent defaults; the server stores one copy per account. */
@@ -77,6 +84,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rate: 0.9,
   dailyGoal: 50,
   theme: "light",
+  dictionaryCollection: "all",
+  studyCollection: "all",
 };
 
 /** The signed-in account as the client sees it (never includes secrets). */
@@ -105,6 +114,7 @@ export interface WordFilters {
   type?: WordType | "all";
   pos?: PosClass | "all";
   source?: Source | "all";
+  collection?: CollectionScope;
   page?: number;
   limit?: number;
   sort?: "az" | "za" | "level" | "newest";

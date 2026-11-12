@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import { createWord, getWordById, getWords } from "@/lib/server-words";
-import type { Level, PosClass, Source, Word, WordType } from "@/lib/types";
+import type { CollectionScope, Level, PosClass, Source, Word, WordType } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as WordType | null;
   const source = searchParams.get("source") as Source | null;
   const pos = searchParams.get("pos") as PosClass | null;
+  const collection = searchParams.get("collection") as CollectionScope | null;
   const countParam = Number(searchParams.get("count") ?? 0);
   const user = await getAuthUser();
 
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
       type: type ?? undefined,
       pos: pos ?? undefined,
       source: source ?? undefined,
+      collection: collection ?? undefined,
       page: Number(searchParams.get("page") ?? 1),
       limit: Number(searchParams.get("limit") ?? 24),
       sort: (searchParams.get("sort") as "az" | "za" | "level" | "newest" | null) ?? "az",

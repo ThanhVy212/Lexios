@@ -146,7 +146,7 @@ const GAMES: Array<{
 ];
 
 export default function GamesPage() {
-  const { t, language } = useSettings();
+  const { t, language, settings } = useSettings();
   const { progress } = useProgress();
   const [level, setLevel] = useState<Level | "all">("all");
   const [topic, setTopic] = useState("all");
@@ -157,6 +157,7 @@ export default function GamesPage() {
   const { words: fetched, loading, total, reload } = useWords({
     level,
     topic,
+    collection: settings.studyCollection,
     random: true,
     count: source === "random" ? count : 200,
     limit: 200,
@@ -274,6 +275,9 @@ export default function GamesPage() {
             onChange={setTopic}
             ariaLabel={t("common.topic")}
             size="sm"
+            searchable
+            searchPlaceholder={t("common.searchTopic")}
+            emptyLabel={t("common.noResults")}
             className="w-full sm:w-60"
           />
           <button

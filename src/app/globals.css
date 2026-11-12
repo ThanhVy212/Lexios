@@ -62,11 +62,14 @@ html {
   scroll-behavior: smooth;
 }
 
-/* One root size for every screen. Bumping it on large monitors (17px/19px)
-   made the whole rem-based layout read as zoomed in, so the canvas below
-   handles wide screens instead. */
+/* One root size for every screen. The whole rem-based UI is scaled down 5% so
+   dense screens fit better, except the learning screen, which keeps the
+   original size (AppShell sets `data-learn` there). */
 html {
-  font-size: 16px;
+  font-size: 95%;
+}
+html[data-learn="1"] {
+  font-size: 100%;
 }
 
 body {

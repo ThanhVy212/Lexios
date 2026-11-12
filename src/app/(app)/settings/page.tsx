@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  BookMarked,
+  BookOpen,
   BookOpenText,
   Check,
-  Database,
   Globe2,
+  GraduationCap,
   Info,
   Languages,
+  Layers,
+  LibraryBig,
   Loader2,
   LogIn,
   LogOut,
@@ -20,11 +24,13 @@ import {
   Zap,
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
-import { Badge, Button, Card, ProgressBar, Segmented, Spinner } from "@/components/ui";
+import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
 import { speak } from "@/lib/audio";
+import type { CollectionScope } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
+import { cn } from "@/lib/utils";
 
 interface SeedStatus {
   dbConfigured: boolean;
@@ -39,7 +45,6 @@ export default function SettingsPage() {
   const { user, ready, setUser, signOut } = useAuth();
   const { stats, loading: statsLoading } = useWordStats();
   const [seedStatus, setSeedStatus] = useState<SeedStatus | null>(null);
-  const [statusLoading, setStatusLoading] = useState(true);
   const [confirmReset, setConfirmReset] = useState(false);
   const [name, setName] = useState(user?.name ?? "");
   const [savingName, setSavingName] = useState(false);
@@ -56,9 +61,8 @@ export default function SettingsPage() {
       .then((response) => response.json())
       .then((data: SeedStatus) => {
         setSeedStatus(data);
-        setStatusLoading(false);
       })
-      .catch(() => setStatusLoading(false));
+      .catch(() => {});
   }, []);
 
   const saveName = async (event: React.FormEvent) => {
@@ -82,6 +86,57 @@ export default function SettingsPage() {
 
   const learnedCount = Object.keys(progress.wordProgress).length;
   const totalWords = seedStatus?.words ?? stats?.total ?? 0;
+  const collectionTiles: Array<{
+    value: CollectionScope;
+    label: string;
+    hint: string;
+    icon: typeof Layers;
+    count: number;
+  }> = [
+    {
+      value: "all",
+      label: t("collection.all"),
+      hint: t("collection.allHint"),
+      icon: Layers,
+      count: stats?.total ?? 0,
+    },
+    {
+      value: "system",
+      label: t("collection.system"),
+      hint: t("collection.systemHint"),
+      icon: LibraryBig,
+      count: stats?.systemTotal ?? 0,
+    },
+    {
+      value: "personal",
+      label: t("collection.personal"),
+      hint: t("collection.personalHint"),
+      icon: BookMarked,
+      count: stats?.personalTotal ?? 0,
+    },
+  ];
+  const collectionGroups: Array<{
+    key: string;
+    title: string;
+    icon: typeof Layers;
+    value: CollectionScope;
+    apply: (value: CollectionScope) => void;
+  }> = [
+    {
+      key: "dictionary",
+      title: t("settings.dictionarySource"),
+      icon: BookOpen,
+      value: settings.dictionaryCollection,
+      apply: (value) => updateSettings({ dictionaryCollection: value }),
+    },
+    {
+      key: "study",
+      title: t("settings.studySource"),
+      icon: GraduationCap,
+      value: settings.studyCollection,
+      apply: (value) => updateSettings({ studyCollection: value }),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -97,12 +152,10 @@ export default function SettingsPage() {
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft font-display text-lg font-extrabold text-primary">
-            {user.avatar ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-            ) : (
-              (user.name || user.email || "?").slice(0, 2).toUpperCase()
-            )}
+            <AvatarContent
+              src={user.avatar}
+              fallback={(user.name || user.email || "?").slice(0, 2).toUpperCase()}
+            />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -177,6 +230,72 @@ export default function SettingsPage() {
         </div>
       </Card>
       )}
+
+      <Card className="p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <Layers size={18} className="text-primary" />
+          <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.collections")}</h2>
+        </div>
+        <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">
+          {t("settings.collectionsDesc")}
+        </p>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          {collectionGroups.map((group) => {
+            const GroupIcon = group.icon;
+            return (
+              <div key={group.key}>
+                <span className="mb-2 flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+                  <GroupIcon size={13} /> {group.title}
+                </span>
+                <div className="space-y-2">
+                  {collectionTiles.map((tile) => {
+                    const TileIcon = tile.icon;
+                    const active = group.value === tile.value;
+                    return (
+                      <button
+                        key={tile.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => group.apply(tile.value)}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all",
+                          active
+                            ? "border-primary bg-primary-soft"
+                            : "border-line bg-cream/60 hover:border-primary/30 hover:bg-cream"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+                            active ? "bg-primary text-white" : "bg-paper text-primary"
+                          )}
+                        >
+                          <TileIcon size={19} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate text-xs font-extrabold text-ink">{tile.label}</span>
+                            {!statsLoading && (
+                              <span className="shrink-0 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-extrabold text-muted">
+                                {t("topics.wordsCount", { count: tile.count })}
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-2xs font-semibold leading-snug text-muted">
+                            {tile.hint}
+                          </span>
+                        </span>
+                        {active && <Check size={16} className="shrink-0 text-primary" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {!user && <p className="mt-3 text-2xs font-semibold text-muted">{t("collection.guestNote")}</p>}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
@@ -272,34 +391,7 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-center gap-2">
-            <Database size={18} className="text-primary" />
-            <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.dataSource")}</h2>
-          </div>
-          <p className="mt-1 text-xs font-medium text-muted">{t("settings.dataDesc")}</p>
-          {statusLoading ? (
-            <div className="flex justify-center py-6"><Spinner /></div>
-          ) : (
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center justify-between rounded-2xl bg-cream/60 px-3.5 py-3">
-                <span className="text-xs font-bold text-muted">MongoDB</span>
-                <Badge tone={seedStatus?.dbConfigured ? "mint" : "sun"}>
-                  {seedStatus?.dbConfigured ? t("settings.dbConnected") : t("settings.dbMissing")}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between rounded-2xl bg-cream/60 px-3.5 py-3">
-                <span className="text-xs font-bold text-muted">{t("settings.totalWords")}</span>
-                <span className="text-sm font-extrabold text-ink">{totalWords.toLocaleString()}</span>
-              </div>
-              {!seedStatus?.dbConfigured && (
-                <div className="rounded-2xl bg-sun-soft p-3 text-2xs font-semibold leading-relaxed text-[#8a6200]">
-                  {t("settings.envHint")}
-                </div>
-              )}
-            </div>
-          )}
-        </Card>
+        
       </div>
 
       <Card className="border-coral/30 p-5 sm:p-6">

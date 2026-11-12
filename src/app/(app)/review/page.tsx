@@ -65,7 +65,7 @@ function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string,
 }
 
 export default function ReviewPage() {
-  const { t, language } = useSettings();
+  const { t, language, settings } = useSettings();
   const { progress, reviewWord } = useProgress();
 
   const [nowTick, setNowTick] = useState(0);
@@ -147,7 +147,7 @@ export default function ReviewPage() {
     let pool = localizedDue;
     if (language === "vi") {
       try {
-        const extra = await fetchWords({ random: true, count: 40 });
+        const extra = await fetchWords({ random: true, count: 40, collection: settings.studyCollection });
         pool = uniqueBy([...localizedDue, ...extra.words], (word) => word.id);
       } catch {
         // Offline is fine: the due words alone still make a quiz.

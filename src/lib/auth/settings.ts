@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/types";
 const LANGUAGES = new Set<AppSettings["language"]>(["vi", "en", "zh"]);
 const ACCENTS = new Set<AppSettings["accent"]>(["us", "uk"]);
 const THEMES = new Set<AppSettings["theme"]>(["light", "dark"]);
+const COLLECTIONS = new Set<AppSettings["dictionaryCollection"]>(["all", "system", "personal"]);
 
 /** Accepts any object shape but only keeps known, in-range settings fields. */
 export function sanitizeSettings(input: unknown): Partial<AppSettings> {
@@ -18,6 +19,18 @@ export function sanitizeSettings(input: unknown): Partial<AppSettings> {
   }
   if (typeof source.theme === "string" && THEMES.has(source.theme as AppSettings["theme"])) {
     patch.theme = source.theme as AppSettings["theme"];
+  }
+  if (
+    typeof source.dictionaryCollection === "string" &&
+    COLLECTIONS.has(source.dictionaryCollection as AppSettings["dictionaryCollection"])
+  ) {
+    patch.dictionaryCollection = source.dictionaryCollection as AppSettings["dictionaryCollection"];
+  }
+  if (
+    typeof source.studyCollection === "string" &&
+    COLLECTIONS.has(source.studyCollection as AppSettings["studyCollection"])
+  ) {
+    patch.studyCollection = source.studyCollection as AppSettings["studyCollection"];
   }
   if (typeof source.rate === "number" && Number.isFinite(source.rate)) {
     patch.rate = Math.min(1.2, Math.max(0.5, source.rate));
