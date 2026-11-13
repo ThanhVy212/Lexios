@@ -38,6 +38,9 @@ import { dateKey } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ account */
 
+/** Fired when the account's progress (and its achievement record) is wiped. */
+export const PROGRESS_RESET_EVENT = "lexio:progress-reset";
+
 interface AuthContextValue {
   user: AuthUser | null;
   /** False until the first session probe resolved (avoids a sign-in flash). */
@@ -173,9 +176,25 @@ function touchLog(state: ProgressState, patch: Partial<Omit<StudyLog, "date">>):
         wrong: current.wrong + (patch.wrong ?? 0),
         spellingCorrect: (current.spellingCorrect ?? 0) + (patch.spellingCorrect ?? 0),
         spellingWrong: (current.spellingWrong ?? 0) + (patch.spellingWrong ?? 0),
+        games: (current.games ?? 0) + (patch.games ?? 0),
+        reviewAnswers: (current.reviewAnswers ?? 0) + (patch.reviewAnswers ?? 0),
+        onTime: (current.onTime ?? 0) + (patch.onTime ?? 0),
+        early: (current.early ?? 0) + (patch.early ?? 0),
+        late: (current.late ?? 0) + (patch.late ?? 0),
       },
     },
   };
+}
+
+/**
+ * The early-bird/night-owl windows, read from the device clock. The API gets the
+ * same hour so the server copy of the day agrees with this one.
+ */
+function hourPatch(): Partial<StudyLog> {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour < 7) return { early: 1 };
+  if (hour >= 22 || hour < 4) return { late: 1 };
+  return {};
 }
 
 /** Word metadata travels to the API so dashboards can render without a join. */
@@ -201,6 +220,8 @@ interface ProgressContextValue {
   reviewWord: (wordId: string, correct: boolean, meta?: WordMeta) => void;
   logPractice: (correct: boolean, count?: number) => void;
   logSpelling: (correct: boolean) => void;
+  /** Bumps today's finished-round counter (the session API records the rest). */
+  logGameRound: () => void;
   spelling: SpellingStats;
   resetProgress: () => void;
   getWordProgress: (wordId: string) => WordProgress | undefined;
@@ -267,7 +288,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const record = newWordProgress(wordId, new Date(), meta);
         return touchLog(
           { ...current, wordProgress: { ...current.wordProgress, [wordId]: record } },
-          { newWords: 1, correct: 1 }
+          { newWords: 1, correct: 1, ...hourPatch() }
         );
       });
       if (userId) learnWordOnServer(wordId, metaBody(meta)).catch(() => {});
@@ -283,13 +304,24 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           const record = newWordProgress(wordId, new Date(), meta);
           return touchLog(
             { ...current, wordProgress: { ...current.wordProgress, [wordId]: record } },
-            { newWords: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+            { newWords: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1, ...hourPatch() }
           );
         }
+        // Mirrors the server: only an answer given while the word was already
+        // due counts as an on-time review.
+        const dueAt = existing.nextReviewAt ? new Date(existing.nextReviewAt).getTime() : Number.NaN;
+        const onTime = Number.isFinite(dueAt) && dueAt <= Date.now();
         const updated = reviewWordProgress(existing, correct, new Date(), meta);
         return touchLog(
           { ...current, wordProgress: { ...current.wordProgress, [wordId]: updated } },
-          { reviews: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1 }
+          {
+            reviews: 1,
+            reviewAnswers: 1,
+            onTime: onTime ? 1 : 0,
+            correct: correct ? 1 : 0,
+            wrong: correct ? 0 : 1,
+            ...hourPatch(),
+          }
         );
       });
       if (userId) reviewWordOnServer(wordId, correct, metaBody(meta)).catch(() => {});
@@ -304,6 +336,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           reviews: count,
           correct: correct ? count : 0,
           wrong: correct ? 0 : count,
+          ...hourPatch(),
         })
       );
       if (userId) logPracticeOnServer(correct, count).catch(() => {});
@@ -314,16 +347,33 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const logSpelling = useCallback(
     (correct: boolean) => {
       setProgress((current) =>
-        touchLog(current, { spellingCorrect: correct ? 1 : 0, spellingWrong: correct ? 0 : 1 })
+        touchLog(current, {
+          spellingCorrect: correct ? 1 : 0,
+          spellingWrong: correct ? 0 : 1,
+          ...hourPatch(),
+        })
       );
       if (userId) logSpellingOnServer(correct).catch(() => {});
     },
     [userId]
   );
 
+  /**
+   * Local half of a finished game round. The session endpoint adds the rest
+   * (per-mode record and the cross-round streaks), but the daily counters are
+   * touched here too so the marathon plates move without a reload.
+   */
+  const logGameRound = useCallback(() => {
+    setProgress((current) => touchLog(current, { games: 1, ...hourPatch() }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setProgress(EMPTY_PROGRESS);
-    if (userId) resetProgressOnServer().catch(() => {});
+    if (!userId) return;
+    resetProgressOnServer().catch(() => {});
+    // The server wipes the collection with the progress, so the achievements
+    // provider is told to refetch instead of showing stale claims.
+    window.dispatchEvent(new Event(PROGRESS_RESET_EVENT));
   }, [userId]);
 
   const getWordProgress = useCallback(
@@ -415,6 +465,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reviewWord,
       logPractice,
       logSpelling,
+      logGameRound,
       spelling,
       resetProgress,
       getWordProgress,
@@ -432,6 +483,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reviewWord,
       logPractice,
       logSpelling,
+      logGameRound,
       spelling,
       resetProgress,
       getWordProgress,

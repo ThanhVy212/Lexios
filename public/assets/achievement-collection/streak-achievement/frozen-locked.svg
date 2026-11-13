@@ -1,0 +1,184 @@
+<svg width="224" height="244" viewBox="0 0 224 244" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+@keyframes kf_Frost_crystal_0_transform_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(18px) translateY(34px) translate(11.5px, 11.307px) scaleX(0.82) scaleY(0.82) translate(-11.5px, -11.307px);
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(18px) translateY(34px) translate(11.5px, 11.307px) scaleX(1.12) scaleY(1.12) translate(-11.5px, -11.307px);
+  }
+  100% {
+    transform: translateX(18px) translateY(34px) translate(11.5px, 11.307px) scaleX(0.82) scaleY(0.82) translate(-11.5px, -11.307px);
+  }
+}
+@keyframes kf_Frost_crystal_0_opacity_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.144;
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.384;
+  }
+  100% {
+    opacity: 0.144;
+  }
+}
+#Frost_crystal_0 {
+  transform-origin: 0 0;
+  animation:
+    kf_Frost_crystal_0_transform_0 2s linear infinite,
+    kf_Frost_crystal_0_opacity_0 2s linear infinite;
+}
+@keyframes kf_Frost_crystal_1_transform_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(123px) translateY(75px) translate(13px, 12.782px) scaleX(0.82) scaleY(0.82) translate(-13px, -12.782px);
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(123px) translateY(75px) translate(13px, 12.782px) scaleX(1.12) scaleY(1.12) translate(-13px, -12.782px);
+  }
+  100% {
+    transform: translateX(123px) translateY(75px) translate(13px, 12.782px) scaleX(0.82) scaleY(0.82) translate(-13px, -12.782px);
+  }
+}
+@keyframes kf_Frost_crystal_1_opacity_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.144;
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.384;
+  }
+  100% {
+    opacity: 0.144;
+  }
+}
+#Frost_crystal_1 {
+  transform-origin: 0 0;
+  animation:
+    kf_Frost_crystal_1_transform_0 2s linear infinite,
+    kf_Frost_crystal_1_opacity_0 2s linear infinite;
+}
+@keyframes kf_Frost_crystal_2_transform_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(70px) translateY(160px) translate(14.5px, 14.257px) scaleX(0.82) scaleY(0.82) translate(-14.5px, -14.257px);
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(70px) translateY(160px) translate(14.5px, 14.257px) scaleX(1.12) scaleY(1.12) translate(-14.5px, -14.257px);
+  }
+  100% {
+    transform: translateX(70px) translateY(160px) translate(14.5px, 14.257px) scaleX(0.82) scaleY(0.82) translate(-14.5px, -14.257px);
+  }
+}
+@keyframes kf_Frost_crystal_2_opacity_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.144;
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    opacity: 0.384;
+  }
+  100% {
+    opacity: 0.144;
+  }
+}
+#Frost_crystal_2 {
+  transform-origin: 0 0;
+  animation:
+    kf_Frost_crystal_2_transform_0 2s linear infinite,
+    kf_Frost_crystal_2_opacity_0 2s linear infinite;
+}
+@keyframes kf_Icon____Ch__a_m____kh__a____M___c_0_transform_0 {
+  0% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(77.42px) translateY(94.8px) translate(34.58px, 58.48px) rotate(0rad) scaleX(1) scaleY(1) translate(-34.58px, -58.48px);
+  }
+  50% {
+    animation-timing-function: ease-in-out;
+    transform: translateX(77.42px) translateY(94.8px) translate(34.58px, 58.48px) rotate(-0.087rad) scaleX(1.04) scaleY(1.04) translate(-34.58px, -58.48px);
+  }
+  100% {
+    transform: translateX(77.42px) translateY(94.8px) translate(34.58px, 58.48px) rotate(0rad) scaleX(1) scaleY(1) translate(-34.58px, -58.48px);
+  }
+}
+#Icon____Ch__a_m____kh__a____M___c_0 {
+  transform-origin: 0 0;
+  animation: kf_Icon____Ch__a_m____kh__a____M___c_0_transform_0 2s linear infinite;
+}
+</style>
+<g id="Full_badge____Ch__a_m____kh__a" clip-path="url(#clip0_26_2438)">
+<g id="Background____Ch__a_m____kh__a____M___c_0" transform="translate(26 28)">
+<g id="Vi___n_khi__n">
+<path id="shield-outer-edge" d="M86 0C114.667 0 140.646 6.27083 162.146 17.9167C169.312 21.5 172 27.7708 172 36.7292L168.417 108.396C166.625 151.396 134.375 183.646 86 210.521C37.625 183.646 5.375 151.396 3.58333 108.396L0 36.7292C0 27.7708 2.6875 21.5 9.85417 17.9167C31.3542 6.27083 57.3333 0 86 0Z" fill="#252E3A" stroke="#435165" stroke-width="2.6875" stroke-linejoin="round"/>
+<path id="shield-copper-rim" transform="translate(3.58333 3.58333)" d="M82.4167 0C110.187 0 135.271 6.27083 155.875 17.9167C162.146 21.5 164.833 25.9792 164.833 34.0417L161.25 103.021C159.458 143.333 128.104 175.583 82.4167 201.562C36.7292 175.583 5.375 143.333 3.58333 103.021L0 34.0417C0 25.9792 2.6875 21.5 8.95833 17.9167C29.5625 6.27083 54.6458 0 82.4167 0Z" fill="#2B3543"/>
+<path id="shield-top-bevel" transform="translate(3.58333 3.58333)" d="M82.4167 0C110.187 0 135.271 6.27083 155.875 17.9167C162.146 21.5 164.833 25.9792 164.833 34.0417L161.25 103.021C159.458 121.833 153.187 137.062 142.437 151.396L149.604 101.229L153.187 36.7292C154.083 32.25 152.292 29.5625 146.917 26.875C128.104 17.0208 105.708 11.6458 82.4167 11.6458C59.125 11.6458 36.7292 17.0208 17.9167 26.875C12.5417 29.5625 10.75 32.25 11.6458 36.7292L15.2292 101.229L22.3958 151.396C11.6458 137.062 5.375 121.833 3.58333 103.021L0 34.0417C0 25.9792 2.6875 21.5 8.95833 17.9167C29.5625 6.27083 54.6458 0 82.4167 0Z" fill="#343F4F"/>
+<path id="shield-inner-bevel" transform="translate(15.8967 17.0208)" d="M70.1033 0C94.2908 0 116.687 5.375 135.499 15.2292C139.082 17.0208 140.874 20.6042 139.978 25.9792L136.395 88.6875C134.603 124.521 107.728 151.396 70.1033 173.792C32.4783 151.396 5.60329 124.521 3.81162 88.6875L0.228289 25.9792C-0.667545 20.6042 1.12412 17.0208 4.70746 15.2292C23.52 5.375 45.9158 0 70.1033 0Z" fill="#222B37" stroke="#435165" stroke-width="1.79167"/>
+<path id="shield-empty-center" transform="translate(25.9792 26.875)" d="M60.0208 0C82.4167 0 103.021 4.47917 120.042 13.4375L116.458 77.9375C114.667 108.396 93.1667 133.479 60.0208 154.083C26.875 133.479 5.375 108.396 3.58333 77.9375L0 13.4375C17.0208 4.47917 37.625 0 60.0208 0Z" fill="#1A2029" stroke="#3D4A5C" stroke-width="2.6875"/>
+<path id="shield-rim-glints" transform="translate(9.85417 10.75)" d="M8.95833 14.3333C25.0833 6.27083 43 0.895833 60.9167 0M0 30.4583L2.6875 71.6667" stroke="#3C4A5C" stroke-width="3.58333" stroke-linecap="round"/>
+<path id="shield-tip-highlight" transform="translate(51.0625 175.583)" d="M0 0C10.75 8.95833 22.3958 17.0208 34.9375 24.1875C47.4792 17.0208 59.125 8.95833 69.875 0" stroke="#435165" stroke-width="2.6875" stroke-linecap="round"/>
+</g>
+<g id="Frost_crystal_0" opacity="0.153281" transform="translate(18 34)">
+<path id="crystal-arm-top" transform="translate(8.08434)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-right" transform="translate(19.5843 2.69546) rotate(60)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-right" transform="translate(23 14.0025) rotate(120)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-arm-bottom" transform="matrix(-1 0 0 -1 14.9157 22.614)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-left" transform="translate(3.41566 19.9186) rotate(-120)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-left" transform="translate(0 8.61156) rotate(-60)" d="M2.47341 11.307V6.71355L0 4.35792V2.82676H0.942252L2.47341 4.35792V1.17781L3.41566 0L4.35792 1.17781V4.35792L5.88907 2.82676H6.83133V4.35792L4.35792 6.71355V11.307H2.47341Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-ridges" transform="translate(3.2553 1.76672)" d="M8.2447 0V9.5403M8.2447 9.5403L16.4894 4.82904M8.2447 9.5403L16.4894 14.2516M8.2447 9.5403V19.0806M8.2447 9.5403L0 14.2516M8.2447 9.5403L0 4.82904M5.53573 1.8845L8.2447 4.59348L10.9537 1.8845M16.2538 7.89136L12.6026 7.06689L13.6627 3.29788M13.6627 15.7827L12.6026 12.0137L16.2538 11.1892M10.9537 17.1961L8.2447 14.4871L5.53573 17.1961M0.235563 11.1892L3.88679 12.0137L2.82676 15.7827M2.82676 3.29788L3.88679 7.06689L0.235563 7.89136" stroke="#46556A" stroke-width="0.588907" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="crystal-center" transform="translate(9.6155 9.18696)" d="M1.8845 0L3.76901 1.06003V3.1801L1.8845 4.24013L0 3.1801V1.06003L1.8845 0Z" fill="#394658" stroke="#46556A" stroke-width="0.353345" stroke-linejoin="round"/>
+<path id="crystal-center-facet" transform="translate(10.0866 9.65808)" d="M1.41338 0L2.82676 0.82447L1.41338 1.64894L0 0.82447L1.41338 0Z" fill="#46556A"/>
+<path id="crystal-center-shade" transform="translate(11.5 10.4826)" d="M0 0.82447L1.41338 0V1.64894L0 2.47341V0.82447Z" fill="#303B4A"/>
+</g>
+<g id="Frost_crystal_1" opacity="0.153281" transform="translate(123 75)">
+<path id="crystal-arm-top_2" transform="translate(9.13881)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-right_2" transform="translate(22.1388 3.04704) rotate(60)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-right_2" transform="translate(26 15.8289) rotate(120)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-arm-bottom_2" transform="matrix(-1 0 0 -1 16.8612 25.5637)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-left_2" transform="translate(3.86118 22.5167) rotate(-120)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-left_2" transform="translate(0 9.73481) rotate(-60)" d="M2.79603 12.7819V7.58923L0 4.92634V3.19546H1.06515L2.79603 4.92634V1.33144L3.86118 0L4.92634 1.33144V4.92634L6.65721 3.19546H7.72237V4.92634L4.92634 7.58923V12.7819H2.79603Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-ridges_2" transform="translate(3.6799 1.99716)" d="M9.3201 0V10.7847M9.3201 10.7847L18.6402 5.45892M9.3201 10.7847L18.6402 16.1105M9.3201 10.7847V21.5694M9.3201 10.7847L0 16.1105M9.3201 10.7847L0 5.45892M6.25778 2.13031L9.3201 5.19263L12.3824 2.13031M18.3739 8.92067L14.2464 7.98866L15.4447 3.72804M15.4447 17.8413L14.2464 13.5807L18.3739 12.6487M12.3824 19.4391L9.3201 16.3767L6.25778 19.4391M0.266289 12.6487L4.39376 13.5807L3.19546 17.8413M3.19546 3.72804L4.39376 7.98866L0.266289 8.92067" stroke="#46556A" stroke-width="0.665722" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="crystal-center_2" transform="translate(10.8697 10.3853)" d="M2.13031 0L4.26062 1.1983V3.5949L2.13031 4.79319L0 3.5949V1.1983L2.13031 0Z" fill="#394658" stroke="#46556A" stroke-width="0.399433" stroke-linejoin="round"/>
+<path id="crystal-center-facet_2" transform="translate(11.4023 10.9178)" d="M1.59773 0L3.19546 0.93201L1.59773 1.86402L0 0.93201L1.59773 0Z" fill="#46556A"/>
+<path id="crystal-center-shade_2" transform="translate(13 11.8498)" d="M0 0.93201L1.59773 0V1.86402L0 2.79603V0.93201Z" fill="#303B4A"/>
+</g>
+<g id="Frost_crystal_2" opacity="0.153281" transform="translate(70 160)">
+<path id="crystal-arm-top_3" transform="translate(10.1933)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-right_3" transform="translate(24.6933 3.39862) rotate(60)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-right_3" transform="translate(29 17.6553) rotate(120)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-arm-bottom_3" transform="matrix(-1 0 0 -1 18.8067 28.5134)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-left_3" transform="translate(4.30671 25.1147) rotate(-120)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-left_3" transform="translate(0 10.8581) rotate(-60)" d="M3.11865 14.2567V8.4649L0 5.49476V3.56417H1.18806L3.11865 5.49476V1.48507L4.30671 0L5.49476 1.48507V5.49476L7.42536 3.56417H8.61341V5.49476L5.49476 8.4649V14.2567H3.11865Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-ridges_3" transform="translate(4.1045 2.22761)" d="M10.3955 0V12.0291M10.3955 12.0291L20.791 6.08879M10.3955 12.0291L20.791 17.9694M10.3955 12.0291V24.0582M10.3955 12.0291L0 17.9694M10.3955 12.0291L0 6.08879M6.97983 2.37611L10.3955 5.79178L13.8112 2.37611M20.494 9.94998L15.8903 8.91043L17.2268 4.1582M17.2268 19.9L15.8903 15.1477L20.494 14.1082M13.8112 21.682L10.3955 18.2664L6.97983 21.682M0.297014 14.1082L4.90073 15.1477L3.56417 19.9M3.56417 4.1582L4.90073 8.91043L0.297014 9.94998" stroke="#46556A" stroke-width="0.742536" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="crystal-center_3" transform="translate(12.1239 11.5836)" d="M2.37611 0L4.75223 1.33656V4.00969L2.37611 5.34626L0 4.00969V1.33656L2.37611 0Z" fill="#394658" stroke="#46556A" stroke-width="0.445521" stroke-linejoin="round"/>
+<path id="crystal-center-facet_3" transform="translate(12.7179 12.1776)" d="M1.78209 0L3.56417 1.03955L1.78209 2.0791L0 1.03955L1.78209 0Z" fill="#46556A"/>
+<path id="crystal-center-shade_3" transform="translate(14.5 13.2171)" d="M0 1.03955L1.78209 0V2.0791L0 3.11865V1.03955Z" fill="#303B4A"/>
+</g>
+</g>
+<g id="Icon____Ch__a_m____kh__a____M___c_0" transform="translate(77.4197 94.8)">
+<path id="crystal-arm-top_4" transform="translate(24.3094)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-right_4" transform="translate(58.8897 8.1052) rotate(60)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-right_4" transform="translate(69.1606 42.1052) rotate(120)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-arm-bottom_4" transform="matrix(-1 0 0 -1 44.8511 68)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-arm-lower-left_4" transform="translate(10.2708 59.8948) rotate(-120)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-arm-upper-left_4" transform="translate(0 25.8948) rotate(-60)" d="M7.4375 34V20.1875L0 13.1042V8.5H2.83333L7.4375 13.1042V3.54167L10.2708 0L13.1042 3.54167V13.1042L17.7083 8.5H20.5417V13.1042L13.1042 20.1875V34H7.4375Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-ridges_4" transform="translate(9.78861 5.3125)" d="M24.7917 0V28.6875M24.7917 28.6875L49.5833 14.5208M24.7917 28.6875L49.5833 42.8542M24.7917 28.6875V57.375M24.7917 28.6875L0 42.8542M24.7917 28.6875L0 14.5208M16.6458 5.66667L24.7917 13.8125L32.9375 5.66667M48.875 23.7292L37.8958 21.25L41.0833 9.91667M41.0833 47.4583L37.8958 36.125L48.875 33.6458M32.9375 51.7083L24.7917 43.5625L16.6458 51.7083M0.708333 33.6458L11.6875 36.125L8.5 47.4583M8.5 9.91667L11.6875 21.25L0.708333 23.7292" stroke="#46556A" stroke-width="1.77083" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="crystal-center_4" transform="translate(28.9136 27.625)" d="M5.66667 0L11.3333 3.1875V9.5625L5.66667 12.75L0 9.5625V3.1875L5.66667 0Z" fill="#394658" stroke="#46556A" stroke-width="1.0625" stroke-linejoin="round"/>
+<path id="crystal-center-facet_4" transform="translate(30.3303 29.0417)" d="M4.25 0L8.5 2.47917L4.25 4.95833L0 2.47917L4.25 0Z" fill="#46556A"/>
+<path id="crystal-center-shade_4" transform="translate(34.5803 31.5208)" d="M0 2.47917L4.25 0V4.95833L0 7.4375V2.47917Z" fill="#303B4A"/>
+</g>
+<path id="Streak_value" transform="translate(103 187)" d="M8.60263 24.3995C7.07564 24.3936 5.76172 24.0178 4.66087 23.272C3.56593 22.5263 2.72254 21.4461 2.13068 20.0316C1.54474 18.6171 1.25473 16.9155 1.26065 14.9268C1.26065 12.9441 1.55362 11.2544 2.13956 9.8576C2.73142 8.46082 3.57481 7.39844 4.66974 6.67045C5.7706 5.93655 7.08156 5.5696 8.60263 5.5696C10.1237 5.5696 11.4317 5.93655 12.5266 6.67045C13.6275 7.40436 14.4738 8.4697 15.0657 9.86648C15.6576 11.2573 15.9505 12.9441 15.9446 14.9268C15.9446 16.9214 15.6487 18.6259 15.0568 20.0405C14.4709 21.455 13.6304 22.5352 12.5355 23.2809C11.4406 24.0266 10.1296 24.3995 8.60263 24.3995ZM8.60263 21.2124C9.64429 21.2124 10.4759 20.6886 11.0973 19.641C11.7188 18.5934 12.0265 17.022 12.0206 14.9268C12.0206 13.5478 11.8786 12.3996 11.5945 11.4822C11.3163 10.5649 10.9197 9.87535 10.4048 9.41371C9.89583 8.95206 9.2951 8.72124 8.60263 8.72124C7.56688 8.72124 6.73828 9.23911 6.11683 10.2749C5.49538 11.3106 5.1817 12.8613 5.17578 14.9268C5.17578 16.3236 5.31487 17.4896 5.59304 18.4247C5.87713 19.3539 6.27663 20.0523 6.79155 20.5199C7.30646 20.9815 7.91016 21.2124 8.60263 21.2124Z" fill="#526177"/>
+</g>
+<defs>
+<clipPath id="clip0_26_2438">
+<rect width="224" height="244" fill="white"/>
+</clipPath>
+</defs>
+</svg>

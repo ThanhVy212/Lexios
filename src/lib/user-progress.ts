@@ -10,6 +10,7 @@ import {
   type WordProgress,
 } from "@/lib/types";
 import { dateKey } from "@/lib/utils";
+import { recordReviewAnswerStreak } from "@/lib/user-stats";
 
 interface StoredProgress {
   wordId: string;
@@ -34,6 +35,11 @@ interface StoredLog {
   wrong?: number;
   spellingCorrect?: number;
   spellingWrong?: number;
+  games?: number;
+  reviewAnswers?: number;
+  onTime?: number;
+  early?: number;
+  late?: number;
 }
 
 const EMPTY: ProgressState = { wordProgress: {}, logs: {} };
@@ -69,6 +75,11 @@ function toStudyLog(log: StoredLog): StudyLog {
     wrong: log.wrong ?? 0,
     spellingCorrect: log.spellingCorrect ?? 0,
     spellingWrong: log.spellingWrong ?? 0,
+    games: log.games ?? 0,
+    reviewAnswers: log.reviewAnswers ?? 0,
+    onTime: log.onTime ?? 0,
+    early: log.early ?? 0,
+    late: log.late ?? 0,
   };
 }
 
@@ -125,11 +136,20 @@ export async function getUserProgress(userId: string): Promise<ProgressState> {
   }
 }
 
-/** Upserts today's counters for this account. */
-async function incrementLog(userId: string, patch: Partial<Omit<StudyLog, "date">>) {
+/**
+ * Upserts today's counters for this account. `hour` is the learner's local
+ * clock (the server may sit in another timezone), and only stamps the daytime
+ * windows the habits are measured on.
+ */
+async function incrementLog(userId: string, patch: Partial<Omit<StudyLog, "date">>, hour?: number) {
   const inc: Record<string, number> = {};
   for (const [key, value] of Object.entries(patch)) {
     if (typeof value === "number" && value !== 0) inc[key] = value;
+  }
+  if (typeof hour === "number" && Number.isFinite(hour)) {
+    const at = ((Math.floor(hour) % 24) + 24) % 24;
+    if (at >= 4 && at < 7) inc.early = 1;
+    else if (at >= 22 || at < 4) inc.late = 1;
   }
   if (!Object.keys(inc).length) return;
 
@@ -138,7 +158,7 @@ async function incrementLog(userId: string, patch: Partial<Omit<StudyLog, "date"
 }
 
 /** Adds a word to the schedule the first time it is learned. */
-export async function learnWordForUser(userId: string, wordId: string, meta: WordMeta = {}) {
+export async function learnWordForUser(userId: string, wordId: string, meta: WordMeta = {}, hour?: number) {
   await connectDB();
   const record = newWordProgress(wordId, new Date(), meta);
   const result = await UserProgressModel.updateOne(
@@ -153,7 +173,7 @@ export async function learnWordForUser(userId: string, wordId: string, meta: Wor
     { upsert: true }
   );
   if (result.upsertedCount) {
-    await incrementLog(userId, { newWords: 1, correct: 1 });
+    await incrementLog(userId, { newWords: 1, correct: 1 }, hour);
   }
 }
 
@@ -162,7 +182,8 @@ export async function reviewWordForUser(
   userId: string,
   wordId: string,
   correct: boolean,
-  meta: WordMeta = {}
+  meta: WordMeta = {},
+  hour?: number
 ) {
   await connectDB();
   const existing = await UserProgressModel.findOne({ userId, wordId }).lean<StoredProgress | null>();
@@ -182,14 +203,23 @@ export async function reviewWordForUser(
       { upsert: true }
     );
     if (result.upsertedCount) {
-      await incrementLog(userId, {
-        newWords: 1,
-        correct: correct ? 1 : 0,
-        wrong: correct ? 0 : 1,
-      });
+      await incrementLog(
+        userId,
+        {
+          newWords: 1,
+          correct: correct ? 1 : 0,
+          wrong: correct ? 0 : 1,
+        },
+        hour
+      );
     }
     return;
   }
+
+  // A word counts as on time while its scheduled review was already due; the
+  // habit plates must not be farmable by re-answering words ahead of schedule.
+  const dueAt = existing.nextReviewAt ? new Date(existing.nextReviewAt).getTime() : Number.NaN;
+  const onTime = Number.isFinite(dueAt) && dueAt <= Date.now();
 
   const updated = reviewWordProgress(toWordProgress(existing), correct, new Date(), meta);
   await UserProgressModel.updateOne(
@@ -209,29 +239,50 @@ export async function reviewWordForUser(
       },
     }
   );
-  await incrementLog(userId, {
-    reviews: 1,
-    correct: correct ? 1 : 0,
-    wrong: correct ? 0 : 1,
-  });
+  await incrementLog(
+    userId,
+    {
+      reviews: 1,
+      reviewAnswers: 1,
+      onTime: onTime ? 1 : 0,
+      correct: correct ? 1 : 0,
+      wrong: correct ? 0 : 1,
+    },
+    hour
+  );
+  await recordReviewAnswerStreak(userId, correct);
 }
 
-export async function logPracticeForUser(userId: string, correct: boolean, count = 1) {
+export async function logPracticeForUser(userId: string, correct: boolean, count = 1, hour?: number) {
   await connectDB();
   const size = Math.min(500, Math.max(1, Math.round(count)));
-  await incrementLog(userId, {
-    reviews: size,
-    correct: correct ? size : 0,
-    wrong: correct ? 0 : size,
-  });
+  await incrementLog(
+    userId,
+    {
+      reviews: size,
+      correct: correct ? size : 0,
+      wrong: correct ? 0 : size,
+    },
+    hour
+  );
 }
 
-export async function logSpellingForUser(userId: string, correct: boolean) {
+/** One finished game round; the daily counter behind the marathon plates. */
+export async function logGamePlayForUser(userId: string, hour?: number) {
   await connectDB();
-  await incrementLog(userId, {
-    spellingCorrect: correct ? 1 : 0,
-    spellingWrong: correct ? 0 : 1,
-  });
+  await incrementLog(userId, { games: 1 }, hour);
+}
+
+export async function logSpellingForUser(userId: string, correct: boolean, hour?: number) {
+  await connectDB();
+  await incrementLog(
+    userId,
+    {
+      spellingCorrect: correct ? 1 : 0,
+      spellingWrong: correct ? 0 : 1,
+    },
+    hour
+  );
 }
 
 /** Clears the schedule and calendar of one account (custom words are kept). */

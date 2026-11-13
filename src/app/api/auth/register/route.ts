@@ -44,9 +44,10 @@ export async function POST(request: Request) {
       provider: "local",
     });
 
-    // Every account owns a private word collection; create it up front.
-    await ensureUserWordsCollection(created._id.toString()).catch((error) => {
-      console.error("[lexio] could not create the account word collection:", error);
+    // The personal word collection is shared by every account; make sure it
+    // exists (and is indexed) before the first word is added.
+    await ensureUserWordsCollection().catch((error) => {
+      console.error("[lexio] could not prepare the word collections:", error);
     });
 
     const stored = created.toObject() as unknown as StoredUser;

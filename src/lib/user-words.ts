@@ -3,103 +3,101 @@ import { connectDB } from "@/lib/db";
 import type { Word } from "@/lib/types";
 
 /**
- * Personal words never enter the shared dictionary. Every account owns a
- * physical collection (`user_words_<id>`) that is merged with `words` at read
- * time, so two accounts can hold the same spelling without colliding.
+ * Personal words never enter the shared dictionary. The app keeps two word
+ * collections: `words` is the curated dictionary every account reads, and
+ * `user_words` holds the words learners add themselves — one row per word,
+ * tagged with the owner's `userId`, so two accounts can hold the same spelling
+ * (or even the same id) without colliding.
  */
-const USER_WORDS_PREFIX = "user_words_";
+export const USER_WORDS_COLLECTION = "user_words";
 
-/** Collections whose indexes were already ensured by this process. */
-const prepared = new Set<string>();
+/** Set once this process created the collection's indexes. */
+let prepared = false;
 
 export function isValidUserId(userId: string) {
   return /^[A-Za-z0-9_-]{1,64}$/.test(userId);
 }
 
-export function userWordsCollectionName(userId: string) {
-  return `${USER_WORDS_PREFIX}${userId}`;
-}
-
-/** Collection name for a query pipeline, or `null` for guests / bad ids. */
-export function userWordsCollectionFor(userId?: string | null) {
-  return userId && isValidUserId(userId) ? userWordsCollectionName(userId) : null;
-}
-
-async function rawCollection(name: string): Promise<Collection<Document> | null> {
+async function userWords(): Promise<Collection<Document> | null> {
   const db = await connectDB();
-  return db?.connection.db?.collection(name) ?? null;
+  return db?.connection.db?.collection(USER_WORDS_COLLECTION) ?? null;
 }
 
 /**
- * Creates the account's collection (and its indexes) the first time it is
- * needed. MongoDB would create it on the first insert anyway; doing it here
- * lets the word APIs union an empty-but-initialised collection.
+ * Creates the shared collection (and its indexes) the first time it is needed.
+ * MongoDB would create it on the first insert anyway; doing it here lets the
+ * word APIs union an empty-but-initialised collection.
  */
-export async function ensureUserWordsCollection(userId: string) {
-  if (!isValidUserId(userId)) return null;
-  const name = userWordsCollectionName(userId);
-  const collection = await rawCollection(name);
+export async function ensureUserWordsCollection() {
+  const collection = await userWords();
   if (!collection) return null;
-  if (prepared.has(name)) return collection;
+  if (prepared) return collection;
 
   try {
-    await collection.createIndex({ id: 1 }, { unique: true, name: "id_unique" });
-    await collection.createIndex({ topic: 1, level: 1 }, { name: "topic_level" });
-    await collection.createIndex({ word: 1 }, { name: "word_lookup" });
-    prepared.add(name);
+    // `id` is unique per account, never globally: the shared dictionary owns
+    // the global ids, this collection only scopes them to their owner.
+    await collection.createIndex({ userId: 1, id: 1 }, { unique: true, name: "user_id_unique" });
+    await collection.createIndex({ userId: 1, topic: 1, level: 1 }, { name: "user_topic_level" });
+    await collection.createIndex({ userId: 1, word: 1 }, { name: "user_word_lookup" });
+    prepared = true;
   } catch (error) {
     // A concurrent request may have created the same indexes first.
     const code = (error as { code?: number }).code;
-    if (code === 85 || code === 86) prepared.add(name);
+    if (code === 85 || code === 86) prepared = true;
     else throw error;
   }
   return collection;
 }
 
+/** Owner scoping is added here, so callers only ever pass the word's own key. */
+const OWNER_PROJECTION = { _id: 0, userId: 0 } as const;
+
 export async function findUserWord(userId: string, id: string): Promise<Word | null> {
   if (!isValidUserId(userId)) return null;
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return null;
-  const doc = await collection.findOne({ id }, { projection: { _id: 0 } });
+  const doc = await collection.findOne({ userId, id }, { projection: OWNER_PROJECTION });
   return (doc as unknown as Word) ?? null;
 }
 
 export async function findUserWords(userId: string, ids: string[]) {
   if (!isValidUserId(userId) || !ids.length) return [];
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return [];
-  return collection.find({ id: { $in: ids } }, { projection: { _id: 0 } }).toArray();
+  return collection
+    .find({ userId, id: { $in: ids } }, { projection: OWNER_PROJECTION })
+    .toArray();
 }
 
 export async function insertUserWord(userId: string, word: Word) {
-  const collection = await ensureUserWordsCollection(userId);
+  const collection = await ensureUserWordsCollection();
   if (!collection) throw new Error("MONGODB_URI is not configured");
-  await collection.insertOne({ ...word } as Document);
+  await collection.insertOne({ ...word, userId } as Document);
   return word;
 }
 
 export async function updateUserWord(userId: string, id: string, patch: Partial<Word>) {
   if (!isValidUserId(userId)) return null;
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return null;
-  const result = await collection.updateOne({ id }, { $set: patch as Document });
+  const result = await collection.updateOne({ userId, id }, { $set: patch as Document });
   if (!result.matchedCount) return null;
   return findUserWord(userId, id);
 }
 
 export async function deleteUserWord(userId: string, id: string) {
   if (!isValidUserId(userId)) return false;
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return false;
-  const result = await collection.deleteOne({ id });
+  const result = await collection.deleteOne({ userId, id });
   return result.deletedCount > 0;
 }
 
 export async function countUserWords(userId: string, filter: Record<string, unknown> = {}) {
   if (!isValidUserId(userId)) return 0;
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return 0;
-  return collection.countDocuments(filter);
+  return collection.countDocuments({ ...filter, userId });
 }
 
 export async function aggregateUserWords(
@@ -107,14 +105,23 @@ export async function aggregateUserWords(
   pipeline: Record<string, unknown>[]
 ): Promise<Record<string, unknown>[]> {
   if (!isValidUserId(userId)) return [];
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return [];
-  return collection.aggregate(pipeline).toArray();
+  return collection.aggregate([{ $match: { userId } }, ...pipeline]).toArray();
 }
 
+/**
+ * Writes personal words in one round trip. Every filter is scoped to its owner
+ * here, so callers build operations with the word's own key only.
+ */
 export async function bulkWriteUserWords(userId: string, operations: Record<string, unknown>[]) {
   if (!isValidUserId(userId) || !operations.length) return;
-  const collection = await rawCollection(userWordsCollectionName(userId));
+  const collection = await userWords();
   if (!collection) return;
-  await collection.bulkWrite(operations as never[], { ordered: false });
+  const scoped = operations.map((operation) => {
+    const update = (operation as { updateOne?: { filter?: Document } }).updateOne;
+    if (!update) return operation;
+    return { updateOne: { ...update, filter: { ...(update.filter ?? {}), userId } } };
+  });
+  await collection.bulkWrite(scoped as never[], { ordered: false });
 }

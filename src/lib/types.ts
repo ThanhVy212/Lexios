@@ -60,6 +60,16 @@ export interface StudyLog {
   /** Spelling (retype) attempts, tracked separately from meaning accuracy. */
   spellingCorrect?: number;
   spellingWrong?: number;
+  /** Game rounds finished today; one answer-strewn session counts once. */
+  games?: number;
+  /** Answers recorded by the Golden review flow (game drills excluded). */
+  reviewAnswers?: number;
+  /** Reviews answered while the word was already due, so habits stay honest. */
+  onTime?: number;
+  /** Answers given in the 04:00–07:00 window (early-bird habit). */
+  early?: number;
+  /** Answers given in the 22:00–04:00 window (night-owl habit). */
+  late?: number;
 }
 
 /**

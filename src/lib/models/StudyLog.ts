@@ -11,6 +11,12 @@ const StudyLogSchema = new Schema(
     wrong: { type: Number, default: 0 },
     spellingCorrect: { type: Number, default: 0 },
     spellingWrong: { type: Number, default: 0 },
+    /** Finished game rounds, plus the daytime windows the answers fell into. */
+    games: { type: Number, default: 0 },
+    reviewAnswers: { type: Number, default: 0 },
+    onTime: { type: Number, default: 0 },
+    early: { type: Number, default: 0 },
+    late: { type: Number, default: 0 },
   },
   { timestamps: false, versionKey: false }
 );

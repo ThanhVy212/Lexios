@@ -20,8 +20,10 @@ import {
   RotateCcw,
   Search,
   Settings,
+  Trophy,
   X,
 } from "lucide-react";
+import { AchievementCelebration, AchievementToaster } from "@/components/achievements";
 import Logo from "@/components/Logo";
 import StreakBadge from "@/components/StreakBadge";
 import { AvatarContent } from "@/components/ui";
@@ -38,6 +40,7 @@ const NAV = [
   { href: "/games", key: "nav.games", icon: Gamepad2 },
   { href: "/vocabulary", key: "nav.dictionary", icon: LibraryBig },
   { href: "/progress", key: "nav.progress", icon: BarChart3 },
+  { href: "/achievements", key: "nav.achievements", icon: Trophy },
   { href: "/add", key: "nav.add", icon: PlusCircle },
   { href: "/settings", key: "nav.settings", icon: Settings },
 ];
@@ -486,6 +489,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
           })}
         </div>
       </nav>
+
+      {/* Collection overlays: the "goal reached" toast and the claim reward.
+          Both are mounted once, so any screen can raise them. */}
+      <AchievementToaster />
+      <AchievementCelebration />
     </div>
   );
 }

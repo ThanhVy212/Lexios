@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phòng trưng bày thành tựu</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#f3f5fb;--mute:#9aa4bd;--card:#111729;--line:#232b45}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#070a14;color:var(--ink);font-family:"Be Vietnam Pro",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 56px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:#5cc8ff;text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.case{margin-top:18px;padding:16px;border-radius:24px;background:radial-gradient(80% 140% at 50% 0,#1a2548,transparent 70%),#0d1226;border:1px solid var(--line)}
+.casehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;font-weight:700}
+.count{color:#ffd36b}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{position:relative;aspect-ratio:3/4;border-radius:16px;border:1.5px dashed #34406a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#5b678c;font-size:11px;padding:6px;background:#0a0f20}
+.slot.on{border:1px solid var(--c1);border-style:solid;color:var(--ink);cursor:pointer;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c1) 28%,transparent),#0a0f20 70%);box-shadow:0 0 24px -8px var(--c1)}
+.slot .b{width:70%;max-width:84px}.slot span{text-align:center;line-height:1.2;font-weight:600}
+.slot .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.ready{border-color:var(--c1);box-shadow:0 0 28px -10px var(--c1)}
+.top{display:flex;gap:14px;align-items:center}
+.top .b{width:64px;flex:none}.card.locked .b{filter:grayscale(1) brightness(.6);opacity:.7}
+.rar{font-size:11px;font-weight:700;color:var(--c1)}
+.name{font-size:16px;font-weight:700;margin:2px 0}
+.d{font-size:13px;color:var(--mute);line-height:1.45;margin:0}
+.bar{height:6px;border-radius:99px;background:#1b2340;overflow:hidden}.bar i{display:block;height:100%;background:var(--c1)}
+.row{display:flex;gap:8px;margin-top:auto}
+.btn{font:700 14px "Be Vietnam Pro",system-ui,sans-serif;border-radius:12px;padding:11px 12px;cursor:pointer;border:0;flex:1}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pri{background:linear-gradient(180deg,var(--c1),var(--c2));color:#06101c}
+.gho{background:transparent;color:var(--ink);border:1.5px solid #ffffff40}
+.dis{background:#1b2340;color:#6b7699;cursor:not-allowed}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,40px);opacity:0;background:#1b2340;border:1px solid #34406a;padding:10px 16px;border-radius:12px;font-size:14px;transition:.25s;z-index:60}
+.toast.show{transform:translate(-50%,0);opacity:1}
+/* overlay nhận thành tựu */
+.ov{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px calc(32px + env(safe-area-inset-bottom,0px));background:radial-gradient(90% 60% at 50% 36%,var(--c2),transparent 70%),linear-gradient(180deg,#0d1226,#05070d);overflow:hidden}
+.ov.show{display:flex}
+.ov .rays{position:absolute;left:50%;top:36%;width:1100px;height:1100px;margin:-550px 0 0 -550px;z-index:-1;opacity:.5;background:repeating-conic-gradient(var(--c1) 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,#000,transparent 62%);mask:radial-gradient(circle,#000,transparent 62%);animation:spin 60s linear infinite}
+.ov .bigb{width:210px;margin:28px 0 20px;filter:drop-shadow(0 0 30px var(--c1));animation:land .8s cubic-bezier(.2,1.3,.4,1) both}
+.ov .kick{color:var(--c1);font-weight:700}.ov h3{font-size:30px;margin:12px 0 6px}
+.ov .d{max-width:32ch}.ov .acts{display:flex;flex-direction:column;gap:10px;width:min(100%,380px);margin-top:28px}
+.ov .btn{padding:16px;font-size:16px;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes land{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@media (min-width:900px){.slots{gap:16px}.slot .b{max-width:110px}.ov .acts{flex-direction:row}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Hồ sơ</div>
+  <h1>Phòng trưng bày thành tựu</h1>
+  <p class="sub">Chọn tối đa 5 thành tựu để khoe trên hồ sơ của bạn.</p>
+  <section class="case" aria-label="Trưng bày">
+    <div class="casehead"><span>Đang trưng bày</span><span class="count" id="count"></span></div>
+    <div class="slots" id="slots"></div>
+  </section>
+  <h2>Tất cả thành tựu</h2>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovn">
+  <div class="rays"></div>
+  <div class="kick" id="ovk"></div>
+  <div class="bigb" id="ovb"></div>
+  <div class="rar" id="ovr"></div>
+  <h3 id="ovn"></h3><p class="d" id="ovd"></p>
+  <div class="acts"><button class="btn pri" id="a1" type="button"></button><button class="btn gho" id="a2" type="button"></button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const C={Common:['#9fe3e0','#3f7f86'],Rare:['#5cc8ff','#1b6fa8'],Epic:['#b58cff','#5b34b8'],Legendary:['#ffd36b','#b8741a'],Mythic:['#ffa6e0','#e0a43a']};
+// img: điền đường dẫn badge của bạn (vd. 'badges/grand-champion.png'); để trống sẽ hiện khiên mẫu
+const A=[
+{id:1,k:'Common',n:'Game Explorer',d:'Chơi đủ 3 loại game',p:[3,3],s:'claimed'},
+{id:2,k:'Rare',n:'Perfect Trio',d:'Đạt 100% trong 3 game khác nhau',p:[3,3],s:'ready'},
+{id:3,k:'Epic',n:'Knowledge Seeker',d:'Học từ mới, ôn tập và chơi game trong cùng một ngày, liên tục 7 ngày',p:[7,7],s:'ready'},
+{id:4,k:'Legendary',n:'Speed Legend',d:'Tích lũy 1.000 câu trả lời đúng',p:[1000,1000],s:'claimed'},
+{id:5,k:'Legendary',n:'Spelling Legend',d:'Hoàn thành 1.000 câu trả lời chính xác trong chế độ Spelling Challenge.',p:[1000,1000],s:'claimed'},
+{id:6,k:'Epic',n:'Gaming Marathon',d:'Hoàn thành 20 lượt chơi trong một ngày',p:[20,20],s:'claimed'},
+{id:7,k:'Legendary',n:'The Grand Champion',d:'Đạt 100% trong cả 9 game.',p:[6,9],s:'locked'},
+{id:8,k:'Mythic',n:'Legendary All-Star',d:'Mở khóa tất cả thành tựu Legend của các trò chơi trong ứng dụng.',p:[4,9],s:'locked'}
+];
+let pinned=[4,5,1];const $=id=>document.getElementById(id);
+const vars=a=>'--c1:'+C[a.k][0]+';--c2:'+C[a.k][1];
+function badge(a){return a.img?'<img src="'+a.img+'" alt="" style="width:100%;display:block">':
+'<svg viewBox="0 0 210 240" style="width:100%;display:block" aria-hidden="true"><path d="M105 6 198 38V118C198 176 160 214 105 234 50 214 12 176 12 118V38Z" fill="var(--c1)"/><path d="M105 22 184 49V118C184 168 152 200 105 218 58 200 26 168 26 118V49Z" fill="#0d1226"/><polygon fill="var(--c1)" transform="translate(105 120)" points="0,-58 13,-18 55,-18 21,8 33,48 0,24 -33,48 -21,8 -55,-18 -13,-18"/></svg>'}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2000)}
+function render(){
+ $('count').textContent=pinned.length+'/5 vị trí';
+ $('slots').innerHTML=Array.from({length:5},(_,i)=>{const a=A.find(x=>x.id===pinned[i]);
+  return a?'<div class="slot on" style="'+vars(a)+'" data-v="'+a.id+'"><div class="b">'+badge(a)+'</div><span>'+a.n+'</span><button class="x" data-u="'+a.id+'" aria-label="Bỏ trưng bày '+a.n+'">×</button></div>':'<div class="slot"><span style="font-size:22px">+</span><span>Vị trí '+(i+1)+'</span></div>'}).join('');
+ $('grid').innerHTML=A.map(a=>{const pc=Math.round(a.p[0]/a.p[1]*100),pin=pinned.includes(a.id);
+  const acts=a.s==='ready'?'<button class="btn pri" data-c="'+a.id+'">Nhận thành tựu</button>':a.s==='claimed'?'<button class="btn gho" data-v="'+a.id+'">Xem lại</button><button class="btn '+(pin?'pri':'gho')+'" data-p="'+a.id+'">'+(pin?'Đang trưng bày':'Trưng bày')+'</button>':'<button class="btn dis" disabled>Chưa mở khóa</button>';
+  return '<article class="card '+a.s+'" style="'+vars(a)+'"><div class="top"><div class="b">'+badge(a)+'</div><div><div class="rar">'+a.k.toUpperCase()+'</div><div class="name">'+a.n+'</div></div></div><p class="d">'+a.d+'</p>'+(a.s==='claimed'?'':'<div class="bar"><i style="width:'+pc+'%"></i></div>')+'<div class="row">'+acts+'</div></article>'}).join('')}
+function openOv(id,mode){
+ const a=A.find(x=>x.id===id),o=$('ov');o.style.cssText=vars(a);
+ $('ovk').textContent=mode==='claim'?'Thành tựu mới!':'Thành tựu đã đạt';
+ $('ovb').innerHTML=badge(a);$('ovr').textContent=a.k.toUpperCase();$('ovn').textContent=a.n;$('ovd').textContent=a.d;
+ const b1=$('a1'),b2=$('a2');
+ if(mode==='claim'){b1.textContent='Xem thành tựu';b2.textContent='Tiếp tục hành trình';b1.onclick=()=>{close();document.querySelector('[data-v="'+id+'"]')?.scrollIntoView({block:'center'})};b2.onclick=close}
+ else{const pin=pinned.includes(id);b1.textContent=pin?'Bỏ khỏi trưng bày':'Trưng bày thành tựu';b2.textContent='Đóng';b1.onclick=()=>{togglePin(id);close()};b2.onclick=close}
+ o.classList.add('show');b2.focus()}
+function close(){$('ov').classList.remove('show')}
+function togglePin(id){if(pinned.includes(id))pinned=pinned.filter(x=>x!==id);else if(pinned.length>=5)return toast('Đã đủ 5 vị trí, hãy bỏ bớt một thành tựu');else pinned.push(id);render()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-v],[data-p],[data-u]');if(!t)return;
+ const g=k=>+t.dataset[k];
+ if(t.dataset.u){e.stopPropagation();togglePin(g('u'))}
+ else if(t.dataset.c){const a=A.find(x=>x.id===g('c'));a.s='claimed';render();openOv(a.id,'claim')}
+ else if(t.dataset.p)togglePin(g('p'));
+ else openOv(g('v'),'view')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+render();
+</script>
+</body>
+</html>

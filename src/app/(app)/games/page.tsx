@@ -227,6 +227,7 @@ export default function GamesPage() {
             <GameComponent
               key={`${activeGame.id}-${words.length}-${words[0]?.id ?? ""}`}
               words={words}
+              mode={activeGame.id}
               onExit={() => setActive(null)}
             />
           </div>

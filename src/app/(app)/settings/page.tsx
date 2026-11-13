@@ -10,6 +10,7 @@ import {
   BookOpenCheck,
   BookOpenText,
   Check,
+  ChevronRight,
   Globe2,
   GraduationCap,
   Info,
@@ -19,15 +20,20 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Plus,
   RotateCcw,
   Settings2,
   Trash2,
+  Trophy,
   UserRound,
   Volume2,
   Zap,
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
+import { AchievementShowcase, rarityVars, useAchievements } from "@/components/achievements";
+import { Skeleton } from "@/components/skeletons";
 import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
+import { ACHIEVEMENTS, badgeArt, isClaimable } from "@/lib/achievements";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
 import { speak } from "@/lib/audio";
@@ -49,6 +55,13 @@ export default function SettingsPage() {
   const { resetProgress, progress, spelling, bestStreak } = useProgress();
   const { user, ready, setUser, signOut } = useAuth();
   const { stats, loading: statsLoading } = useWordStats();
+  const {
+    states: achievementStates,
+    ready: achievementsReady,
+    showcase,
+    toggleShowcase,
+    viewAchievement,
+  } = useAchievements();
   const [seedStatus, setSeedStatus] = useState<SeedStatus | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [name, setName] = useState(user?.name ?? "");
@@ -99,6 +112,18 @@ export default function SettingsPage() {
 
   const learnedCount = Object.keys(progress.wordProgress).length;
   const totalWords = seedStatus?.words ?? stats?.total ?? 0;
+
+  // Newest claims first, so the profile leads with the latest badge.
+  const claimedAchievements = ACHIEVEMENTS.map((def) => ({
+    def,
+    at: achievementStates[def.id]?.unlockedAt ?? "",
+  }))
+    .filter((item) => item.at)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map((item) => item.def);
+  const claimableAchievements = ACHIEVEMENTS.filter((def) =>
+    isClaimable(achievementStates[def.id])
+  ).length;
 
   // The three progress collections live in the schedule the client already
   // holds, so their counts cost no extra request.
@@ -285,6 +310,124 @@ export default function SettingsPage() {
           </div>
         </div>
       </Card>
+      )}
+
+      {/* The five profile slots moved here, right under the account card: the
+          collection screen is a catalogue again. */}
+      {user && (
+        <Card className="p-3 sm:p-4">
+          <AchievementShowcase />
+        </Card>
+      )}
+
+      {user && (
+        <Card className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Trophy size={18} className="text-primary" />
+              <h2 className="font-display text-lg font-extrabold text-ink">{t("nav.achievements")}</h2>
+              {claimableAchievements > 0 && (
+                <Badge tone="sun">{t("achievements.readyCount", { count: claimableAchievements })}</Badge>
+              )}
+            </div>
+            <Link href="/achievements">
+              <Button variant="soft" size="sm">
+                {t("achievements.viewCollection")} <ChevronRight size={14} />
+              </Button>
+            </Link>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="max-w-2xl text-xs font-medium leading-relaxed text-muted">
+              {t("settings.achievementsDesc")}
+            </p>
+            <p className="text-xs font-extrabold text-ink">
+              {t("achievements.claimedCount", {
+                done: claimedAchievements.length,
+                total: ACHIEVEMENTS.length,
+              })}
+            </p>
+          </div>
+          <ProgressBar
+            value={claimedAchievements.length}
+            total={ACHIEVEMENTS.length}
+            className="mt-2"
+            barClassName="from-sun to-coral"
+          />
+
+          {!achievementsReady ? (
+            <div className="achv-gallery mt-4 rounded-[24px] p-3 sm:p-4">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <Skeleton key={index} className="h-[5.5rem] rounded-2xl bg-[#1b2340]" />
+                ))}
+              </div>
+            </div>
+          ) : (
+            // The kit's gallery, on the dark sheet the plate art expects.
+            <div className="achv-gallery mt-4 rounded-[24px] p-3 sm:p-4">
+              {claimedAchievements.length ? (
+                <>
+                  <p className="mt-4 text-2xs font-extrabold uppercase tracking-[0.14em] text-[#9aa4bd]">
+                    {t("achievements.allAchievements")}
+                  </p>
+                  <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    {claimedAchievements.map((def) => {
+                      const pinned = showcase.includes(def.id);
+                      return (
+                        <div
+                          key={def.id}
+                          data-pinned={pinned ? "true" : undefined}
+                          style={rarityVars(def.rarity)}
+                          className="achv-card relative flex flex-col items-center gap-1 p-2"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => viewAchievement(def.id)}
+                            title={def.name[language]}
+                            className="flex w-full flex-col items-center gap-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={badgeArt(def.group, def.slug, true)}
+                              alt=""
+                              loading="lazy"
+                              className="h-12 w-12 object-contain"
+                            />
+                            <span className="w-full truncate text-center text-3xs font-extrabold text-[#f3f5fb]">
+                              {def.name[language]}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleShowcase(def.id)}
+                            aria-pressed={pinned}
+                            aria-label={pinned ? t("achievements.showcaseRemove") : t("achievements.showcase")}
+                            title={pinned ? t("achievements.showcaseRemove") : t("achievements.showcase")}
+                            className={cn(
+                              "absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                              pinned
+                                ? "border-transparent bg-[var(--c1)] text-[#06101c]"
+                                : "border-[#34406a] bg-black/30 text-[#9aa4bd] hover:text-white"
+                            )}
+                          >
+                            {pinned ? <Check size={12} /> : <Plus size={12} />}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-dashed border-[#34406a] px-3.5 py-3">
+                  <Trophy size={16} className="shrink-0 text-[#9aa4bd]" />
+                  <p className="text-xs font-semibold leading-relaxed text-[#9aa4bd]">
+                    {t("settings.achievementsEmpty")}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
       )}
 
       {!user && ready && (

@@ -77,9 +77,9 @@ words that are due:
 - **JWT sessions** — a 15-minute access token in an httpOnly cookie plus a rotating opaque
   refresh token stored as a SHA-256 hash; the client refreshes silently when the access
   token expires, so a session survives a page reload without re-authenticating.
-- **Per-user data** — every word you add lands in your own Mongo collection
-  (`user_words_<userId>`), never in the shared dictionary, and learn/review/games all read
-  from the shared dictionary plus your collection.
+- **Per-user data** — every word you add lands in the shared `user_words` collection as a
+  row tagged with your account id, never in the system dictionary (`words`), and
+  learn/review/games all read from both.
 - **Streaks, activity calendar, settings and progress** are stored per account instead of
   the browser.
 - **Word collections** — Settings asks two questions: which pool the dictionary shows and
@@ -230,8 +230,11 @@ Coverage:
   browser keeps only UI preferences such as the sidebar state and the meaning cache.
 - Guest sessions are deliberately ephemeral: reloading the page restarts progress at zero,
   which is why the header and the settings page both offer a sign-in shortcut.
-- Personal words live in a `user_words_<userId>` collection that is created on first sign-up
-  or on the first word added, and is merged into every dictionary query for that user.
+- Personal words live in the single `user_words` collection, one row per word keyed by
+  the pair `{ userId, id }`, and are merged into every dictionary query for that user.
+  Only two word collections exist: `words` (the system dictionary) and `user_words`.
+  Rows created by the old per-account `user_words_<userId>` scheme are moved over by
+  `npm run migrate:user-words` (add `-- --drop` to delete the leftovers).
 - The daily goal is capped at 100% — `110/30` still reads as a finished day, not 367%.
 - Cards without a usable photo fall back to the topic glyph instead of a broken image.
 - Screens that wait on the API show skeleton placeholders, not spinners: `src/components/skeletons.tsx`

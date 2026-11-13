@@ -6,6 +6,7 @@ import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordModel } from "@/lib/models/Word";
 import { isProgressCollection, type Word, type WordFilters, type WordsResponse } from "@/lib/types";
 import {
+  USER_WORDS_COLLECTION,
   aggregateUserWords,
   countUserWords,
   deleteUserWord,
@@ -13,7 +14,6 @@ import {
   insertUserWord,
   isValidUserId,
   updateUserWord,
-  userWordsCollectionName,
 } from "@/lib/user-words";
 import { forgetWordProgress, getProgressWordIds } from "@/lib/user-progress";
 
@@ -101,11 +101,11 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * `userId` merges that account's own collection into every query, unless the
- * caller narrows `collection` to `system` or `personal`. The progress scopes
- * (`learned`, `mastered`, `due`) first become an id list from the account's
- * schedule and then filter the merged data. Guests always get the shared
- * dictionary; a progress scope has nothing to read without an account.
+ * `userId` merges that account's own rows of `user_words` into every query,
+ * unless the caller narrows `collection` to `system` or `personal`. The
+ * progress scopes (`learned`, `mastered`, `due`) first become an id list from
+ * the account's schedule and then filter the merged data. Guests always get the
+ * shared dictionary; a progress scope has nothing to read without an account.
  */
 export async function getWords(query: WordQuery = {}, userId?: string): Promise<WordsResponse> {
   const page = Math.max(1, query.page ?? 1);
@@ -142,7 +142,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
 
     // A "system" scope hides the account's own words; "personal" reads only
     // them. Guests always fall back to the shared dictionary.
-    const personal = ownerId && scope !== "system" ? userWordsCollectionName(ownerId) : null;
+    const personal = ownerId && scope !== "system" ? USER_WORDS_COLLECTION : null;
 
     const sortMap: Record<string, Record<string, 1 | -1>> = {
       az: { word: 1 },
@@ -160,7 +160,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
         const words = await aggregateUserWords(ownerId, [
           { $match: filter },
           { $sample: { size } },
-          { $project: { _id: 0 } },
+          { $project: { _id: 0, userId: 0 } },
         ]);
         return {
           words: words as unknown as Word[],
@@ -176,7 +176,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
         { $sort: sort },
         { $skip: (page - 1) * limit },
         { $limit: limit },
-        { $project: { _id: 0 } },
+        { $project: { _id: 0, userId: 0 } },
       ]);
       return {
         words: words as unknown as Word[],
@@ -200,7 +200,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
           ? aggregateUserWords(ownerId, [
               { $match: filter },
               { $sample: { size } },
-              { $project: { _id: 0 } },
+              { $project: { _id: 0, userId: 0 } },
             ])
           : Promise.resolve([] as Record<string, unknown>[]),
       ]);
@@ -215,15 +215,19 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       };
     }
 
+    // The account's rows share the dictionary's shape, so the union only has to
+    // narrow them to their owner before the shared sort and paging apply.
     const pipeline: Record<string, unknown>[] = [{ $match: filter }];
     if (personal) {
-      pipeline.push({ $unionWith: { coll: personal, pipeline: [{ $match: filter }] } });
+      pipeline.push({
+        $unionWith: { coll: personal, pipeline: [{ $match: { ...filter, userId: ownerId } }] },
+      });
     }
     pipeline.push(
       { $sort: sort },
       { $skip: (page - 1) * limit },
       { $limit: limit },
-      { $project: { _id: 0 } }
+      { $project: { _id: 0, userId: 0 } }
     );
     const words = (await WordModel.aggregate(pipeline as unknown as PipelineStage[])) as Word[];
 
@@ -307,9 +311,16 @@ export async function getTopicCounts(userId?: string): Promise<Record<string, nu
   if (!isDbConfigured()) return {};
   try {
     await ensureSeeded();
-    const personal = userId && isValidUserId(userId) ? userWordsCollectionName(userId) : null;
-    const pipeline: Record<string, unknown>[] = personal
-      ? [{ $unionWith: { coll: personal } }]
+    const ownerId = userId && isValidUserId(userId) ? userId : null;
+    const pipeline: Record<string, unknown>[] = ownerId
+      ? [
+          {
+            $unionWith: {
+              coll: USER_WORDS_COLLECTION,
+              pipeline: [{ $match: { userId: ownerId } }],
+            },
+          },
+        ]
       : [];
     pipeline.push(
       { $match: { topic: { $nin: ["", null] } } },
@@ -362,10 +373,20 @@ export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
 
   try {
     await ensureSeeded();
-    const personal = userId && isValidUserId(userId) ? userWordsCollectionName(userId) : null;
+    const ownerId = userId && isValidUserId(userId) ? userId : null;
+    const personalRows: PipelineStage[] = ownerId
+      ? [
+          {
+            $unionWith: {
+              coll: USER_WORDS_COLLECTION,
+              pipeline: [{ $match: { userId: ownerId } }],
+            },
+          },
+        ]
+      : [];
     const groupBy = (field: string) =>
       WordModel.aggregate<{ _id: string; count: number }>([
-        ...(personal ? [{ $unionWith: { coll: personal } }] : []),
+        ...personalRows,
         { $group: { _id: field, count: { $sum: 1 } } },
       ]);
     const countMerged = async (filter: Record<string, unknown>) => {

@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node scripts/seed.mjs",
+    "migrate:user-words": "node scripts/migrate-user-words.mjs",
+    "migrate:achievements": "node scripts/migrate-achievements.mjs",
     "splash": "node scripts/generate-splash.mjs",
     "badges": "node scripts/build-streak-badges.mjs"
   },

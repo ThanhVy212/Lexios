@@ -20,3 +20,12 @@ export function readCount(body: Record<string, unknown> | null) {
   const value = Number(body?.count);
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
+
+/**
+ * Local clock of the learner (0–23). The habits are measured on the learner's
+ * own day, while the server may well be running in another timezone.
+ */
+export function readHour(body: Record<string, unknown> | null) {
+  const value = Number(body?.hour);
+  return Number.isFinite(value) && value >= 0 && value < 24 ? Math.floor(value) : undefined;
+}

@@ -134,7 +134,7 @@ export function streakNumber(value: number): StreakNumber {
 }
 
 /** A day key counted from the epoch, so adjacent days differ by exactly one. */
-function dayNumber(date: string) {
+export function dayNumber(date: string) {
   const [year, month, day] = date.split("-").map(Number);
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }

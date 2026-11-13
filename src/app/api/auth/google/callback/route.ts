@@ -60,8 +60,8 @@ export async function GET(request: Request) {
     }
 
     const tokens = await issueSession(user.toObject() as unknown as StoredUser, request);
-    await ensureUserWordsCollection(user._id.toString()).catch((error) => {
-      console.error("[lexio] could not create the account word collection:", error);
+    await ensureUserWordsCollection().catch((error) => {
+      console.error("[lexio] could not prepare the word collections:", error);
     });
     const success = NextResponse.redirect(new URL("/", origin));
     setAuthCookies(success, tokens, request);

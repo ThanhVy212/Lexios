@@ -1,3 +1,4 @@
+import type { AchievementState, GameProgress } from "@/lib/achievements";
 import type {
   AppSettings,
   AuthUser,
@@ -204,6 +205,11 @@ export async function saveAccount(patch: { name?: string; settings?: Partial<App
 
 const EMPTY_PROGRESS: ProgressState = { wordProgress: {}, logs: {} };
 
+/** The learner's clock, not the server's: the habit plates read this hour. */
+function localHour() {
+  return new Date().getHours();
+}
+
 export async function fetchProgress(): Promise<ProgressState> {
   const response = await apiFetch("/api/progress");
   if (!response.ok) return EMPTY_PROGRESS;
@@ -211,21 +217,67 @@ export async function fetchProgress(): Promise<ProgressState> {
 }
 
 export function learnWordOnServer(wordId: string, meta: Record<string, string> = {}) {
-  return sendJson<{ ok?: boolean }>("/api/progress/learn", { wordId, ...meta });
+  return sendJson<{ ok?: boolean }>("/api/progress/learn", { wordId, ...meta, hour: localHour() });
 }
 
 export function reviewWordOnServer(wordId: string, correct: boolean, meta: Record<string, string> = {}) {
-  return sendJson<{ ok?: boolean }>("/api/progress/review", { wordId, correct, ...meta });
+  return sendJson<{ ok?: boolean }>("/api/progress/review", {
+    wordId,
+    correct,
+    ...meta,
+    hour: localHour(),
+  });
 }
 
 export function logPracticeOnServer(correct: boolean, count = 1) {
-  return sendJson<{ ok?: boolean }>("/api/progress/practice", { correct, count });
+  return sendJson<{ ok?: boolean }>("/api/progress/practice", { correct, count, hour: localHour() });
 }
 
 export function logSpellingOnServer(correct: boolean) {
-  return sendJson<{ ok?: boolean }>("/api/progress/spelling", { correct });
+  return sendJson<{ ok?: boolean }>("/api/progress/spelling", { correct, hour: localHour() });
 }
 
 export async function resetProgressOnServer() {
   await apiFetch("/api/progress", { method: "DELETE" });
+}
+
+/* ----------------------------------------------------------- achievements */
+
+/** Progress of every plate, plus the per-mode game record behind them. */
+export interface AchievementSnapshot {
+  states: Record<string, AchievementState>;
+  games: GameProgress;
+  /** Claimed ids on show in the profile, in slot order. */
+  showcase?: string[];
+}
+
+const EMPTY_ACHIEVEMENTS: AchievementSnapshot = {
+  states: {},
+  games: { modes: {}, bestPerfectRunStreak: 0, bestReviewAnswerStreak: 0 },
+  showcase: [],
+};
+
+export async function fetchAchievements(): Promise<AchievementSnapshot> {
+  const response = await apiFetch("/api/achievements");
+  if (!response.ok) return EMPTY_ACHIEVEMENTS;
+  return (await response.json().catch(() => EMPTY_ACHIEVEMENTS)) as AchievementSnapshot;
+}
+
+/** Returns the fresh snapshot either way; `claimed` says whether it went through. */
+export function claimAchievementOnServer(id: string) {
+  return sendJson<{ claimed?: boolean } & AchievementSnapshot>("/api/achievements/claim", { id });
+}
+
+export function logGameSessionOnServer(mode: string, correct: number, wrong: number) {
+  return sendJson<{ ok?: boolean } & AchievementSnapshot>("/api/achievements/session", {
+    mode,
+    correct,
+    wrong,
+    hour: localHour(),
+  });
+}
+
+/** Writes the five profile slots; the server keeps only claimed ids. */
+export function saveAchievementShowcase(ids: string[]) {
+  return sendJson<{ showcase?: string[] }>("/api/achievements/showcase", { ids });
 }

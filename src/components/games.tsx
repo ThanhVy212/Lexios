@@ -22,15 +22,19 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { useAchievements } from "@/components/achievements";
 import { useProgress, useSettings } from "@/components/providers";
 import { Badge, Button, Card, CharInput, ProgressBar, SpeakButton, Spinner } from "@/components/ui";
 import type { Word } from "@/lib/types";
+import type { GameMode } from "@/lib/achievements";
 import { pronounceWord } from "@/lib/audio";
 import { cn, normalizeAnswer, posLabel, sample, shuffle } from "@/lib/utils";
 
 export interface GameProps {
   words: Word[];
   onExit: () => void;
+  /** Which of the nine games is playing — the key of its achievement record. */
+  mode: GameMode;
 }
 
 function shuffleTokens(tokens: string[]) {
@@ -67,6 +71,51 @@ function useNextOnEnter(active: boolean, onNext: () => void) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [active]);
+}
+
+/**
+ * Counts the answers of one playthrough and reports it once: on the summary
+ * screen, or on the way out when the game loops forever. Replaying starts a
+ * fresh round, so every round of every game lands in the achievement record.
+ */
+function useGameSession(mode: GameMode) {
+  const { logPractice } = useProgress();
+  const { reportGameSession } = useAchievements();
+  const latest = useRef({ reportGameSession, mode });
+  const tally = useRef({ correct: 0, wrong: 0 });
+  const reported = useRef(false);
+
+  useEffect(() => {
+    latest.current = { reportGameSession, mode };
+  }, [reportGameSession, mode]);
+
+  /** One answer: feeds the study log and the tally of the round. */
+  const record = useCallback(
+    (correct: boolean) => {
+      if (correct) tally.current.correct += 1;
+      else tally.current.wrong += 1;
+      logPractice(correct);
+    },
+    [logPractice]
+  );
+
+  const finish = useCallback(() => {
+    if (reported.current) return;
+    const { correct, wrong } = tally.current;
+    if (correct + wrong <= 0) return;
+    reported.current = true;
+    latest.current.reportGameSession(latest.current.mode, correct, wrong);
+  }, []);
+
+  const restart = useCallback(() => {
+    tally.current = { correct: 0, wrong: 0 };
+    reported.current = false;
+  }, []);
+
+  // Leaving mid-round still reports the answers that were actually played.
+  useEffect(() => finish, [finish]);
+
+  return { record, finish, restart };
 }
 
 function GameHeader({
@@ -169,9 +218,9 @@ function buildMemoryCards(words: Word[]): MemoryCard[] {
   );
 }
 
-export function MemoryGame({ words, onExit }: GameProps) {
+export function MemoryGame({ words, onExit, mode }: GameProps) {
   const { t, settings } = useSettings();
-  const { logPractice } = useProgress();
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [cards, setCards] = useState<MemoryCard[]>(() => buildMemoryCards(pool));
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -181,15 +230,20 @@ export function MemoryGame({ words, onExit }: GameProps) {
   const [lock, setLock] = useState(false);
 
   const reset = useCallback(() => {
+    beginRound();
     setCards(buildMemoryCards(pool));
     setFlipped([]);
     setMatched([]);
     setMoves(0);
     setMisses(0);
     setLock(false);
-  }, [pool]);
+  }, [pool, beginRound]);
 
   const complete = cards.length > 0 && matched.length === cards.length / 2;
+
+  useEffect(() => {
+    if (complete) finish();
+  }, [complete, finish]);
 
   const flip = (index: number) => {
     if (lock || complete) return;
@@ -214,12 +268,12 @@ export function MemoryGame({ words, onExit }: GameProps) {
       window.setTimeout(() => {
         setMatched((value) => [...value, first.wordId]);
         setFlipped([]);
-        logPractice(true);
+        record(true);
       }, 320);
     } else {
       setLock(true);
       setMisses((value) => value + 1);
-      logPractice(false);
+      record(false);
       window.setTimeout(() => {
         setFlipped([]);
         setLock(false);
@@ -282,9 +336,9 @@ export function MemoryGame({ words, onExit }: GameProps) {
 
 /* --------------------------------- Scramble -------------------------------- */
 
-export function ScrambleGame({ words, onExit }: GameProps) {
+export function ScrambleGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { logPractice } = useProgress();
+  const { record } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => /^[a-zA-Z-]+$/.test(word.word) && word.word.length >= 3 && word.word.length <= 14),
     [words]
@@ -313,15 +367,15 @@ export function ScrambleGame({ words, onExit }: GameProps) {
       if (normalizeAnswer(attempt) === normalizeAnswer(current.word)) {
         setStatus("correct");
         setScore((value) => ({ ...value, correct: value.correct + 1 }));
-        logPractice(true);
+        record(true);
         pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
       } else {
         setStatus("wrong");
         setScore((value) => ({ ...value, wrong: value.wrong + 1 }));
-        logPractice(false);
+        record(false);
       }
     },
-    [current, letters, logPractice]
+    [current, letters, record]
   );
 
   const pick = (index: number) => {
@@ -441,9 +495,9 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function SentenceGame({ words, onExit }: GameProps) {
+export function SentenceGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { logPractice } = useProgress();
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
     () =>
       words.filter(
@@ -489,6 +543,7 @@ export function SentenceGame({ words, onExit }: GameProps) {
   };
 
   const restart = () => {
+    beginRound();
     setQueue(pool);
     setIndex(0);
     setPhase("session");
@@ -532,7 +587,7 @@ export function SentenceGame({ words, onExit }: GameProps) {
         correct: value.correct + (correct ? 1 : 0),
         wrong: value.wrong + (correct ? 0 : 1),
       }));
-      logPractice(correct);
+      record(correct);
       if (!correct && current) setMissed((list) => [...list, current]);
     }
     pronounceWord(answer, { preferTts: true });
@@ -544,6 +599,10 @@ export function SentenceGame({ words, onExit }: GameProps) {
     setPicked(nextPicked);
     if (nextPicked.length === tokens.length) check(nextPicked);
   };
+
+  useEffect(() => {
+    if (phase === "done") finish();
+  }, [phase, finish]);
 
   if (phase === "done") {
     const total = score.correct + score.wrong;
@@ -704,9 +763,9 @@ export function SentenceGame({ words, onExit }: GameProps) {
 
 /* -------------------------------- Listening -------------------------------- */
 
-export function ListeningGame({ words, onExit }: GameProps) {
+export function ListeningGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { logPractice } = useProgress();
+  const { record } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [round, setRound] = useState(0);
   const [selected, setSelected] = useState("");
@@ -740,7 +799,7 @@ export function ListeningGame({ words, onExit }: GameProps) {
     setSelected(option);
     setResult(correct ? "correct" : "wrong");
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
-    logPractice(correct);
+    record(correct);
   };
 
   useNextOnEnter(Boolean(result), next);
@@ -810,9 +869,9 @@ export function ListeningGame({ words, onExit }: GameProps) {
 
 /* ---------------------------------- Fill ----------------------------------- */
 
-export function FillGame({ words, onExit }: GameProps) {
+export function FillGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { logPractice } = useProgress();
+  const { record } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => word.example && new RegExp(escapeRegExp(word.word), "i").test(word.example)),
     [words]
@@ -844,7 +903,7 @@ export function FillGame({ words, onExit }: GameProps) {
     setSelected(option);
     setResult(correct ? "correct" : "wrong");
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
-    logPractice(correct);
+    record(correct);
     // Audio feedback for the completed sentence.
     pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
   };
@@ -922,9 +981,9 @@ export function FillGame({ words, onExit }: GameProps) {
 
 /* ---------------------------------- Speed ---------------------------------- */
 
-export function SpeedGame({ words, onExit }: GameProps) {
+export function SpeedGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { logPractice } = useProgress();
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [running, setRunning] = useState(false);
   const [timeLeft, setTimeLeft] = useState(60);
@@ -953,6 +1012,7 @@ export function SpeedGame({ words, onExit }: GameProps) {
   }, [running]);
 
   const start = () => {
+    beginRound();
     setRunning(true);
     setTimeLeft(60);
     setScore({ correct: 0, wrong: 0 });
@@ -965,12 +1025,18 @@ export function SpeedGame({ words, onExit }: GameProps) {
     const correct = option === current.meaning;
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
     setFlash(correct ? "correct" : "wrong");
-    logPractice(correct);
+    record(correct);
     setRound((value) => value + 1);
     window.setTimeout(() => setFlash(""), 220);
   };
 
-  if (!running && (timeLeft === 0 || score.correct + score.wrong > 0)) {
+  const ended = !running && (timeLeft === 0 || score.correct + score.wrong > 0);
+
+  useEffect(() => {
+    if (ended) finish();
+  }, [ended, finish]);
+
+  if (ended) {
     return (
       <GameComplete
         title={t("games.timeUp")}
@@ -1046,9 +1112,10 @@ export function SpeedGame({ words, onExit }: GameProps) {
 
 /* -------------------------------- Spelling --------------------------------- */
 
-export function SpellingGame({ words, onExit }: GameProps) {
+export function SpellingGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { logPractice, logSpelling } = useProgress();
+  const { logSpelling } = useProgress();
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
   /** `queue` holds the words of the round that is being played right now. */
   const [queue, setQueue] = useState<Word[]>(pool);
@@ -1097,6 +1164,7 @@ export function SpellingGame({ words, onExit }: GameProps) {
   };
 
   const restart = () => {
+    beginRound();
     setQueue(pool);
     setIndex(0);
     setPhase("session");
@@ -1141,7 +1209,7 @@ export function SpellingGame({ words, onExit }: GameProps) {
         correct: previous.correct + (correct ? 1 : 0),
         wrong: previous.wrong + (correct ? 0 : 1),
       }));
-      logPractice(correct);
+      record(correct);
       logSpelling(correct);
       if (!correct) setMissed((list) => [...list, current]);
     }
@@ -1159,6 +1227,10 @@ export function SpellingGame({ words, onExit }: GameProps) {
     setRevealed((previous) => ({ ...previous, [pick]: current.word[pick] }));
     setHintsUsed((previous) => previous + 1);
   };
+
+  useEffect(() => {
+    if (phase === "done") finish();
+  }, [phase, finish]);
 
   if (phase === "done") {
     const total = score.correct + score.wrong;
@@ -1334,9 +1406,9 @@ export function SpellingGame({ words, onExit }: GameProps) {
 
 /* --------------------------------- Choice ---------------------------------- */
 
-export function ChoiceGame({ words, onExit }: GameProps) {
+export function ChoiceGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { logPractice } = useProgress();
+  const { record } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [round, setRound] = useState(0);
   const [selected, setSelected] = useState("");
@@ -1364,7 +1436,7 @@ export function ChoiceGame({ words, onExit }: GameProps) {
       correct: previous.correct + (correct ? 1 : 0),
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
-    logPractice(correct);
+    record(correct);
     // Audio feedback so learners hear the word they just answered.
     pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
   };
@@ -1441,9 +1513,9 @@ export function ChoiceGame({ words, onExit }: GameProps) {
 
 /* --------------------------------- Context --------------------------------- */
 
-export function ContextGame({ words, onExit }: GameProps) {
+export function ContextGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { logPractice } = useProgress();
+  const { record } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => word.example && new RegExp(escapeRegExp(word.word), "i").test(word.example)),
     [words]
@@ -1479,7 +1551,7 @@ export function ContextGame({ words, onExit }: GameProps) {
       correct: previous.correct + (correct ? 1 : 0),
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
-    logPractice(correct);
+    record(correct);
     // Read the full example sentence out loud after the answer.
     pronounceWord(current.example, { preferTts: true });
   };
