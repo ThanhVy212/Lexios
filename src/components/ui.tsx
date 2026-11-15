@@ -357,7 +357,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6">
       <div
         className={cn(
           "animate-pop max-h-[92vh] w-full overflow-y-auto rounded-t-[30px] bg-paper p-5 shadow-soft sm:rounded-[30px] sm:p-6",

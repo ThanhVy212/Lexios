@@ -202,15 +202,43 @@ export default function AdminPage() {
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
+
     setDeleting(true);
+    setError("");
+
     try {
       await deleteAdminWord(pendingDelete.id, pendingDelete.ownerId);
+
+      setData((current) => {
+        if (!current) return current;
+
+        return {
+          ...current,
+          words: current.words.filter(
+              (word) =>
+                  !(
+                      word.id === pendingDelete.id &&
+                      word.collection === pendingDelete.collection &&
+                      word.ownerId === pendingDelete.ownerId
+                  )
+          ),
+          total: Math.max(0, current.total - 1),
+        };
+      });
+
+      if (data?.words.length === 1 && page > 1) {
+        setPage((current) => Math.max(1, current - 1));
+      }
+
       setPendingDelete(null);
-      refresh(t("admin.deleted"));
-    } catch {
-      setError(t("admin.deleteFailed"));
+      setNotice(t("admin.deleted"));
+    } catch (cause) {
+      setError(
+          cause instanceof Error ? cause.message : t("admin.deleteFailed")
+      );
+    } finally {
+      setDeleting(false);
     }
-    setDeleting(false);
   };
 
   const levelOptions = useMemo(
@@ -525,14 +553,35 @@ export default function AdminPage() {
       )}
 
       <WordEditor
-        key={`${editorOpen ? "open" : "closed"}-${editing?.collection ?? "new"}-${editing?.id ?? ""}`}
-        open={editorOpen}
-        initial={editing}
-        onClose={() => setEditorOpen(false)}
-        onSaved={(message) => {
-          setEditorOpen(false);
-          refresh(message);
-        }}
+          key={`${editorOpen ? "open" : "closed"}-${editing?.collection ?? "new"}-${editing?.id ?? ""}`}
+          open={editorOpen}
+          initial={editing}
+          onClose={() => setEditorOpen(false)}
+          onSaved={(message, updatedWord) => {
+            setEditorOpen(false);
+
+            if (updatedWord) {
+              setData((current) => {
+                if (!current) return current;
+
+                return {
+                  ...current,
+                  words: current.words.map((word) =>
+                      word.id === updatedWord.id &&
+                      word.collection === updatedWord.collection &&
+                      word.ownerId === updatedWord.ownerId
+                          ? updatedWord
+                          : word
+                  ),
+                };
+              });
+
+              setNotice(message);
+              return;
+            }
+
+            refresh(message);
+          }}
       />
 
       <Modal
@@ -681,7 +730,7 @@ function WordEditor({
   open: boolean;
   initial: AdminWord | null;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  onSaved: (message: string, updatedWord?: AdminWord) => void;
 }) {
   const { t, language } = useSettings();
   const [form, setForm] = useState<FormState>(() => formFromWord(initial));
@@ -710,28 +759,46 @@ function WordEditor({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+
     if (!form.word.trim() || !form.meaning.trim()) {
       setError(t("admin.needWordMeaning"));
       return;
     }
+
     setSaving(true);
     setError("");
+
     const payload: Partial<Word> = {
       ...form,
       synonyms: splitList(form.synonyms),
       antonyms: splitList(form.antonyms),
       collocations: splitList(form.collocations),
     };
+
     try {
       if (initial) {
-        await updateAdminWord(initial.id, { ...payload, ownerId: initial.ownerId });
-        onSaved(t("admin.saved"));
+        // Update existing word.
+        await updateAdminWord(initial.id, {
+          ...payload,
+          ownerId: initial.ownerId,
+        });
+
+        const updatedWord: AdminWord = {
+          ...initial,
+          ...payload,
+        };
+
+        onSaved(t("admin.saved"), updatedWord);
       } else {
+        // Create new word.
         await createAdminWord(payload);
+
         onSaved(t("admin.created"));
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("admin.saveFailed"));
+      setError(
+          cause instanceof Error ? cause.message : t("admin.saveFailed")
+      );
       setSaving(false);
     }
   };
