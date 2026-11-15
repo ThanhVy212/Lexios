@@ -151,3 +151,20 @@ export interface WordsResponse {
   hasMore: boolean;
   source: "mongodb" | "offline";
 }
+
+/** Admin reads both word collections; personal rows carry their owner. */
+export type AdminWordScope = "all" | "dictionary" | "personal";
+
+export interface AdminWord extends Word {
+  collection: "dictionary" | "personal";
+  ownerId?: string;
+  ownerEmail?: string;
+}
+
+export interface AdminWordsResponse {
+  words: AdminWord[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}

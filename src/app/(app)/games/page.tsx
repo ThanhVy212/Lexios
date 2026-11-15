@@ -35,6 +35,7 @@ import {
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { isDue } from "@/lib/schedule";
 import type { Level } from "@/lib/types";
+import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedWords } from "@/lib/use-meanings";
 import { useWords } from "@/lib/use-words";
 
@@ -198,14 +199,18 @@ export default function GamesPage() {
 
   const activeGame = GAMES.find((game) => game.id === active);
 
+  // Playing a game takes over the phone screen; the launcher keeps the chrome.
+  useFocusMode(Boolean(activeGame));
+
   if (activeGame) {
     const GameComponent = activeGame.component;
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto w-full max-w-3xl">
         {/* The artwork banner and the play panel share one rounded surface, so the
-            thumbnail reads as the game's header instead of a floating extra card. */}
-        <section className="overflow-hidden rounded-[30px] border border-line/70 bg-paper/70 shadow-card">
-          <div className="relative flex h-32 items-center justify-center overflow-hidden bg-cream p-3 sm:h-40">
+            thumbnail reads as the game's header instead of a floating extra card.
+            On phones the chrome disappears and the game owns the viewport. */}
+        <section className="overflow-hidden rounded-[30px] border border-line/70 bg-paper/70 shadow-card max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+          <div className="relative flex h-32 items-center justify-center overflow-hidden bg-cream p-3 sm:h-40 max-sm:hidden">
             {/* Blurred copy of the same art fills the frame, so no banner is
                 letterboxed and the crisp artwork keeps its real proportions. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -254,10 +259,10 @@ export default function GamesPage() {
       {/* `relative z-20` keeps the filter dropdown above the game cards. */}
       <Card className="relative z-20 space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             <button
               onClick={() => setLevel("all")}
-              className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === "all" ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
+              className={`shrink-0 rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === "all" ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
             >
               {t("common.all")}
             </button>
@@ -265,7 +270,7 @@ export default function GamesPage() {
               <button
                 key={item}
                 onClick={() => setLevel(item)}
-                className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === item ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === item ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
               >
                 {item}
               </button>
@@ -295,12 +300,12 @@ export default function GamesPage() {
             <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
               {t("games.wordCount")}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {COUNT_PRESETS.map((value) => (
                 <button
                   key={value}
                   onClick={() => setCount(value)}
-                  className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${count === value ? "bg-primary text-white shadow-sm" : "bg-cream text-muted hover:text-ink"}`}
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${count === value ? "bg-primary text-white shadow-sm" : "bg-cream text-muted hover:text-ink"}`}
                 >
                   {t("setup.countOption", { count: value })}
                 </button>
@@ -332,34 +337,40 @@ export default function GamesPage() {
       {loading ? (
         <GameGridSkeleton count={6} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {GAMES.map((game) => {
             const Icon = game.icon;
             return (
               <Card key={game.id} className="group overflow-hidden p-0">
-                <div className="relative h-36 overflow-hidden bg-cream">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={game.thumb}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span className="absolute right-3 top-3 rounded-full bg-[#1d1530]/55 px-2 py-0.5 text-2xs font-extrabold text-white backdrop-blur">
-                    {t("games.wordsAvailable", { count: words.length })}
-                  </span>
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-2">
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${game.soft}`}>
-                      <Icon size={16} />
+                {/* Phones get a compact row: thumb, text and a tap target. */}
+                <div className="flex items-stretch sm:block">
+                  <div className="relative h-auto w-24 shrink-0 overflow-hidden bg-cream sm:h-36 sm:w-full">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={game.thumb}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute right-3 top-3 hidden rounded-full bg-[#1d1530]/55 px-2 py-0.5 text-2xs font-extrabold text-white backdrop-blur sm:block">
+                      {t("games.wordsAvailable", { count: words.length })}
                     </span>
-                    <h2 className="font-display text-base font-extrabold text-ink">{t(game.titleKey)}</h2>
                   </div>
-                  <p className="mt-2 line-clamp-2 min-h-9 text-xs font-medium leading-relaxed text-muted">{t(game.descKey)}</p>
-                  <Button onClick={() => setActive(game.id)} size="sm" className="mt-3 w-full">
-                    {t("games.play")} <ArrowRight size={14} />
-                  </Button>
+                  <div className="min-w-0 flex-1 p-3 sm:p-4">
+                    <div className="flex items-center gap-2">
+                      <span className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex ${game.soft}`}>
+                        <Icon size={16} />
+                      </span>
+                      <h2 className="min-w-0 truncate font-display text-sm font-extrabold text-ink sm:text-base">{t(game.titleKey)}</h2>
+                      <span className="ml-auto shrink-0 rounded-full bg-cream px-2 py-0.5 text-2xs font-extrabold text-muted sm:hidden">
+                        {t("games.wordsAvailable", { count: words.length })}
+                      </span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-muted sm:mt-2 sm:min-h-9">{t(game.descKey)}</p>
+                    <Button onClick={() => setActive(game.id)} size="sm" className="mt-2 w-full sm:mt-3">
+                      {t("games.play")} <ArrowRight size={14} />
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );

@@ -23,8 +23,8 @@ import {
   type AchievementSnapshot,
 } from "@/lib/api";
 import {
+  ACHIEVEMENT_VIEWS,
   ACHIEVEMENTS,
-  ACHIEVEMENT_MAP,
   EMPTY_GAME_PROGRESS,
   RARITY_STYLES,
   SHOWCASE_LIMIT,
@@ -35,6 +35,7 @@ import {
   type AchievementInput,
   type AchievementRarity,
   type AchievementState,
+  type AchievementView,
   type GameMode,
   type GameProgress,
 } from "@/lib/achievements";
@@ -112,13 +113,15 @@ interface AchievementsContextValue {
   enabled: boolean;
   ready: boolean;
   states: Record<string, AchievementState>;
+  /** The effective catalogue: admin edits and hidden plates already applied. */
+  catalogue: AchievementView[];
   claim: (id: string) => Promise<boolean>;
   reportGameSession: (mode: GameMode, correct: number, wrong: number) => void;
   /** Goal just reached, waiting for the "complete" toast. */
-  notice: AchievementDef | null;
+  notice: AchievementView | null;
   dismissNotice: () => void;
   /** Plate just claimed, shown in the full-screen celebration. */
-  celebration: AchievementDef | null;
+  celebration: AchievementView | null;
   /** Fresh claim, or a claimed plate opened again from the collection. */
   celebrationMode: "claim" | "view";
   /** Re-opens a claimed plate in the same unlock stage. */
@@ -142,6 +145,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState<Record<string, string>>({});
   const [games, setGames] = useState<GameProgress>(EMPTY_GAME_PROGRESS);
   const [showcase, setShowcase] = useState<string[]>([]);
+  const [catalogue, setCatalogue] = useState<AchievementView[]>(ACHIEVEMENT_VIEWS);
   const [showcaseToast, setShowcaseToast] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
@@ -157,6 +161,9 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     setUnlocked(toUnlockedMap(snapshot.states));
     setGames(snapshot.games ?? EMPTY_GAME_PROGRESS);
     setShowcase(Array.isArray(snapshot.showcase) ? snapshot.showcase : []);
+    if (Array.isArray(snapshot.catalogue) && snapshot.catalogue.length) {
+      setCatalogue(snapshot.catalogue);
+    }
   }, []);
 
   useEffect(() => {
@@ -170,6 +177,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       setUnlocked({});
       setGames(EMPTY_GAME_PROGRESS);
       setShowcase([]);
+      setCatalogue(ACHIEVEMENT_VIEWS);
       setSeen(new Set());
       setLoaded(true);
       return () => {
@@ -206,8 +214,39 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(PROGRESS_RESET_EVENT, reload);
   }, [userId, applySnapshot]);
 
+  /**
+   * The evaluation needs the code definitions, because each goal owns a measure
+   * function. The snapshot's catalogue supplies the admin edits, so the defs are
+   * rebuilt with the effective text, target and rarity first — a hidden plate
+   * then disappears from the mythic counts as well.
+   */
+  const effectiveDefs = useMemo<AchievementDef[]>(() => {
+    if (!catalogue.length) return ACHIEVEMENTS;
+    const byId = new Map(catalogue.map((view) => [view.id, view]));
+    const list: AchievementDef[] = [];
+    for (const def of ACHIEVEMENTS) {
+      const view = byId.get(def.id);
+      if (!view) continue;
+      if ("target" in def) {
+        list.push({
+          ...def,
+          name: view.name,
+          how: view.how,
+          target: view.target,
+          rarity: view.rarity === "mythic" ? def.rarity : (view.rarity as typeof def.rarity),
+        });
+      } else {
+        list.push({ ...def, name: view.name, how: view.how });
+      }
+    }
+    return list;
+  }, [catalogue]);
+
   // Guests see the whole catalogue, but with zero progress and no claims.
-  const guestStates = useMemo(() => indexStates(evaluateAchievements(GUEST_INPUT)), []);
+  const guestStates = useMemo(
+    () => indexStates(evaluateAchievements(GUEST_INPUT, {}, effectiveDefs)),
+    [effectiveDefs]
+  );
 
   const states = useMemo(() => {
     if (!enabled) return guestStates;
@@ -219,16 +258,31 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
           games,
           dailyGoal: settings.dailyGoal,
         },
-        unlocked
+        unlocked,
+        effectiveDefs
       )
     );
-  }, [enabled, guestStates, progress.logs, progress.wordProgress, games, settings.dailyGoal, unlocked]);
+  }, [
+    enabled,
+    guestStates,
+    effectiveDefs,
+    progress.logs,
+    progress.wordProgress,
+    games,
+    settings.dailyGoal,
+    unlocked,
+  ]);
+
+  const viewMap = useMemo(
+    () => new Map(catalogue.map((view) => [view.id, view])),
+    [catalogue]
+  );
 
   // A plate becomes toastable the moment its goal is reached; the announcement
   // is remembered so it survives reloads without ever repeating.
   useEffect(() => {
     if (!ready || !enabled) return;
-    const fresh = ACHIEVEMENTS.filter((def) => {
+    const fresh = catalogue.filter((def) => {
       if (announced.current.has(def.id) || seen.has(def.id)) return false;
       return isClaimable(states[def.id]);
     });
@@ -242,7 +296,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setNotices((current) => [...current, ...fresh.map((def) => def.id)]);
-  }, [states, ready, enabled, seen, userId]);
+  }, [catalogue, states, ready, enabled, seen, userId]);
 
   const claim = useCallback(
     async (id: string) => {
@@ -327,10 +381,10 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
 
   const notice = useMemo(() => {
     const id = notices[0];
-    return id ? ACHIEVEMENT_MAP.get(id) ?? null : null;
-  }, [notices]);
+    return id ? viewMap.get(id) ?? null : null;
+  }, [notices, viewMap]);
 
-  const celebrationDef = celebration ? ACHIEVEMENT_MAP.get(celebration.id) ?? null : null;
+  const celebrationDef = celebration ? viewMap.get(celebration.id) ?? null : null;
   const celebrationMode = celebration?.mode ?? "claim";
 
   const value = useMemo(
@@ -338,6 +392,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       enabled,
       ready,
       states,
+      catalogue,
       claim,
       reportGameSession,
       notice,
@@ -353,6 +408,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       enabled,
       ready,
       states,
+      catalogue,
       claim,
       reportGameSession,
       notice,
@@ -393,16 +449,16 @@ export function useAchievements() {
 /* ---------------------------------------------------------------- the pieces */
 
 /** Translation keys for the counter behind every progress bar. */
-export function unitLabelKey(unit: AchievementDef["unit"]) {
+export function unitLabelKey(unit: AchievementView["unit"]) {
   return `achievements.unit.${unit}`;
 }
 
-export function rarityLabelKey(rarity: AchievementDef["rarity"]) {
+export function rarityLabelKey(rarity: AchievementView["rarity"]) {
   return `achievements.rarity.${rarity}`;
 }
 
 /** The "23/100 words" line of a plate. */
-export function progressLine(state: AchievementState, unit: AchievementDef["unit"], t: (key: string) => string) {
+export function progressLine(state: AchievementState, unit: AchievementView["unit"], t: (key: string) => string) {
   return `${state.progress}/${state.target} ${t(unitLabelKey(unit))}`;
 }
 
@@ -465,23 +521,28 @@ export function AchievementToaster() {
  * state and use the same dark showcase art.
  */
 export function AchievementShowcase({ className }: { className?: string }) {
-  const { showcase, toggleShowcase, viewAchievement } = useAchievements();
+  const { showcase, toggleShowcase, viewAchievement, catalogue } = useAchievements();
   const { t, language } = useSettings();
+  const byId = useMemo(() => new Map(catalogue.map((view) => [view.id, view])), [catalogue]);
 
   return (
-    <section className={cn("achv-case rounded-[24px] p-4", className)} aria-label={t("achievements.showcaseCase")}>
-      <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#f3f5fb]">
+    <section
+      className={cn("achv-case rounded-[24px] p-4", className)}
+      aria-label={t("achievements.showcaseCase")}
+      data-all-star={showcase.includes("mythic-all-star") ? "true" : undefined}
+    >
+      <div className="flex items-center justify-between gap-2 text-sm font-bold text-ink">
         <span>{t("achievements.showcaseCase")}</span>
-        <span className="text-xs font-extrabold text-[#ffd36b]">
+        <span className="text-xs font-extrabold text-[#a67800]">
           {t("achievements.showcaseCount", { count: showcase.length, total: SHOWCASE_LIMIT })}
         </span>
       </div>
-      <p className="mt-1 text-2xs font-medium leading-relaxed text-[#9aa4bd]">
+      <p className="mt-1 text-2xs font-medium leading-relaxed text-muted">
         {t("achievements.showcaseDesc")}
       </p>
       <div className="mt-3 grid grid-cols-5 gap-1.5 sm:gap-2">
         {Array.from({ length: SHOWCASE_LIMIT }, (_, index) => {
-          const def = showcase[index] ? ACHIEVEMENT_MAP.get(showcase[index]) : undefined;
+          const def = showcase[index] ? byId.get(showcase[index]) : undefined;
           if (!def) {
             return (
               <div key={`slot-${index}`} className="achv-slot aspect-[3/4]">
@@ -540,13 +601,50 @@ export function AchievementShowcase({ className }: { className?: string }) {
  */
 export function AchievementCelebration() {
   const { celebration, celebrationMode, states, dismissCelebration } = useAchievements();
-  const { t, language } = useSettings();
   const router = useRouter();
 
+  if (!celebration) return null;
+
+  return (
+    <AchievementCelebrationOverlay
+      def={celebration}
+      mode={celebrationMode}
+      goalTarget={states[celebration.id]?.target}
+      claimedAt={states[celebration.id]?.unlockedAt}
+      onClose={dismissCelebration}
+      onPrimary={() => {
+        dismissCelebration();
+        if (celebrationMode !== "view") router.push("/achievements");
+      }}
+    />
+  );
+}
+
+/**
+ * The claim/earned screen without the provider around it, so the admin console
+ * can replay exactly what a learner sees. `AchievementCelebration` supplies the
+ * live state; the admin manager supplies a row of the catalogue.
+ */
+export function AchievementCelebrationOverlay({
+  def,
+  mode,
+  goalTarget,
+  claimedAt = "",
+  onClose,
+  onPrimary,
+}: {
+  def: AchievementView;
+  mode: "claim" | "view";
+  goalTarget?: number;
+  claimedAt?: string;
+  onClose: () => void;
+  onPrimary?: () => void;
+}) {
+  const { t, language } = useSettings();
+
   useEffect(() => {
-    if (!celebration) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismissCelebration();
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     const previous = document.body.style.overflow;
@@ -555,21 +653,19 @@ export function AchievementCelebration() {
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previous;
     };
-  }, [celebration, dismissCelebration]);
+  }, [onClose]);
 
-  if (!celebration) return null;
-
-  const style = RARITY_STYLES[celebration.rarity];
-  const replaying = celebrationMode === "view";
+  const style = RARITY_STYLES[def.rarity];
+  const replaying = mode === "view";
+  const mythic = def.rarity === "mythic";
   const kicker = replaying ? t("achievements.viewKicker") : t("achievements.unlockedKicker");
   // Mythic plates count other plates, so their goal only exists in the snapshot.
-  const goalTarget = states[celebration.id]?.target ?? ("target" in celebration ? celebration.target : 0);
+  const target = goalTarget ?? def.target;
   const goal = t("achievements.goalLine", {
-    target: goalTarget,
-    unit: t(unitLabelKey(celebration.unit)),
+    target,
+    unit: t(unitLabelKey(def.unit)),
   });
   // A replay is also where the learner reads back when the plate was earned.
-  const claimedAt = states[celebration.id]?.unlockedAt ?? "";
   const claimedLine =
     replaying && claimedAt
       ? t("achievements.claimedOn", {
@@ -582,76 +678,127 @@ export function AchievementCelebration() {
   // A fresh claim leads to the collection; a replay only closes. Pinning to the
   // profile lives in Settings, next to the showcase itself.
   const primaryLabel = replaying ? t("common.close") : t("achievements.viewCollection");
-  const onPrimary = () => {
-    dismissCelebration();
-    if (!replaying) router.push("/achievements");
-  };
+  const primary = onPrimary ?? onClose;
 
   return (
     <div
       className="achv-overlay"
+      data-mythic={mythic ? "true" : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={kicker}
-      style={rarityVars(celebration.rarity)}
-      onClick={dismissCelebration}
+      style={rarityVars(def.rarity)}
+      onClick={onClose}
     >
       <div className="achv-rays" aria-hidden="true" />
 
       <div
-        className="flex w-full max-w-lg flex-col items-center"
+        className={cn(
+          "flex w-full flex-col items-center",
+          mythic ? "max-w-xl" : "max-w-lg"
+        )}
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="text-sm font-bold tracking-wide text-[var(--c1)]">{kicker}</p>
-
-        <div className="achv-bigbadge my-6 h-[12rem] w-[10.5rem] shrink-0 sm:my-7 sm:h-[15rem] sm:w-[13rem]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={badgeArt(celebration.group, celebration.slug, true)}
-            alt={celebration.name[language]}
-            className="h-full w-full object-contain"
-          />
-        </div>
-
-        <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-[var(--c1)]">
-          {t(rarityLabelKey(celebration.rarity))}
-        </p>
-        <h2 className="mt-2.5 font-display text-2xl font-extrabold text-white sm:text-3xl">
-          {celebration.name[language]}
-        </h2>
-        <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-[#9aa4bd]">
-          {celebration.how[language]}
-        </p>
-
-        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
-          <p className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">{goal}</p>
-          {claimedLine && (
-            <p className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/70">
-              {claimedLine}
+        {mythic ? (
+          /* The mythic pack's claim screen: kicker, badge over the star field,
+             one gold action and the rarity note. No secondary button, so the
+             screen stays the single decision the mockup asks for. */
+          <>
+            <p className="text-2xs font-extrabold uppercase tracking-[0.22em] text-[#c9a76a]">
+              {kicker}
             </p>
-          )}
-        </div>
 
-        <div className="mt-7 flex w-full max-w-[380px] flex-col gap-2.5 sm:flex-row">
-          {/* The kit's primary button carries the rarity gradient itself. */}
-          <button
-            type="button"
-            onClick={onPrimary}
-            className="flex-1 rounded-2xl px-5 py-3.5 text-sm font-bold text-[#06101c] shadow-[0_8px_24px_-6px_var(--glow)] transition-transform active:scale-[0.98]"
-            style={{ background: `linear-gradient(180deg, ${style.light}, ${style.deep})` }}
-          >
-            {primaryLabel}
-          </button>
-          {!replaying && (
+            <div className="achv-bigbadge my-5 h-[10.5rem] w-[8.5rem] shrink-0 sm:my-6 sm:h-[13rem] sm:w-[10.5rem]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={badgeArt(def.group, def.slug, true)}
+                alt={def.name[language]}
+                className="h-full w-full object-contain"
+              />
+            </div>
+
+            <span className="rounded-full border border-[#685037]/70 bg-[#251f2e]/80 px-3 py-1 text-2xs font-extrabold uppercase tracking-[0.2em] text-[#c9a76a]">
+              {t(rarityLabelKey(def.rarity))}
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight text-[#f4ce7a] sm:text-4xl">
+              {def.name[language]}
+            </h2>
+            <p className="mt-2.5 max-w-[36ch] text-sm font-semibold leading-relaxed text-[#b9c0d4]">
+              {def.how[language]}
+            </p>
+            {claimedLine && (
+              <p className="mt-3 text-2xs font-bold uppercase tracking-[0.12em] text-[#8d96ad]">
+                {claimedLine}
+              </p>
+            )}
+
             <button
               type="button"
-              onClick={dismissCelebration}
-              className="flex-1 rounded-2xl border-[1.5px] border-white/25 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
+              onClick={primary}
+              data-mythic={replaying ? "view" : "claim"}
+              className="achv-mythic-btn mt-7 min-h-[3.5rem] w-full max-w-[24rem] px-5 py-3.5 text-sm font-bold transition-transform active:scale-[0.98]"
             >
-              {t("achievements.continue")}
+              {primaryLabel}
             </button>
-          )}
-        </div>
+
+            <p className="mt-4 max-w-[34ch] text-2xs font-semibold leading-relaxed text-[#7c869f]">
+              {t("achievements.mythicFooter")}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm font-bold tracking-wide text-[var(--c1)]">{kicker}</p>
+
+            <div className="achv-bigbadge my-6 h-[12rem] w-[10.5rem] shrink-0 sm:my-7 sm:h-[15rem] sm:w-[13rem]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={badgeArt(def.group, def.slug, true)}
+                alt={def.name[language]}
+                className="h-full w-full object-contain"
+              />
+            </div>
+
+            <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-[var(--c1)]">
+              {t(rarityLabelKey(def.rarity))}
+            </p>
+            <h2 className="mt-2.5 font-display text-2xl font-extrabold text-white sm:text-3xl">
+              {def.name[language]}
+            </h2>
+            <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-[#9aa4bd]">
+              {def.how[language]}
+            </p>
+
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+              <p className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">{goal}</p>
+              {claimedLine && (
+                <p className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/70">
+                  {claimedLine}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-7 flex w-full max-w-[380px] flex-col gap-2.5 sm:flex-row">
+              {/* The kit's primary button carries the rarity gradient itself. */}
+              <button
+                type="button"
+                onClick={primary}
+                className="flex-1 rounded-2xl px-5 py-3.5 text-sm font-bold text-[#06101c] shadow-[0_8px_24px_-6px_var(--glow)] transition-transform active:scale-[0.98]"
+                style={{ background: `linear-gradient(180deg, ${style.light}, ${style.deep})` }}
+              >
+                {primaryLabel}
+              </button>
+              {!replaying && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 rounded-2xl border-[1.5px] border-white/25 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
+                >
+                  {t("achievements.continue")}
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

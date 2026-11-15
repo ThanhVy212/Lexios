@@ -725,13 +725,15 @@ export function CharInput({
                 hint && !typed && "opacity-80"
               )}
             >
-              {isActive ? (
+              {shown ? (
+                shown === " " ? (
+                  <span className="text-base text-muted/60">·</span>
+                ) : (
+                  shown
+                )
+              ) : isActive ? (
                 <span className="h-6 w-0.5 animate-pulse rounded-full bg-primary/70 sm:h-7" />
-              ) : shown === " " ? (
-                <span className="text-base text-muted/60">·</span>
-              ) : (
-                shown
-              )}
+              ) : null}
             </span>
           );
         })}

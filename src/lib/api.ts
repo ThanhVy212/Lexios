@@ -1,5 +1,7 @@
-import type { AchievementState, GameProgress } from "@/lib/achievements";
+import type { AchievementState, AchievementView, AdminAchievement, GameProgress } from "@/lib/achievements";
 import type {
+  AdminWordScope,
+  AdminWordsResponse,
   AppSettings,
   AuthUser,
   ProgressState,
@@ -164,6 +166,114 @@ export async function deleteWord(id: string) {
   if (!response.ok) throw new Error("Could not delete word");
 }
 
+/* -------------------------------------------------------------- admin words */
+
+export async function fetchAdminWords(
+  params: {
+    q?: string;
+    level?: string;
+    topic?: string;
+    source?: string;
+    scope?: AdminWordScope;
+    sort?: "az" | "za" | "level" | "newest";
+    page?: number;
+    limit?: number;
+  } = {}
+): Promise<AdminWordsResponse> {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.level && params.level !== "all") search.set("level", params.level);
+  if (params.topic && params.topic !== "all") search.set("topic", params.topic);
+  if (params.source && params.source !== "all") search.set("source", params.source);
+  if (params.scope) search.set("scope", params.scope);
+  if (params.sort) search.set("sort", params.sort);
+  if (params.page) search.set("page", String(params.page));
+  if (params.limit) search.set("limit", String(params.limit));
+
+  const response = await apiFetch(`/api/admin/words?${search.toString()}`);
+  if (!response.ok) throw new Error("Could not load admin words");
+  return (await response.json()) as AdminWordsResponse;
+}
+
+export async function createAdminWord(word: Partial<Word>) {
+  const response = await apiFetch("/api/admin/words", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(word),
+  });
+  const data = (await response.json()) as { word?: Word; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not create word");
+  return data.word!;
+}
+
+export async function updateAdminWord(
+  id: string,
+  patch: Partial<Word> & { ownerId?: string }
+) {
+  const response = await apiFetch(`/api/admin/words/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json()) as { word?: Word; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update word");
+  return data.word!;
+}
+
+export async function deleteAdminWord(id: string, ownerId?: string) {
+  const response = await apiFetch(`/api/admin/words/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: ownerId ? { "x-owner-id": ownerId } : undefined,
+  });
+  if (!response.ok) throw new Error("Could not delete word");
+}
+
+export interface AdminWordImportSummary {
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: Array<{ row: number; message: string }>;
+}
+
+/** Builds the download URL for the current admin filters. */
+export function adminWordsExportUrl(
+  params: {
+    q?: string;
+    level?: string;
+    topic?: string;
+    source?: string;
+    scope?: AdminWordScope;
+    sort?: "az" | "za" | "level" | "newest";
+    template?: boolean;
+  } = {}
+) {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.level && params.level !== "all") search.set("level", params.level);
+  if (params.topic && params.topic !== "all") search.set("topic", params.topic);
+  if (params.source && params.source !== "all") search.set("source", params.source);
+  if (params.scope) search.set("scope", params.scope);
+  if (params.sort) search.set("sort", params.sort);
+  if (params.template) search.set("template", "1");
+  return `/api/admin/words/export?${search.toString()}`;
+}
+
+export async function importAdminWords(file: File): Promise<AdminWordImportSummary> {
+  const body = new FormData();
+  body.set("file", file);
+  const response = await apiFetch("/api/admin/words/import", { method: "POST", body });
+  const data = (await response.json().catch(() => ({}))) as Partial<AdminWordImportSummary> & {
+    error?: string;
+  };
+  if (!response.ok) throw new Error(data.error ?? "Could not import the workbook");
+  return {
+    created: data.created ?? 0,
+    updated: data.updated ?? 0,
+    skipped: data.skipped ?? 0,
+    errors: data.errors ?? [],
+  };
+}
+
 /* ---------------------------------------------------------------- account */
 
 export interface AuthResult {
@@ -249,6 +359,8 @@ export interface AchievementSnapshot {
   games: GameProgress;
   /** Claimed ids on show in the profile, in slot order. */
   showcase?: string[];
+  /** Merged catalogue (admin edits included); absent on older replies. */
+  catalogue?: AchievementView[];
 }
 
 const EMPTY_ACHIEVEMENTS: AchievementSnapshot = {
@@ -280,4 +392,50 @@ export function logGameSessionOnServer(mode: string, correct: number, wrong: num
 /** Writes the five profile slots; the server keeps only claimed ids. */
 export function saveAchievementShowcase(ids: string[]) {
   return sendJson<{ showcase?: string[] }>("/api/achievements/showcase", { ids });
+}
+
+/* ------------------------------------------------------ admin achievements */
+
+export interface AdminAchievementsResponse {
+  achievements: AdminAchievement[];
+  total: number;
+  deleted: number;
+}
+
+export async function fetchAdminAchievements(): Promise<AdminAchievementsResponse> {
+  const response = await apiFetch("/api/admin/achievements");
+  if (!response.ok) throw new Error("Could not load admin achievements");
+  return (await response.json()) as AdminAchievementsResponse;
+}
+
+export async function updateAdminAchievement(
+  id: string,
+  patch: {
+    name?: Partial<Record<"vi" | "en" | "zh", string>>;
+    how?: Partial<Record<"vi" | "en" | "zh", string>>;
+    target?: number;
+    rarity?: string;
+    deleted?: boolean;
+  }
+) {
+  const response = await apiFetch(`/api/admin/achievements/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json()) as { achievement?: AdminAchievement; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update achievement");
+  return data.achievement!;
+}
+
+export async function deleteAdminAchievement(id: string) {
+  const response = await apiFetch(`/api/admin/achievements/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  const data = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not delete achievement");
+}
+
+export async function restoreAdminAchievement(id: string) {
+  return updateAdminAchievement(id, { deleted: false });
 }

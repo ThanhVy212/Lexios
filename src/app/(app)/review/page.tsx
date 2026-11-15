@@ -35,6 +35,7 @@ import {
 import { fetchWords, fetchWordsByIds } from "@/lib/api";
 import type { Word } from "@/lib/types";
 import { pronounceWord } from "@/lib/audio";
+import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedWords } from "@/lib/use-meanings";
 import { cn, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
 
@@ -81,6 +82,9 @@ export default function ReviewPage() {
   const [starting, setStarting] = useState(false);
   const currentRef = useRef<Question | undefined>(undefined);
   const resultRef = useRef<"" | "correct" | "wrong">("");
+
+  // The quiz owns the phone screen; the schedule below keeps the app chrome.
+  useFocusMode(mode === "quiz");
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTick((value) => value + 1), 60_000);
@@ -201,8 +205,22 @@ export default function ReviewPage() {
     pronounceWord(current.word.word, {
       audioUs: current.word.audioUs,
       audioUk: current.word.audioUk,
+      preferTts: true,
     });
   }, [mode, current]);
+
+  // Every new question starts at the top of the card, even on a long page.
+  useEffect(() => {
+    if (mode !== "quiz") return;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [index, mode]);
+
+  // A correct answer keeps the flow moving without an extra tap.
+  useEffect(() => {
+    if (mode !== "quiz" || result !== "correct") return;
+    const timer = window.setTimeout(() => nextQuestion(), 900);
+    return () => window.clearTimeout(timer);
+  }, [mode, result, nextQuestion]);
 
   // Keyboard: 1-4 pick an answer, Enter continues after the feedback.
   useEffect(() => {
@@ -227,12 +245,12 @@ export default function ReviewPage() {
 
   if (mode === "quiz" && current) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex items-center justify-between">
-          <button onClick={() => setMode("overview")} className="inline-flex items-center gap-1.5 rounded-xl bg-paper px-3 py-2 text-xs font-extrabold text-muted shadow-sm hover:text-ink">
+      <div className="mx-auto max-w-3xl space-y-3 sm:space-y-4">
+        <div className="sticky top-0 z-30 -mx-1 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-1 py-2 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
+          <button onClick={() => setMode("overview")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-extrabold text-muted shadow-sm hover:text-ink">
             <ArrowRight size={14} className="rotate-180" /> {t("common.back")}
           </button>
-          <div className="flex items-center gap-2 text-xs font-extrabold">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold sm:gap-2">
             <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[#178f86]">
               <Check size={11} className="mr-1 inline" /> {score.correct}
             </span>
@@ -244,8 +262,8 @@ export default function ReviewPage() {
         </div>
         <ProgressBar value={index + (result ? 1 : 0)} total={questions.length} barClassName="from-mint to-primary" />
 
-        <Card className="overflow-hidden p-0">
-          <div className="border-b border-line bg-cream/60 px-5 py-3">
+        <Card className="animate-fade-up overflow-hidden p-0" key={index}>
+          <div className="border-b border-line bg-cream/60 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge tone="primary">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -265,11 +283,11 @@ export default function ReviewPage() {
             </div>
           </div>
 
-          <div className="p-5 sm:p-7">
+          <div className="p-4 sm:p-7">
             {current.direction === "word-meaning" && (
               <div className="text-center">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.question")}</p>
-                <h1 className="mt-2 font-display text-4xl font-extrabold text-ink sm:text-5xl">{current.word.word}</h1>
+                <h1 className="mt-2 break-words font-display text-3xl font-extrabold leading-tight text-ink sm:text-5xl">{current.word.word}</h1>
                 <p className="mt-1 font-mono text-sm font-bold text-muted">{current.word.phoneticUs || current.word.phoneticUk}</p>
                 <div className="mt-3 flex justify-center">
                   <AudioButton word={current.word} />
@@ -280,7 +298,7 @@ export default function ReviewPage() {
             {current.direction === "meaning-word" && (
               <div className="text-center">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.whichWord")}</p>
-                <h1 className="mt-2 font-display text-2xl font-extrabold leading-snug text-ink sm:text-3xl">{current.word.meaning}</h1>
+                <h1 className="mt-2 font-display text-xl font-extrabold leading-snug text-ink sm:text-3xl">{current.word.meaning}</h1>
                 <p className="mt-2 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
               </div>
             )}
@@ -290,15 +308,16 @@ export default function ReviewPage() {
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.typeWord")}</p>
                 <button
                   onClick={() => pronounceWord(current.word.word, { audioUs: current.word.audioUs, audioUk: current.word.audioUk, preferTts: true })}
-                  className="mx-auto mt-4 flex h-24 w-24 items-center justify-center rounded-[32px] bg-primary text-white shadow-[0_18px_36px_-18px_rgba(108,76,241,0.9)] transition-transform hover:scale-105 active:scale-95"
+                  className="mx-auto mt-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-primary text-white shadow-[0_18px_36px_-18px_rgba(108,76,241,0.9)] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 sm:rounded-[32px]"
                 >
-                  <Play size={34} className="ml-1" />
+                  <Play size={30} className="ml-1 sm:hidden" />
+                  <Play size={34} className="ml-1 hidden sm:block" />
                 </button>
                 <p className="mt-3 text-xs font-semibold text-muted">{t("review.tapToHear")}</p>
               </div>
             )}
 
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
               {current.options.map((option, position) => {
                 const isSelected = selected === option;
                 const isAnswer = option === current.answer;
@@ -309,7 +328,7 @@ export default function ReviewPage() {
                     key={option}
                     onClick={() => answer(option)}
                     disabled={Boolean(result)}
-                    className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition-all ${
+                    className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition-all active:scale-[0.99] sm:min-h-14 ${
                       showCorrect
                         ? "border-mint bg-mint-soft text-[#0f766e]"
                         : showWrong
@@ -319,11 +338,11 @@ export default function ReviewPage() {
                             : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-primary-soft/40"
                     }`}
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-black/5 text-2xs font-extrabold">
                         {position + 1}
                       </span>
-                      {option}
+                      <span className="break-words">{option}</span>
                     </span>
                     {showCorrect && <CheckCircle2 size={18} className="shrink-0" />}
                     {showWrong && <XCircle size={18} className="shrink-0" />}
@@ -331,23 +350,24 @@ export default function ReviewPage() {
                 );
               })}
             </div>
-
-            {result && (
-              <div
-                className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-extrabold ${result === "correct" ? "bg-mint-soft text-[#0f766e]" : "bg-coral-soft text-[#b4442a]"}`}
-              >
-                <span>
-                  {result === "correct"
-                    ? t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
-                    : t("review.answerWrong", { answer: current.answer })}
-                </span>
-                <Button size="sm" onClick={nextQuestion}>
-                  {t("learn.continueNext")} <ArrowRight size={14} />
-                </Button>
-              </div>
-            )}
           </div>
         </Card>
+
+        {/* The answer feedback owns the bottom of a phone screen until continued. */}
+        {result && (
+          <div
+            className={`sticky bottom-2 z-30 flex flex-col gap-2 rounded-2xl px-4 py-3 text-xs font-extrabold shadow-soft sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${result === "correct" ? "bg-mint-soft text-[#0f766e]" : "bg-coral-soft text-[#b4442a]"}`}
+          >
+            <span className="leading-relaxed">
+              {result === "correct"
+                ? t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
+                : t("review.answerWrong", { answer: current.answer })}
+            </span>
+            <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
+              {t("learn.continueNext")} <ArrowRight size={14} />
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -435,13 +455,13 @@ export default function ReviewPage() {
             </p>
           </div>
           {dueWords.length > 0 ? (
-            <Button onClick={startQuiz} disabled={loading || starting} size="lg">
+            <Button onClick={startQuiz} disabled={loading || starting} size="lg" className="w-full sm:w-auto">
               {starting ? <Spinner className="text-white" /> : t("review.start")}
               <ArrowRight size={16} />
             </Button>
           ) : (
-            <Link href="/learn">
-              <Button size="lg">
+            <Link href="/learn" className="block w-full sm:w-auto">
+              <Button size="lg" className="w-full sm:w-auto">
                 {t("learn.start")} <ArrowRight size={16} />
               </Button>
             </Link>

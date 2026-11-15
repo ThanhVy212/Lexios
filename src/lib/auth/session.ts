@@ -177,3 +177,13 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 export function unauthorized() {
   return Response.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 });
 }
+
+export function forbidden() {
+  return Response.json({ error: "Forbidden", code: "forbidden" }, { status: 403 });
+}
+
+/** Admin-only endpoints share this guard so no route forgets the role check. */
+export async function getAdminUser(): Promise<AuthUser | null> {
+  const user = await getAuthUser();
+  return user?.role === "admin" ? user : null;
+}

@@ -11,7 +11,7 @@ const AUTH_PAGES = ["/signin", "/signup"];
  * dictionary, but anything that writes to their own collection starts with a
  * sign-in.
  */
-const MEMBER_ONLY = ["/add"];
+const MEMBER_ONLY = ["/add", "/admin"];
 
 function matches(page: string, pathname: string) {
   return pathname === page || pathname.startsWith(`${page}/`);

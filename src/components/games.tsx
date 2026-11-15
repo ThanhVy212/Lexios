@@ -16,7 +16,6 @@ import {
   Play,
   Quote,
   RotateCcw,
-  Shuffle,
   SpellCheck,
   Timer,
   Volume2,
@@ -129,11 +128,16 @@ function GameHeader({
   onExit: () => void;
   right?: React.ReactNode;
 }) {
+  const { t } = useSettings();
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-3 py-2 backdrop-blur-md sm:static sm:mx-0 sm:mb-4 sm:rounded-none sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
       <div className="flex items-center gap-2">
-        <button onClick={onExit} className="rounded-xl bg-paper p-2.5 text-muted shadow-sm transition-colors hover:text-ink">
-          <ArrowLeft size={17} />
+        <button
+          onClick={onExit}
+          aria-label={t("common.back")}
+          className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper text-muted shadow-sm transition-colors hover:text-ink active:scale-95"
+        >
+          <ArrowLeft size={18} />
         </button>
         <div>
           <p className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
@@ -146,15 +150,32 @@ function GameHeader({
   );
 }
 
-function ScorePill({ correct, wrong }: { correct: number; wrong: number }) {
+function ScorePill({
+  correct,
+  wrong,
+  current,
+  total,
+}: {
+  correct: number;
+  wrong: number;
+  /** 1-based question number; the header reads "Câu x/y" beside the tally. */
+  current?: number;
+  total?: number;
+}) {
+  const { t } = useSettings();
   return (
-    <div className="flex items-center gap-1.5 text-xs font-extrabold">
+    <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs font-extrabold">
       <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[#178f86]">
         <Check size={11} className="mr-1 inline" /> {correct}
       </span>
       <span className="rounded-full bg-coral-soft px-2.5 py-1 text-[#d95736]">
         <X size={11} className="mr-1 inline" /> {wrong}
       </span>
+      {typeof current === "number" && (
+        <span className="rounded-full bg-cream px-2.5 py-1 text-muted">
+          {t("games.question", { current, total: total ?? current })}
+        </span>
+      )}
     </div>
   );
 }
@@ -187,11 +208,11 @@ function GameComplete({
       </div>
       <div className="p-5">
         <ProgressBar value={score} total={total || 1} barClassName="from-mint to-primary" />
-        <div className="mt-4 flex justify-center gap-2">
-          <Button onClick={onReplay}>
+        <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+          <Button className="w-full sm:w-auto" onClick={onReplay}>
             <RotateCcw size={16} /> {t("games.replay")}
           </Button>
-          <Button variant="outline" onClick={onExit}>
+          <Button variant="outline" className="w-full sm:w-auto" onClick={onExit}>
             <ArrowLeft size={16} /> {t("games.chooseOther")}
           </Button>
         </div>
@@ -315,7 +336,7 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
               key={card.key}
               onClick={() => flip(index)}
               className={cn(
-                "flex min-h-24 items-center justify-center rounded-2xl border-2 p-2 text-center text-xs font-extrabold transition-all duration-300",
+                "flex min-h-24 items-center justify-center rounded-2xl border-2 p-2 text-center text-sm font-extrabold transition-all duration-300",
                 isMatched
                   ? "border-mint bg-mint-soft text-[#0f766e]"
                   : isOpen
@@ -338,17 +359,19 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
 
 export function ScrambleGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { record } = useGameSession(mode);
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => /^[a-zA-Z-]+$/.test(word.word) && word.word.length >= 3 && word.word.length <= 14),
     [words]
   );
   const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [status, setStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [removing, setRemoving] = useState<number | null>(null);
 
-  const current = pool.length ? pool[round % pool.length] : null;
+  const current = pool.length ? pool[round] ?? null : null;
   const letters = useMemo(
     () => (current ? shuffle(current.word.split("").map((char, index) => ({ id: `${index}-${char}`, char }))) : []),
     [current]
@@ -357,35 +380,73 @@ export function ScrambleGame({ words, onExit, mode }: GameProps) {
   const next = () => {
     setPicked([]);
     setStatus("idle");
-    setRound((value) => value + 1);
+    setRemoving(null);
+    if (round + 1 >= pool.length) setDone(true);
+    else setRound((value) => value + 1);
+  };
+
+  const restartRound = () => {
+    beginRound();
+    setRound(0);
+    setDone(false);
+    setPicked([]);
+    setStatus("idle");
+    setScore({ correct: 0, wrong: 0 });
+    setRemoving(null);
   };
 
   const check = useCallback(
     (selection: number[]) => {
       if (!current) return;
       const attempt = selection.map((index) => letters[index].char).join("");
-      if (normalizeAnswer(attempt) === normalizeAnswer(current.word)) {
-        setStatus("correct");
-        setScore((value) => ({ ...value, correct: value.correct + 1 }));
-        record(true);
-        pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
-      } else {
-        setStatus("wrong");
-        setScore((value) => ({ ...value, wrong: value.wrong + 1 }));
-        record(false);
-      }
+      const correct = normalizeAnswer(attempt) === normalizeAnswer(current.word);
+      setStatus(correct ? "correct" : "wrong");
+      setScore((value) => ({
+        correct: value.correct + (correct ? 1 : 0),
+        wrong: value.wrong + (correct ? 0 : 1),
+      }));
+      record(correct);
+      // The answer reveal always says the word — right or wrong.
+      pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
     },
     [current, letters, record]
   );
 
   const pick = (index: number) => {
-    if (status !== "idle" || picked.includes(index)) return;
+    if (status !== "idle" || picked.includes(index) || removing !== null) return;
     const nextPicked = [...picked, index];
     setPicked(nextPicked);
     if (current && nextPicked.length === current.word.length) check(nextPicked);
   };
 
+  // Tapping a filled slot lifts the letter back out with a short animation.
+  const removeAt = (position: number) => {
+    if (status !== "idle" || removing !== null) return;
+    setRemoving(position);
+    window.setTimeout(() => {
+      setPicked((value) => value.filter((_, index) => index !== position));
+      setRemoving(null);
+    }, 160);
+  };
+
   useNextOnEnter(status !== "idle", next);
+
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
+    return (
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restartRound}
+        onExit={onExit}
+        emoji="🧩"
+      />
+    );
+  }
 
   if (!current) {
     return <Card className="p-8 text-center text-sm font-bold text-muted">{t("games.needMoreWords")}</Card>;
@@ -397,23 +458,34 @@ export function ScrambleGame({ words, onExit, mode }: GameProps) {
         title={t("games.scramble")}
         icon={<Keyboard size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={score.correct} wrong={score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 text-center sm:p-7">
-        <Badge tone="primary">{current.meaning}</Badge>
+        <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("games.definition")}</p>
+        <p className="mt-1.5 text-xl font-extrabold leading-snug text-ink sm:text-2xl">{current.meaning}</p>
         <p className="mt-2 text-xs font-semibold text-muted">{t("games.pickLetters")}</p>
         <div className="mt-3 flex min-h-14 flex-wrap items-center justify-center gap-1.5">
           {Array.from({ length: current.word.length }).map((_, index) => {
             const letter = picked[index] !== undefined ? letters[picked[index]] : null;
-            return (
-              <span
-                key={index}
+            return letter ? (
+              <button
+                key={`${letter.id}-${index}`}
+                type="button"
+                onClick={() => removeAt(index)}
+                disabled={status !== "idle"}
                 className={cn(
-                  "flex h-11 w-9 items-center justify-center rounded-xl border-2 font-display text-xl font-extrabold uppercase",
-                  letter ? "border-primary bg-primary-soft text-primary" : "border-dashed border-line bg-cream text-transparent"
+                  "flex h-11 w-9 items-center justify-center rounded-xl border-2 border-primary bg-primary-soft font-display text-xl font-extrabold uppercase text-primary transition-colors",
+                  removing === index ? "animate-letter-out" : "animate-letter-in"
                 )}
               >
-                {letter?.char ?? "•"}
+                {letter.char}
+              </button>
+            ) : (
+              <span
+                key={index}
+                className="flex h-11 w-9 items-center justify-center rounded-xl border-2 border-dashed border-line bg-cream text-transparent"
+              >
+                •
               </span>
             );
           })}
@@ -440,48 +512,30 @@ export function ScrambleGame({ words, onExit, mode }: GameProps) {
           })}
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {status === "idle" ? (
-            <>
-              {picked.length > 0 && (
-                <Button variant="outline" size="sm" onClick={() => setPicked([])}>
-                  <RotateCcw size={14} /> {t("games.clear")}
-                </Button>
-              )}
-              <Button variant="outline" size="sm" onClick={next}>
-                {t("games.nextWord")} <ArrowRight size={14} />
-              </Button>
-            </>
-          ) : (
-            <>
-              {status === "wrong" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setPicked([]);
-                    setStatus("idle");
-                  }}
-                >
-                  <RotateCcw size={14} /> {t("games.retry")}
-                </Button>
-              )}
-              <Button size="sm" onClick={next}>
-                {t("games.nextWord")} <ArrowRight size={14} />
-              </Button>
-            </>
+        {/* Before answering there is no "next": the round only moves on once the
+            word is complete, so every question is counted exactly once. */}
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+          {status === "idle" && picked.length > 0 && (
+            <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setPicked([])}>
+              <RotateCcw size={14} /> {t("games.clear")}
+            </Button>
+          )}
+          {status !== "idle" && (
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
+              {t("games.nextWord")} <ArrowRight size={14} />
+            </Button>
           )}
         </div>
 
         {status === "correct" && (
-          <p className="mt-3 text-sm font-extrabold text-[#178f86]">
+          <p className="mt-3 text-base font-extrabold text-[#178f86]">
             <CheckCircle2 size={15} className="mr-1 inline" /> {t("games.correctExclaim")}
           </p>
         )}
         {status === "wrong" && (
           <div className="mt-3 space-y-1">
-            <p className="text-sm font-extrabold text-[#d95736]">{t("games.correctWord", { word: current.word })}</p>
-            <p className="text-xs font-semibold text-muted">{current.meaning}</p>
+            <p className="text-lg font-extrabold text-[#d95736]">{t("games.correctWord", { word: current.word })}</p>
+            <p className="text-sm font-semibold text-muted">{current.meaning}</p>
           </div>
         )}
       </Card>
@@ -511,14 +565,11 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
   /** `queue` holds the sentences of the round that is being played right now. */
   const [queue, setQueue] = useState<Word[]>(pool);
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<"session" | "review" | "done">("session");
+  const [done, setDone] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [status, setStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
-  const [reviewScore, setReviewScore] = useState({ correct: 0, wrong: 0 });
-  const [missed, setMissed] = useState<Word[]>([]);
-  const [reviewMissed, setReviewMissed] = useState<Word[]>([]);
-  const [reviewRound, setReviewRound] = useState(0);
+  const [removing, setRemoving] = useState<number | null>(null);
 
   const current = queue[index] ?? null;
   const tokens = useMemo(() => (current ? shuffleTokens(current.example.trim().split(/\s+/)) : []), [current]);
@@ -527,47 +578,22 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
   const clear = () => {
     setPicked([]);
     setStatus("idle");
-  };
-
-  /**
-   * Wrong sentences come back as an extra round. That round keeps its own score
-   * so the totals of the first pass stay untouched.
-   */
-  const startReview = (list: Word[]) => {
-    setQueue(list);
-    setIndex(0);
-    setPhase("review");
-    setReviewMissed([]);
-    setReviewRound((previous) => previous + 1);
-    clear();
+    setRemoving(null);
   };
 
   const restart = () => {
     beginRound();
     setQueue(pool);
     setIndex(0);
-    setPhase("session");
+    setDone(false);
     setScore({ correct: 0, wrong: 0 });
-    setReviewScore({ correct: 0, wrong: 0 });
-    setMissed([]);
-    setReviewMissed([]);
-    setReviewRound(0);
     clear();
   };
 
   const next = () => {
     clear();
-    if (index + 1 < queue.length) {
-      setIndex(index + 1);
-      return;
-    }
-    if (phase === "session") {
-      if (missed.length) startReview(missed);
-      else setPhase("done");
-      return;
-    }
-    if (reviewMissed.length) startReview(reviewMissed);
-    else setPhase("done");
+    if (index + 1 < queue.length) setIndex(index + 1);
+    else setDone(true);
   };
 
   useNextOnEnter(status !== "idle", next);
@@ -576,71 +602,48 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
     const attempt = selection.map((position) => tokens[position].token).join(" ");
     const correct = normalizeAnswer(attempt) === normalizeAnswer(answer);
     setStatus(correct ? "correct" : "wrong");
-    if (phase === "review") {
-      setReviewScore((value) => ({
-        correct: value.correct + (correct ? 1 : 0),
-        wrong: value.wrong + (correct ? 0 : 1),
-      }));
-      if (!correct && current) setReviewMissed((list) => [...list, current]);
-    } else {
-      setScore((value) => ({
-        correct: value.correct + (correct ? 1 : 0),
-        wrong: value.wrong + (correct ? 0 : 1),
-      }));
-      record(correct);
-      if (!correct && current) setMissed((list) => [...list, current]);
+    setScore((value) => ({
+      correct: value.correct + (correct ? 1 : 0),
+      wrong: value.wrong + (correct ? 0 : 1),
+    }));
+    // One answer, one count: a wrong sentence is never replayed in this round.
+    record(correct);
+    if (current) {
+      pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
     }
-    pronounceWord(answer, { preferTts: true });
   };
 
   const pick = (position: number) => {
-    if (status !== "idle" || picked.includes(position)) return;
+    if (status !== "idle" || picked.includes(position) || removing !== null) return;
     const nextPicked = [...picked, position];
     setPicked(nextPicked);
     if (nextPicked.length === tokens.length) check(nextPicked);
   };
 
-  useEffect(() => {
-    if (phase === "done") finish();
-  }, [phase, finish]);
+  // Tapping a placed word lifts it back to the tray with a short animation.
+  const removeAt = (position: number) => {
+    if (status !== "idle" || removing !== null) return;
+    setRemoving(position);
+    window.setTimeout(() => {
+      setPicked((value) => value.filter((_, item) => item !== position));
+      setRemoving(null);
+    }, 160);
+  };
 
-  if (phase === "done") {
-    const total = score.correct + score.wrong;
-    const pct = total ? Math.round((score.correct / total) * 100) : 0;
-    const reviewTotal = reviewScore.correct + reviewScore.wrong;
-    const reviewPct = reviewTotal ? Math.round((reviewScore.correct / reviewTotal) * 100) : 0;
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
     return (
-      <div>
-        <GameHeader title={t("games.sentence")} icon={<ListChecks size={13} />} onExit={onExit} />
-        <Card className="mx-auto max-w-lg overflow-hidden p-0 text-center">
-          <div className="mesh-hero px-6 py-8 text-white">
-            <div className="mx-auto mb-2 text-5xl">{pct >= 90 ? "🏆" : pct >= 60 ? "⭐" : "💪"}</div>
-            <h2 className="font-display text-2xl font-extrabold">{t("games.sessionComplete")}</h2>
-            <p className="mt-1 text-sm font-semibold text-white/75">
-              {t("games.scoreLine", { score: score.correct, total, pct })}
-            </p>
-          </div>
-          <div className="space-y-3 p-5">
-            {reviewTotal > 0 && (
-              <div className="rounded-2xl bg-cream p-3">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">{t("games.reviewScore")}</p>
-                <p className="mt-1 font-display text-lg font-extrabold text-ink">
-                  {t("games.scoreLine", { score: reviewScore.correct, total: reviewTotal, pct: reviewPct })}
-                </p>
-                <p className="mt-1 text-2xs font-semibold text-muted">{t("learn.reviewSeparate")}</p>
-              </div>
-            )}
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={restart}>
-                <RotateCcw size={16} /> {t("games.replay")}
-              </Button>
-              <Button variant="outline" onClick={onExit}>
-                <ArrowLeft size={16} /> {t("games.chooseOther")}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restart}
+        onExit={onExit}
+        emoji="🧱"
+      />
     );
   }
 
@@ -654,35 +657,19 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
         title={t("games.sentence")}
         icon={<ListChecks size={13} />}
         onExit={onExit}
-        right={
-          <ScorePill
-            correct={phase === "review" ? reviewScore.correct : score.correct}
-            wrong={phase === "review" ? reviewScore.wrong : score.wrong}
-          />
-        }
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={index + 1} total={queue.length} />}
       />
       <Card className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="primary">{current.word}</Badge>
-          <div className="flex items-center gap-2">
-            {phase === "review" && <Badge tone="coral">{t("learn.reviewActive", { round: reviewRound })}</Badge>}
-            <span className="text-xs font-bold text-muted">{t("games.wordsAvailable", { count: tokens.length })}</span>
-          </div>
+          <span className="text-xs font-bold text-muted">{t("games.wordsAvailable", { count: tokens.length })}</span>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
-          <ProgressBar
-            value={index + (status === "idle" ? 0 : 1)}
-            total={queue.length}
-            className="flex-1"
-            barClassName="from-primary to-coral"
-          />
-          <span className="shrink-0 text-2xs font-extrabold text-muted">
-            {t("games.roundProgress", { current: index + 1, total: queue.length })}
-          </span>
-        </div>
+        {/* The Vietnamese meaning is the prompt: read it first, then build. */}
         {language === "vi" && current.exampleTranslation && (
-          <p className="mt-2 text-xs font-semibold text-muted">{current.exampleTranslation}</p>
+          <p className="mt-4 rounded-2xl bg-primary-soft/60 px-4 py-3 text-base font-bold leading-relaxed text-ink sm:text-lg">
+            {current.exampleTranslation}
+          </p>
         )}
 
         <div
@@ -693,16 +680,18 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
         >
           {picked.length ? (
             <div className="flex flex-wrap gap-1.5">
-              {picked.map((index, position) => (
+              {picked.map((position, order) => (
                 <button
-                  key={`${tokens[index].id}-${position}`}
-                  onClick={() => {
-                    if (status !== "idle") return;
-                    setPicked((value) => value.filter((_, item) => item !== position));
-                  }}
-                  className="rounded-xl border border-primary/20 bg-primary-soft px-2.5 py-1.5 text-xs font-bold text-primary"
+                  key={`${tokens[position].id}-${order}`}
+                  type="button"
+                  onClick={() => removeAt(order)}
+                  disabled={status !== "idle"}
+                  className={cn(
+                    "rounded-xl border border-primary/20 bg-primary-soft px-2.5 py-1.5 text-sm font-bold text-primary transition-colors",
+                    removing === order ? "animate-letter-out" : "animate-letter-in"
+                  )}
                 >
-                  {tokens[index].token}
+                  {tokens[position].token}
                 </button>
               ))}
             </div>
@@ -712,15 +701,15 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {tokens.map((token, index) => {
-            const used = picked.includes(index);
+          {tokens.map((token, position) => {
+            const used = picked.includes(position);
             return (
               <button
                 key={token.id}
-                onClick={() => pick(index)}
+                onClick={() => pick(position)}
                 disabled={used || status !== "idle"}
                 className={cn(
-                  "rounded-xl border px-2.5 py-2 text-xs font-bold transition-all",
+                  "rounded-xl border px-2.5 py-2 text-sm font-bold transition-all",
                   used
                     ? "border-line bg-cream text-muted/30"
                     : "border-line bg-paper text-ink hover:-translate-y-0.5 hover:border-primary hover:text-primary"
@@ -732,27 +721,29 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
           })}
         </div>
 
-        {/* Wrong sentences are never retried here: they come back in the review round. */}
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+        {/* No "next" before the sentence is answered. */}
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           {status === "idle" && picked.length > 0 && (
-            <Button variant="outline" size="sm" onClick={clear}>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={clear}>
               <RotateCcw size={14} /> {t("games.clear")}
             </Button>
           )}
-          <Button size="sm" onClick={next}>
-            {t("games.nextSentence")} <ArrowRight size={14} />
-          </Button>
+          {status !== "idle" && (
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
+              {t("games.nextSentence")} <ArrowRight size={14} />
+            </Button>
+          )}
         </div>
 
         {status === "correct" && (
-          <p className="mt-3 text-sm font-extrabold text-[#178f86]">
-            <CheckCircle2 size={15} className="mr-1 inline" /> {t("games.correctExclaim")} “{answer}”
+          <p className="mt-3 text-base font-extrabold text-[#178f86]">
+            <CheckCircle2 size={16} className="mr-1 inline" /> {t("games.correctExclaim")} “{answer}”
           </p>
         )}
         {status === "wrong" && (
           <div className="mt-3 rounded-2xl bg-coral-soft/60 px-3 py-2.5">
-            <p className="text-sm font-extrabold text-[#d95736]">{t("games.wrongOrder")}</p>
-            <p className="mt-1 text-sm font-semibold italic text-ink">“{answer}”</p>
+            <p className="text-base font-extrabold text-[#d95736]">{t("games.wrongOrder")}</p>
+            <p className="mt-1 text-lg font-semibold italic text-ink">“{answer}”</p>
             <SpeakButton text={answer} label={t("games.replaySentence")} className="mt-2" />
           </div>
         )}
@@ -765,32 +756,44 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
 
 export function ListeningGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { record } = useGameSession(mode);
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
-  const current = pool.length ? pool[round % pool.length] : null;
+  const current = pool.length ? pool[round] ?? null : null;
   const options = useMemo(
     () => (current ? makeOptions(current.word, pool.map((word) => word.word)) : []),
     [current, pool]
   );
 
+  // Read the word the moment the round appears — no waiting on the audio file.
   useEffect(() => {
-    if (current) {
-      const timeout = window.setTimeout(() => {
-        pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
-      }, 250);
-      return () => window.clearTimeout(timeout);
-    }
+    if (!current) return;
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+    });
   }, [current]);
 
   const next = () => {
     setSelected("");
     setResult("");
-    setRound((value) => value + 1);
+    if (round + 1 >= pool.length) setDone(true);
+    else setRound((value) => value + 1);
+  };
+
+  const restartRound = () => {
+    beginRound();
+    setRound(0);
+    setDone(false);
+    setSelected("");
+    setResult("");
+    setScore({ correct: 0, wrong: 0 });
   };
 
   const choose = (option: string) => {
@@ -804,6 +807,23 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
 
   useNextOnEnter(Boolean(result), next);
 
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
+    return (
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restartRound}
+        onExit={onExit}
+        emoji="🎧"
+      />
+    );
+  }
+
   if (!current) {
     return <Card className="p-8 text-center text-sm font-bold text-muted">{t("games.needMoreWords")}</Card>;
   }
@@ -814,7 +834,7 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
         title={t("games.listening")}
         icon={<Ear size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={score.correct} wrong={score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 text-center sm:p-7">
         <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("games.listenPrompt")}</p>
@@ -836,7 +856,7 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
                 onClick={() => choose(option)}
                 disabled={Boolean(result)}
                 className={cn(
-                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-sm font-extrabold transition-all",
+                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-base font-extrabold transition-all",
                   result && isAnswer
                     ? "border-mint bg-mint-soft text-[#0f766e]"
                     : result === "wrong" && isSelected
@@ -850,14 +870,17 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
           })}
         </div>
 
-        {result === "wrong" && (
-          <p className="mt-3 text-xs font-bold text-[#d95736]">
-            {t("games.answerIs", { answer: "" })} <strong>{current.word}</strong> · {current.meaning}
-          </p>
+        {result && (
+          <div className="mt-4 rounded-2xl bg-cream/80 px-3 py-2.5">
+            <p className={cn("text-lg font-extrabold", result === "correct" ? "text-[#178f86]" : "text-[#d95736]")}>
+              {current.word}
+            </p>
+            <p className="mt-0.5 text-base font-semibold text-ink">{current.meaning}</p>
+          </div>
         )}
         {result && (
           <div className="mt-4 flex justify-center">
-            <Button size="sm" onClick={next}>
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
               {t("games.nextWord")} <ArrowRight size={14} />
             </Button>
           </div>
@@ -871,17 +894,18 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
 
 export function FillGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { record } = useGameSession(mode);
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => word.example && new RegExp(escapeRegExp(word.word), "i").test(word.example)),
     [words]
   );
   const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
-  const current = pool.length ? pool[round % pool.length] : null;
+  const current = pool.length ? pool[round] ?? null : null;
   const blanked = useMemo(() => {
     if (!current) return "";
     return current.example.replace(new RegExp(escapeRegExp(current.word), "i"), "_____");
@@ -894,7 +918,17 @@ export function FillGame({ words, onExit, mode }: GameProps) {
   const next = () => {
     setSelected("");
     setResult("");
-    setRound((value) => value + 1);
+    if (round + 1 >= pool.length) setDone(true);
+    else setRound((value) => value + 1);
+  };
+
+  const restartRound = () => {
+    beginRound();
+    setRound(0);
+    setDone(false);
+    setSelected("");
+    setResult("");
+    setScore({ correct: 0, wrong: 0 });
   };
 
   const choose = (option: string) => {
@@ -910,6 +944,23 @@ export function FillGame({ words, onExit, mode }: GameProps) {
 
   useNextOnEnter(Boolean(result), next);
 
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
+    return (
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restartRound}
+        onExit={onExit}
+        emoji="✏️"
+      />
+    );
+  }
+
   if (!current) {
     return <Card className="p-8 text-center text-sm font-bold text-muted">{t("games.needMoreSentences")}</Card>;
   }
@@ -920,16 +971,16 @@ export function FillGame({ words, onExit, mode }: GameProps) {
         title={t("games.fill")}
         icon={<Keyboard size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={score.correct} wrong={score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone="primary">{current.meaning}</Badge>
-          <Badge tone="neutral">{posLabel(current, t, language)}</Badge>
+          <Badge tone="primary">{posLabel(current, t, language)}</Badge>
         </div>
-        <p className="mt-4 text-lg font-bold leading-relaxed text-ink sm:text-xl">“{blanked}”</p>
+        <p className="mt-3 text-lg font-extrabold leading-snug text-ink sm:text-xl">{current.meaning}</p>
+        <p className="mt-3 text-lg font-bold leading-relaxed text-ink sm:text-xl">“{blanked}”</p>
         {language === "vi" && current.exampleTranslation && (
-          <p className="mt-1 text-xs font-medium text-muted">{current.exampleTranslation}</p>
+          <p className="mt-1 text-sm font-medium text-muted">{current.exampleTranslation}</p>
         )}
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -942,7 +993,7 @@ export function FillGame({ words, onExit, mode }: GameProps) {
                 onClick={() => choose(option)}
                 disabled={Boolean(result)}
                 className={cn(
-                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-sm font-extrabold transition-all",
+                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-base font-extrabold transition-all",
                   result && isAnswer
                     ? "border-mint bg-mint-soft text-[#0f766e]"
                     : result === "wrong" && isSelected
@@ -957,19 +1008,19 @@ export function FillGame({ words, onExit, mode }: GameProps) {
         </div>
 
         {result === "correct" && (
-          <p className="mt-3 text-xs font-extrabold text-[#178f86]">
-            <CheckCircle2 size={13} className="mr-1 inline" /> {t("games.correctExclaim")}
+          <p className="mt-3 text-base font-extrabold text-[#178f86]">
+            <CheckCircle2 size={15} className="mr-1 inline" /> {t("games.correctExclaim")}
           </p>
         )}
         {result === "wrong" && (
-          <p className="mt-3 text-xs font-bold text-[#d95736]">
-            {t("games.correctAnswer", { answer: "" })} <strong>{current.word}</strong>
+          <p className="mt-3 text-lg font-extrabold text-[#d95736]">
+            {t("games.correctAnswer", { answer: current.word })}
           </p>
         )}
         {result && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             <SpeakButton text={current.example} label={t("games.replaySentence")} />
-            <Button size="sm" onClick={next}>
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
               {t("games.nextWord")} <ArrowRight size={14} />
             </Button>
           </div>
@@ -1074,7 +1125,7 @@ export function SpeedGame({ words, onExit, mode }: GameProps) {
           <p className="mx-auto mt-2 max-w-sm text-sm font-medium text-muted">
             {t("games.speedIntroDesc")}
           </p>
-          <Button onClick={start} size="lg" className="mt-5">
+          <Button onClick={start} size="lg" className="mt-5 w-full sm:w-auto">
             <Play size={17} /> {t("games.start")}
           </Button>
         </Card>
@@ -1096,7 +1147,7 @@ export function SpeedGame({ words, onExit, mode }: GameProps) {
               <button
                 key={option}
                 onClick={() => choose(option)}
-                className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-line bg-paper px-3 py-2 text-center text-xs font-bold text-ink transition-all hover:border-primary hover:bg-primary-soft/50 active:scale-[0.98]"
+                className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-line bg-paper px-3 py-2 text-center text-base font-bold text-ink transition-all hover:border-primary hover:bg-primary-soft/50 active:scale-[0.98]"
               >
                 {option}
               </button>
@@ -1120,14 +1171,10 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
   /** `queue` holds the words of the round that is being played right now. */
   const [queue, setQueue] = useState<Word[]>(pool);
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<"session" | "review" | "done">("session");
+  const [done, setDone] = useState(false);
   const [value, setValue] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
-  const [reviewScore, setReviewScore] = useState({ correct: 0, wrong: 0 });
-  const [missed, setMissed] = useState<Word[]>([]);
-  const [reviewMissed, setReviewMissed] = useState<Word[]>([]);
-  const [reviewRound, setReviewRound] = useState(0);
   const [revealed, setRevealed] = useState<Record<number, string>>({});
   const [hintsUsed, setHintsUsed] = useState(0);
 
@@ -1135,12 +1182,15 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
   /** One hint per four characters, never fewer than one. */
   const maxHints = current ? Math.max(1, Math.floor(current.word.length / 4)) : 0;
 
+  // Auto-read the word as soon as it appears, using the browser voice so it
+  // starts immediately instead of waiting for the audio file to download.
   useEffect(() => {
     if (!current) return;
-    const timeout = window.setTimeout(() => {
-      pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
-    }, 250);
-    return () => window.clearTimeout(timeout);
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+    });
   }, [current]);
 
   const clearCard = () => {
@@ -1150,46 +1200,23 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
     setHintsUsed(0);
   };
 
-  /**
-   * Error review: only the words that were spelled wrong, repeated round after
-   * round until the round is clean. Its score is kept apart from the main one.
-   */
-  const startReview = (list: Word[]) => {
-    setQueue(list);
-    setIndex(0);
-    setPhase("review");
-    setReviewMissed([]);
-    setReviewRound((previous) => previous + 1);
-    clearCard();
-  };
-
   const restart = () => {
     beginRound();
     setQueue(pool);
     setIndex(0);
-    setPhase("session");
+    setDone(false);
     setScore({ correct: 0, wrong: 0 });
-    setReviewScore({ correct: 0, wrong: 0 });
-    setMissed([]);
-    setReviewMissed([]);
-    setReviewRound(0);
     clearCard();
   };
 
   const next = () => {
     clearCard();
-    if (index + 1 < queue.length) {
-      setIndex(index + 1);
-      return;
-    }
-    if (phase === "session") {
-      if (missed.length) startReview(missed);
-      else setPhase("done");
-      return;
-    }
-    if (reviewMissed.length) startReview(reviewMissed);
-    else setPhase("done");
+    if (index + 1 < queue.length) setIndex(index + 1);
+    else setDone(true);
   };
+
+  // Enter only moves on after the answer is on screen; it never skips a word.
+  useNextOnEnter(Boolean(result), next);
 
   const submit = () => {
     if (!current || result) return;
@@ -1197,78 +1224,43 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
     if (!attempt) return;
     const correct = normalizeAnswer(attempt) === normalizeAnswer(current.word);
     setResult(correct ? "correct" : "wrong");
-
-    if (phase === "review") {
-      setReviewScore((previous) => ({
-        correct: previous.correct + (correct ? 1 : 0),
-        wrong: previous.wrong + (correct ? 0 : 1),
-      }));
-      if (!correct) setReviewMissed((list) => [...list, current]);
-    } else {
-      setScore((previous) => ({
-        correct: previous.correct + (correct ? 1 : 0),
-        wrong: previous.wrong + (correct ? 0 : 1),
-      }));
-      record(correct);
-      logSpelling(correct);
-      if (!correct) setMissed((list) => [...list, current]);
-    }
-    // Audio feedback: hear the right answer straight after submitting.
-    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
+    setScore((previous) => ({
+      correct: previous.correct + (correct ? 1 : 0),
+      wrong: previous.wrong + (correct ? 0 : 1),
+    }));
+    record(correct);
+    logSpelling(correct);
+    // Audio feedback: hear the right word straight after submitting.
+    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
   };
 
   const revealHint = () => {
     if (!current || result || hintsUsed >= maxHints) return;
+    // Always open the leftmost hidden letter, so the first tap reveals the
+    // first letter of the word as the hint promises.
     const open = Array.from({ length: current.word.length }, (_, index) => index).filter(
       (index) => !revealed[index] && current.word[index] !== " "
     );
     if (!open.length) return;
-    const pick = open[Math.floor(Math.random() * open.length)];
+    const pick = open[0];
     setRevealed((previous) => ({ ...previous, [pick]: current.word[pick] }));
     setHintsUsed((previous) => previous + 1);
   };
 
   useEffect(() => {
-    if (phase === "done") finish();
-  }, [phase, finish]);
+    if (done) finish();
+  }, [done, finish]);
 
-  if (phase === "done") {
-    const total = score.correct + score.wrong;
-    const pct = total ? Math.round((score.correct / total) * 100) : 0;
-    const reviewTotal = reviewScore.correct + reviewScore.wrong;
-    const reviewPct = reviewTotal ? Math.round((reviewScore.correct / reviewTotal) * 100) : 0;
+  if (done) {
     return (
-      <div>
-        <GameHeader title={t("games.spelling")} icon={<SpellCheck size={13} />} onExit={onExit} />
-        <Card className="mx-auto max-w-lg overflow-hidden p-0 text-center">
-          <div className="mesh-hero px-6 py-8 text-white">
-            <div className="mx-auto mb-2 text-5xl">{pct >= 90 ? "🏆" : pct >= 60 ? "⭐" : "💪"}</div>
-            <h2 className="font-display text-2xl font-extrabold">{t("games.sessionComplete")}</h2>
-            <p className="mt-1 text-sm font-semibold text-white/75">
-              {t("games.scoreLine", { score: score.correct, total, pct })}
-            </p>
-          </div>
-          <div className="space-y-3 p-5">
-            {reviewTotal > 0 && (
-              <div className="rounded-2xl bg-cream p-3">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">{t("games.reviewScore")}</p>
-                <p className="mt-1 font-display text-lg font-extrabold text-ink">
-                  {t("games.scoreLine", { score: reviewScore.correct, total: reviewTotal, pct: reviewPct })}
-                </p>
-                <p className="mt-1 text-2xs font-semibold text-muted">{t("learn.reviewSeparate")}</p>
-              </div>
-            )}
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={restart}>
-                <RotateCcw size={16} /> {t("games.replay")}
-              </Button>
-              <Button variant="outline" onClick={onExit}>
-                <ArrowLeft size={16} /> {t("games.chooseOther")}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restart}
+        onExit={onExit}
+        emoji="✍️"
+      />
     );
   }
 
@@ -1282,7 +1274,7 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
         title={t("games.spelling")}
         icon={<SpellCheck size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={phase === "review" ? reviewScore.correct : score.correct} wrong={phase === "review" ? reviewScore.wrong : score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={index + 1} total={queue.length} />}
       />
       <Card className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-3">
@@ -1301,19 +1293,6 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
             <p className="text-xs font-bold text-muted">{t("games.tapToHear")}</p>
           </div>
           <Badge tone="neutral">{posLabel(current, t, language)}</Badge>
-          {phase === "review" && <Badge tone="coral">{t("learn.reviewActive", { round: reviewRound })}</Badge>}
-        </div>
-
-        <div className="mt-4 flex items-center gap-2">
-          <ProgressBar
-            value={index + (result ? 1 : 0)}
-            total={queue.length}
-            className="flex-1"
-            barClassName="from-primary to-coral"
-          />
-          <span className="shrink-0 text-2xs font-extrabold text-muted">
-            {t("games.roundProgress", { current: index + 1, total: queue.length })}
-          </span>
         </div>
 
         <div className="mt-6">
@@ -1331,43 +1310,36 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
               else submit();
             }}
           />
-          <p className="mt-2 flex items-center justify-center gap-1.5 text-2xs font-semibold text-muted">
+          <p className="mt-2 hidden items-center justify-center gap-1.5 text-2xs font-semibold text-muted sm:flex">
             <Keyboard size={13} className="shrink-0" /> {t("common.spacesNote")}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
           {!result && (
             <>
-              <Button variant="outline" onClick={revealHint} disabled={hintsUsed >= maxHints}>
+              <Button variant="outline" className="w-full sm:w-auto" onClick={revealHint} disabled={hintsUsed >= maxHints}>
                 <Lightbulb size={16} /> {t("games.hint")}
               </Button>
-              <span className="rounded-xl bg-cream px-3 py-2 text-xs font-extrabold text-muted">
+              <span className="rounded-xl bg-cream px-3 py-2 text-center text-xs font-extrabold text-muted">
                 {t("games.hintsLeft", { count: Math.max(0, maxHints - hintsUsed) })}
               </span>
             </>
           )}
           {!result ? (
-            <>
-              <Button onClick={submit} disabled={!value.trim()}>
-                <Check size={16} /> {t("games.check")}
-              </Button>
-              {phase === "session" && (
-                <Button variant="outline" onClick={next}>
-                  {t("games.skip")} <Shuffle size={14} />
-                </Button>
-              )}
-            </>
+            <Button className="w-full sm:w-auto" onClick={submit} disabled={!value.trim()}>
+              <Check size={16} /> {t("games.check")}
+            </Button>
           ) : (
-            <Button onClick={next} size="lg">
+            <Button onClick={next} size="lg" className="w-full sm:w-auto">
               {t("games.nextWord")} <ArrowRight size={16} />
             </Button>
           )}
         </div>
 
         {result === "correct" && (
-          <p className="mt-4 text-center text-base font-extrabold text-[#178f86]">
-            <CheckCircle2 size={17} className="mr-1 inline" /> {t("games.correctExclaim")}
+          <p className="mt-4 text-center text-lg font-extrabold text-[#178f86]">
+            <CheckCircle2 size={18} className="mr-1 inline" /> {t("games.correctExclaim")}
           </p>
         )}
         {result === "wrong" && (
@@ -1375,29 +1347,23 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
             <p className="text-sm font-bold text-[#d95736]">
               {t("games.yourAnswer", { answer: value || "—" })}
             </p>
-            <p className="font-display text-xl font-extrabold text-ink">
+            <p className="font-display text-2xl font-extrabold text-ink">
               {t("games.correctWord", { word: current.word })}
             </p>
-            <p className="text-sm font-semibold text-muted">{current.meaning}</p>
+            <p className="text-base font-semibold text-muted">{current.meaning}</p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true })}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-600 hover:bg-sky-100"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-sm font-extrabold text-sky-600 hover:bg-sky-100"
               >
-                <Volume2 size={15} /> {t("games.replayWord")}
+                <Volume2 size={16} /> {t("games.replayWord")}
               </button>
-              {current.example && (
-                <SpeakButton text={current.example} label={t("games.replaySentence")} />
-              )}
             </div>
           </div>
         )}
-        {result === "correct" && (current.example || current.meaning) && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-sm font-semibold text-muted">{current.meaning}</span>
-            {current.example && <SpeakButton text={current.example} label={t("games.replaySentence")} />}
-          </div>
+        {result === "correct" && current.meaning && (
+          <p className="mt-3 text-center text-base font-semibold text-muted">{current.meaning}</p>
         )}
       </Card>
     </div>
@@ -1408,23 +1374,44 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
 
 export function ChoiceGame({ words, onExit, mode }: GameProps) {
   const { t } = useSettings();
-  const { record } = useGameSession(mode);
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
   const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
-  const current = pool.length ? pool[round % pool.length] : null;
+  const current = pool.length ? pool[round] ?? null : null;
   const options = useMemo(
     () => (current ? makeOptions(current.meaning, pool.map((word) => word.meaning)) : []),
     [current, pool]
   );
 
+  // Read the word as soon as the game/round opens.
+  useEffect(() => {
+    if (!current) return;
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+    });
+  }, [current]);
+
   const next = () => {
     setSelected("");
     setResult("");
-    setRound((previous) => previous + 1);
+    if (round + 1 >= pool.length) setDone(true);
+    else setRound((previous) => previous + 1);
+  };
+
+  const restartRound = () => {
+    beginRound();
+    setRound(0);
+    setDone(false);
+    setSelected("");
+    setResult("");
+    setScore({ correct: 0, wrong: 0 });
   };
 
   const choose = (option: string) => {
@@ -1437,11 +1424,28 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
     record(correct);
-    // Audio feedback so learners hear the word they just answered.
-    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
+    // Audio feedback: replay the word only, never the example sentence.
+    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
   };
 
   useNextOnEnter(Boolean(result), next);
+
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
+    return (
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restartRound}
+        onExit={onExit}
+        emoji="🧠"
+      />
+    );
+  }
 
   if (!current) {
     return <Card className="p-8 text-center text-sm font-bold text-muted">{t("games.needMoreWords")}</Card>;
@@ -1453,12 +1457,12 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
         title={t("games.choice")}
         icon={<HelpCircle size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={score.correct} wrong={score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 sm:p-7">
         <p className="text-center text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("games.whichMeaning")}</p>
         <h2 className="mt-3 text-center font-display text-4xl font-extrabold text-ink">{current.word}</h2>
-        <p className="mt-1 text-center font-mono text-xs font-bold text-muted">{current.phoneticUs || current.phoneticUk}</p>
+        <p className="mt-1 text-center font-mono text-sm font-bold text-muted">{current.phoneticUs || current.phoneticUk}</p>
         <div className="mt-3 flex justify-center">
           <SpeakButton text={current.word} />
         </div>
@@ -1473,7 +1477,7 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
                 onClick={() => choose(option)}
                 disabled={Boolean(result)}
                 className={cn(
-                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 py-2 text-xs font-extrabold transition-all",
+                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 py-2 text-base font-extrabold transition-all",
                   result && isAnswer
                     ? "border-mint bg-mint-soft text-[#0f766e]"
                     : result === "wrong" && isSelected
@@ -1488,20 +1492,19 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
         </div>
 
         {result === "correct" && (
-          <p className="mt-3 text-center text-xs font-extrabold text-[#178f86]">
-            <CheckCircle2 size={13} className="mr-1 inline" /> {t("games.correctExclaim")}
+          <p className="mt-3 text-center text-base font-extrabold text-[#178f86]">
+            <CheckCircle2 size={15} className="mr-1 inline" /> {t("games.correctExclaim")}
           </p>
         )}
         {result === "wrong" && (
-          <p className="mt-3 text-center text-xs font-bold text-[#d95736]">
+          <p className="mt-3 text-center text-lg font-extrabold text-[#d95736]">
             {t("games.correctAnswer", { answer: current.meaning })}
           </p>
         )}
         {result && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             <SpeakButton text={current.word} label={t("games.replayWord")} />
-            {current.example && <SpeakButton text={current.example} label={t("games.replaySentence")} />}
-            <Button size="sm" onClick={next}>
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
               {t("games.nextWord")} <ArrowRight size={14} />
             </Button>
           </div>
@@ -1515,17 +1518,18 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
 
 export function ContextGame({ words, onExit, mode }: GameProps) {
   const { t, language } = useSettings();
-  const { record } = useGameSession(mode);
+  const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
     () => words.filter((word) => word.example && new RegExp(escapeRegExp(word.word), "i").test(word.example)),
     [words]
   );
   const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
-  const current = pool.length ? pool[round % pool.length] : null;
+  const current = pool.length ? pool[round] ?? null : null;
   const blanked = useMemo(() => {
     if (!current) return "";
     return current.example.replace(new RegExp(escapeRegExp(current.word), "i"), "_____");
@@ -1539,7 +1543,17 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
   const next = () => {
     setSelected("");
     setResult("");
-    setRound((previous) => previous + 1);
+    if (round + 1 >= pool.length) setDone(true);
+    else setRound((previous) => previous + 1);
+  };
+
+  const restartRound = () => {
+    beginRound();
+    setRound(0);
+    setDone(false);
+    setSelected("");
+    setResult("");
+    setScore({ correct: 0, wrong: 0 });
   };
 
   const choose = (option: string) => {
@@ -1558,6 +1572,23 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
 
   useNextOnEnter(Boolean(result), next);
 
+  useEffect(() => {
+    if (done) finish();
+  }, [done, finish]);
+
+  if (done) {
+    return (
+      <GameComplete
+        title={t("games.sessionComplete")}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        onReplay={restartRound}
+        onExit={onExit}
+        emoji="📖"
+      />
+    );
+  }
+
   if (!current) {
     return <Card className="p-8 text-center text-sm font-bold text-muted">{t("games.needMoreSentences")}</Card>;
   }
@@ -1568,7 +1599,7 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
         title={t("games.context")}
         icon={<Quote size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={score.correct} wrong={score.wrong} />}
+        right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1577,7 +1608,7 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
         </div>
         <p className="mt-4 text-lg font-bold leading-relaxed text-ink sm:text-xl">“{blanked}”</p>
         {language === "vi" && current.exampleTranslation && (
-          <p className="mt-1 text-xs font-medium text-muted">{current.exampleTranslation}</p>
+          <p className="mt-1 text-sm font-medium text-muted">{current.exampleTranslation}</p>
         )}
         <p className="mt-2 text-xs font-semibold text-muted">{t("games.contextHint")}</p>
 
@@ -1591,7 +1622,7 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
                 onClick={() => choose(option)}
                 disabled={Boolean(result)}
                 className={cn(
-                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-sm font-extrabold transition-all",
+                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-base font-extrabold transition-all",
                   result && isAnswer
                     ? "border-mint bg-mint-soft text-[#0f766e]"
                     : result === "wrong" && isSelected
@@ -1606,19 +1637,19 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
         </div>
 
         {result === "correct" && (
-          <p className="mt-3 text-xs font-extrabold text-[#178f86]">
-            <CheckCircle2 size={13} className="mr-1 inline" /> {t("games.correctExclaim")}
+          <p className="mt-3 text-base font-extrabold text-[#178f86]">
+            <CheckCircle2 size={15} className="mr-1 inline" /> {t("games.correctExclaim")}
           </p>
         )}
         {result === "wrong" && (
-          <p className="mt-3 text-xs font-bold text-[#d95736]">
+          <p className="mt-3 text-lg font-extrabold text-[#d95736]">
             {t("games.correctAnswer", { answer: current.word })} · {current.meaning}
           </p>
         )}
         {result && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             <SpeakButton text={current.example} label={t("games.replaySentence")} />
-            <Button size="sm" onClick={next}>
+            <Button size="sm" className="w-full sm:w-auto" onClick={next}>
               {t("games.nextWord")} <ArrowRight size={14} />
             </Button>
           </div>

@@ -63,7 +63,7 @@ export async function seedWordsToMongo() {
   return dataset.length;
 }
 
-async function ensureSeeded() {
+export async function ensureSeeded() {
   if (!isDbConfigured()) return false;
   const db = await connectDB();
   if (!db) return false;

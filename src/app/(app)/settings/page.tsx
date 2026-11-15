@@ -33,7 +33,7 @@ import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { AchievementShowcase, rarityVars, useAchievements } from "@/components/achievements";
 import { Skeleton } from "@/components/skeletons";
 import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
-import { ACHIEVEMENTS, badgeArt, isClaimable } from "@/lib/achievements";
+import { badgeArt, isClaimable } from "@/lib/achievements";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
 import { speak } from "@/lib/audio";
@@ -58,6 +58,7 @@ export default function SettingsPage() {
   const {
     states: achievementStates,
     ready: achievementsReady,
+    catalogue: achievementCatalogue,
     showcase,
     toggleShowcase,
     viewAchievement,
@@ -114,14 +115,15 @@ export default function SettingsPage() {
   const totalWords = seedStatus?.words ?? stats?.total ?? 0;
 
   // Newest claims first, so the profile leads with the latest badge.
-  const claimedAchievements = ACHIEVEMENTS.map((def) => ({
-    def,
-    at: achievementStates[def.id]?.unlockedAt ?? "",
-  }))
+  const claimedAchievements = achievementCatalogue
+    .map((def) => ({
+      def,
+      at: achievementStates[def.id]?.unlockedAt ?? "",
+    }))
     .filter((item) => item.at)
     .sort((a, b) => b.at.localeCompare(a.at))
     .map((item) => item.def);
-  const claimableAchievements = ACHIEVEMENTS.filter((def) =>
+  const claimableAchievements = achievementCatalogue.filter((def) =>
     isClaimable(achievementStates[def.id])
   ).length;
 
@@ -343,13 +345,13 @@ export default function SettingsPage() {
             <p className="text-xs font-extrabold text-ink">
               {t("achievements.claimedCount", {
                 done: claimedAchievements.length,
-                total: ACHIEVEMENTS.length,
+                total: achievementCatalogue.length,
               })}
             </p>
           </div>
           <ProgressBar
             value={claimedAchievements.length}
-            total={ACHIEVEMENTS.length}
+            total={achievementCatalogue.length}
             className="mt-2"
             barClassName="from-sun to-coral"
           />
@@ -358,16 +360,17 @@ export default function SettingsPage() {
             <div className="achv-gallery mt-4 rounded-[24px] p-3 sm:p-4">
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <Skeleton key={index} className="h-[5.5rem] rounded-2xl bg-[#1b2340]" />
+                  <Skeleton key={index} className="h-[5.5rem] rounded-2xl bg-[#eee7dc]" />
                 ))}
               </div>
             </div>
           ) : (
-            // The kit's gallery, on the dark sheet the plate art expects.
+            // The kit's gallery on the app's light surface; the plates keep their
+            // own dark rarity art, so only the sheet follows the theme.
             <div className="achv-gallery mt-4 rounded-[24px] p-3 sm:p-4">
               {claimedAchievements.length ? (
                 <>
-                  <p className="mt-4 text-2xs font-extrabold uppercase tracking-[0.14em] text-[#9aa4bd]">
+                  <p className="mt-4 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
                     {t("achievements.allAchievements")}
                   </p>
                   <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
@@ -404,10 +407,10 @@ export default function SettingsPage() {
                             aria-label={pinned ? t("achievements.showcaseRemove") : t("achievements.showcase")}
                             title={pinned ? t("achievements.showcaseRemove") : t("achievements.showcase")}
                             className={cn(
-                              "absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                              "absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                               pinned
                                 ? "border-transparent bg-[var(--c1)] text-[#06101c]"
-                                : "border-[#34406a] bg-black/30 text-[#9aa4bd] hover:text-white"
+                                : "border-line bg-paper/90 text-muted hover:text-ink"
                             )}
                           >
                             {pinned ? <Check size={12} /> : <Plus size={12} />}
@@ -418,9 +421,9 @@ export default function SettingsPage() {
                   </div>
                 </>
               ) : (
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-dashed border-[#34406a] px-3.5 py-3">
-                  <Trophy size={16} className="shrink-0 text-[#9aa4bd]" />
-                  <p className="text-xs font-semibold leading-relaxed text-[#9aa4bd]">
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-dashed border-line px-3.5 py-3">
+                  <Trophy size={16} className="shrink-0 text-muted" />
+                  <p className="text-xs font-semibold leading-relaxed text-muted">
                     {t("settings.achievementsEmpty")}
                   </p>
                 </div>

@@ -2,16 +2,21 @@ import { connectDB, isDbConfigured } from "@/lib/db";
 import { UserAchievementModel } from "@/lib/models/UserAchievement";
 import { GameStatModel, UserStatModel } from "@/lib/models/GameStat";
 import {
-  ACHIEVEMENT_MAP,
+  ACHIEVEMENT_VIEWS,
+  ACHIEVEMENTS,
   EMPTY_GAME_PROGRESS,
   GAME_MODES,
   SHOWCASE_LIMIT,
+  applyAchievementOverrides,
   evaluateAchievements,
+  toAchievementViews,
   type AchievementState,
+  type AchievementView,
   type GameMode,
   type GameModeStat,
   type GameProgress,
 } from "@/lib/achievements";
+import { getAchievementOverrides, getEffectiveCatalogue } from "@/lib/achievement-admin";
 import { getUserProgress, logGamePlayForUser } from "@/lib/user-progress";
 import { recordGameRoundStreak } from "@/lib/user-stats";
 
@@ -21,6 +26,8 @@ export interface AchievementSnapshot {
   games: GameProgress;
   /** Claimed ids the learner put on show, in slot order. */
   showcase: string[];
+  /** The merged catalogue — admin edits included — the screen renders. */
+  catalogue: AchievementView[];
 }
 
 interface StoredGameStat {
@@ -132,33 +139,47 @@ function toUnlocked(claims: StoredClaim[]): Record<string, string> {
  * so a goal can never be "reached" without the data behind it.
  */
 export async function getAchievementSnapshot(userId: string, dailyGoal: number): Promise<AchievementSnapshot> {
-  if (!isDbConfigured()) return { states: {}, games: EMPTY_GAME_PROGRESS, showcase: [] };
+  const empty: AchievementSnapshot = {
+    states: {},
+    games: EMPTY_GAME_PROGRESS,
+    showcase: [],
+    catalogue: ACHIEVEMENT_VIEWS,
+  };
+  if (!isDbConfigured()) return empty;
   try {
     await connectDB();
-    const [progress, games, stored] = await Promise.all([
+    const [progress, games, stored, overrides] = await Promise.all([
       getUserProgress(userId),
       getGameProgress(userId),
       readAchievementDoc(userId),
+      getAchievementOverrides(),
     ]);
+
+    // Admin edits (renames, new targets, hidden plates) are merged before the
+    // evaluation, so a deleted plate stops counting toward mythic goals too.
+    const catalogueDefs = applyAchievementOverrides(ACHIEVEMENTS, overrides);
+    const catalogue = toAchievementViews(catalogueDefs);
+    const visible = new Set(catalogue.map((view) => view.id));
 
     const unlocked = toUnlocked(stored.claims);
     const list = evaluateAchievements(
       { logs: progress.logs, wordProgress: progress.wordProgress, games, dailyGoal },
-      unlocked
+      unlocked,
+      catalogueDefs
     );
     const states: Record<string, AchievementState> = {};
     for (const state of list) states[state.id] = state;
 
-    // Only claimed plates can be on show; stale ids are dropped from the reply
-    // (and from the next write) instead of reaching a profile.
+    // Only claimed plates that still exist can be on show; stale ids are dropped
+    // from the reply (and from the next write) instead of reaching a profile.
     const showcase = stored.showcase
-      .filter((id) => Boolean(unlocked[id]))
+      .filter((id) => Boolean(unlocked[id]) && visible.has(id))
       .slice(0, SHOWCASE_LIMIT);
 
-    return { states, games, showcase };
+    return { states, games, showcase, catalogue };
   } catch (error) {
     console.error("[lexio] achievement snapshot failed:", error);
-    return { states: {}, games: EMPTY_GAME_PROGRESS, showcase: [] };
+    return empty;
   }
 }
 
@@ -173,10 +194,10 @@ export async function claimAchievementForUser(
   achievementId: string,
   dailyGoal: number
 ): Promise<{ claimed: boolean; snapshot: AchievementSnapshot }> {
-  const def = ACHIEVEMENT_MAP.get(achievementId);
   const snapshot = await getAchievementSnapshot(userId, dailyGoal);
   const state = snapshot.states[achievementId];
-  if (!def || !state?.completed) return { claimed: false, snapshot };
+  const exists = snapshot.catalogue.some((view) => view.id === achievementId);
+  if (!exists || !state?.completed) return { claimed: false, snapshot };
   if (state.unlockedAt) return { claimed: false, snapshot };
 
   await connectDB();
@@ -211,13 +232,17 @@ export async function setShowcaseForUser(
   ids: unknown
 ): Promise<{ showcase: string[] }> {
   await connectDB();
-  const { claims } = await readAchievementDoc(userId);
+  const [{ claims }, catalogue] = await Promise.all([
+    readAchievementDoc(userId),
+    getEffectiveCatalogue(),
+  ]);
   const claimed = new Set(claims.map((claim) => claim.id));
+  const visible = new Set(catalogue.map((def) => def.id));
 
   const next: string[] = [];
   if (Array.isArray(ids)) {
     for (const id of ids) {
-      if (typeof id !== "string" || !claimed.has(id) || next.includes(id)) continue;
+      if (typeof id !== "string" || !claimed.has(id) || !visible.has(id) || next.includes(id)) continue;
       next.push(id);
       if (next.length === SHOWCASE_LIMIT) break;
     }

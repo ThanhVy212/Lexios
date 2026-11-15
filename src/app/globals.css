@@ -339,15 +339,27 @@ button:not(:disabled),
    five slots, the plate cards and the claim overlay. The rarity palette arrives
    as --c1/--c2, so one set of rules serves every plate. */
 .achv-gallery {
-  background: #070a14;
-  color: #f3f5fb;
+  background: #fbf8f3;
+  border: 1px solid #eee7dc;
+  color: #2b2340;
 }
 
 .achv-case {
-  border: 1px solid #232b45;
+  border: 1px solid #eee7dc;
   background:
-    radial-gradient(80% 140% at 50% 0, #1a2548, transparent 70%),
-    #0d1226;
+    radial-gradient(80% 140% at 50% 0, #f2ecff, transparent 70%),
+    #fffdf9;
+}
+
+/* Pinning the Mythic All-Star plate gives the whole case its own gold-violet
+   celebration surface, while staying on the app's light paper palette. */
+.achv-case[data-all-star="true"] {
+  border-color: #d9b25f;
+  background:
+    radial-gradient(80% 130% at 50% 0, rgba(244, 206, 122, 0.55), transparent 68%),
+    radial-gradient(60% 110% at 100% 100%, rgba(196, 154, 246, 0.35), transparent 65%),
+    #fffaf0;
+  box-shadow: 0 18px 40px -26px rgba(164, 116, 16, 0.65);
 }
 
 .achv-slot {
@@ -358,19 +370,19 @@ button:not(:disabled),
   justify-content: center;
   gap: 0.375rem;
   padding: 0.375rem;
-  border: 1.5px dashed #34406a;
+  border: 1.5px dashed #d9cfc0;
   border-radius: 1rem;
-  background: #0a0f20;
-  color: #5b678c;
+  background: #f7f2e9;
+  color: #8a7f70;
   text-align: center;
 }
 
 .achv-slot[data-filled="true"] {
   border-style: solid;
   border-color: var(--c1);
-  color: #f3f5fb;
-  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c1) 28%, transparent), #0a0f20 70%);
-  box-shadow: 0 0 24px -8px var(--c1);
+  color: #2b2340;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c1) 20%, transparent), #fffdf9 72%);
+  box-shadow: 0 0 24px -12px var(--c1);
 }
 
 .achv-card {
@@ -408,7 +420,8 @@ button:not(:disabled),
 .achv-overlay {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  /* Above the app's modals (z-100), so the admin preview covers its dialog. */
+  z-index: 120;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -442,6 +455,132 @@ button:not(:disabled),
   filter: drop-shadow(0 0 30px var(--c1));
 }
 
+/* Mythic buttons own the gold/dark plates from
+   `mythic-achivement-pack/`: the pack's artwork is the background, the label is
+   rendered by the app so it can follow the chosen language. */
+.achv-mythic-btn {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  border: 0;
+  text-align: center;
+  text-shadow: none;
+}
+
+.achv-mythic-btn[data-mythic="claim"] {
+  background-image: url("/assets/achievement-collection/mythic-achivement-pack/button-claim-plate.svg");
+  color: #21172a;
+}
+
+/* Claimed, replay and locked all use the pack's dark plate; only the label
+   colour changes, so the gold plate stays the single "you can act" state. */
+.achv-mythic-btn[data-mythic="claimed"],
+.achv-mythic-btn[data-mythic="view"],
+.achv-mythic-btn[data-mythic="locked"] {
+  background-image: url("/assets/achievement-collection/mythic-achivement-pack/button-claimed-view-plate.svg");
+}
+
+.achv-mythic-btn[data-mythic="claimed"],
+.achv-mythic-btn[data-mythic="view"] {
+  color: #f4ce7a;
+}
+
+.achv-mythic-btn[data-mythic="locked"] {
+  color: #6b7699;
+}
+
+/* The one-off hero card for Mythic All-Star. The mythic pack ships two plates
+   (350x554 phone, 1024x474 desktop); the app only draws the badge and the
+   localized copy on top of them. */
+.achv-allstar {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #685037;
+  border-radius: 24px;
+  background-color: #11131f;
+  background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-background-mobile.svg");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: cover;
+  box-shadow: 0 26px 60px -34px rgba(244, 206, 122, 0.75);
+}
+
+@media (min-width: 768px) {
+  .achv-allstar {
+    background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-background-desktop.svg");
+    background-position: center;
+  }
+}
+
+/* Gold progress rail inside the hero card, matching the claim overlay. */
+.achv-allstar-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(244, 206, 122, 0.16);
+  overflow: hidden;
+}
+
+.achv-allstar-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f4ce7a, #e0a94a);
+  transition: width 0.7s ease;
+}
+
+/* The mythic claim screen swaps the kit's rays for the pack's animated star
+   field, which ships as a plain SVG background. */
+.achv-overlay[data-mythic="true"] {
+  background-color: #090b13;
+  background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-claim-background-mobile.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
+
+.achv-overlay[data-mythic="true"] .achv-rays {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .achv-overlay[data-mythic="true"] {
+    background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-claim-background-desktop.svg");
+  }
+}
+
+/* Short screens (landscape phones) keep the whole mythic claim card visible by
+   shrinking the badge instead of letting the star field crop the copy. */
+@media (max-height: 720px) {
+  .achv-overlay[data-mythic="true"] .achv-bigbadge {
+    height: 8rem;
+    width: 6.5rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Placed and removed word chips in the scramble/sentence games. */
+@keyframes letter-in {
+  from { transform: translateY(-0.5rem) scale(0.92); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes letter-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateY(-0.75rem) scale(0.9); opacity: 0; }
+}
+.animate-letter-in {
+  animation: letter-in 0.18s ease-out both;
+}
+.animate-letter-out {
+  animation: letter-out 0.16s ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-letter-in,
+  .animate-letter-out {
+    animation: none !important;
+  }
+}
+
 @keyframes achv-spin {
   to { transform: rotate(360deg); }
 }
@@ -454,5 +593,44 @@ button:not(:disabled),
   .achv-rays,
   .achv-bigbadge {
     animation: none !important;
+  }
+}
+
+/* Focused learning, review and game sessions on phones: the chrome slides away
+   so only the card and its answer controls are on screen. The selectors have to
+   stay unlayered so they beat Tailwind's padding utilities on the same nodes. */
+.app-topbar,
+.app-bottom-nav {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+}
+
+@media (max-width: 1023px) {
+  html[data-focus="1"] .app-topbar {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-focus="1"] .app-main {
+    padding-top: 0;
+  }
+
+  html[data-focus="1"] .app-main-inner {
+    min-height: 100dvh;
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  html[data-focus="1"] .app-bottom-nav {
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-topbar,
+  .app-bottom-nav {
+    transition: none;
   }
 }

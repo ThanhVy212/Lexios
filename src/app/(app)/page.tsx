@@ -62,7 +62,9 @@ export default function HomePage() {
   const learnedCount = records.length;
   const masteredCount = records.filter((record) => record.mastered).length;
   const dueCount = records.filter((record) => isDue(record)).length;
-  const doneToday = today.newWords + today.reviews;
+  // The daily goal is a new-word goal: reviews and game rounds have their own
+  // counters and must not push the ring forward.
+  const doneToday = today.newWords;
   // The goal ring/bar tops out at 100%: extra activity is a win, not longer bar.
   const goalPct = Math.min(100, percent(doneToday, settings.dailyGoal));
   const remainingNew = Math.max(0, settings.dailyGoal - today.newWords);

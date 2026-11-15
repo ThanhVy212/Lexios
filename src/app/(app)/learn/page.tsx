@@ -43,6 +43,7 @@ import { fetchWords } from "@/lib/api";
 import { pronounceWord } from "@/lib/audio";
 import { DEFAULT_SESSION, sessionHref } from "@/lib/session";
 import type { Word } from "@/lib/types";
+import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { cn, isAnswerCorrect, posLabel } from "@/lib/utils";
 import { useWordStats } from "@/lib/use-words";
@@ -71,14 +72,11 @@ function LearnInner() {
   const [result, setResult] = useState<{ correct: boolean; answer: string } | null>(null);
   const [misspelled, setMisspelled] = useState<Misspelled[]>([]);
   const [sessionScore, setSessionScore] = useState({ correct: 0, wrong: 0 });
-  const [practiceStats, setPracticeStats] = useState({ correct: 0, wrong: 0 });
-  const [isPractice, setIsPractice] = useState(false);
-  /** Words still wrong in the current review round — they repeat until clean. */
-  const [reviewMissed, setReviewMissed] = useState<Word[]>([]);
-  const [reviewRound, setReviewRound] = useState(0);
-  const [reviewDone, setReviewDone] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+
+  // An active card owns the phone screen; the topic picker keeps the app chrome.
+  useFocusMode(phase === "study");
 
   const enterRef = useRef<() => void>(() => {});
   const startedKey = useRef("");
@@ -125,13 +123,8 @@ function LearnInner() {
         }
         setSession(fresh);
         setIndex(0);
-        setIsPractice(false);
         setMisspelled([]);
         setSessionScore({ correct: 0, wrong: 0 });
-        setPracticeStats({ correct: 0, wrong: 0 });
-        setReviewMissed([]);
-        setReviewRound(0);
-        setReviewDone(false);
         resetCard("front");
         setPhase("study");
       } catch {
@@ -151,44 +144,17 @@ function LearnInner() {
   }, [linkCount, linkKey, linkTopic, startSession]);
 
   /**
-   * Error review: only the misspelled words, repeated round after round until
-   * every one is spelled correctly. Its results live in `practiceStats`, so the
-   * original session score stays untouched.
+   * One pass, one count. A word is shown once, answered once, and the session
+   * ends; there is no error round to replay and no way to farm the counters.
    */
-  const startReview = useCallback(
-    (words: Word[], resetStats = false) => {
-      if (!words.length) return;
-      setSession(words);
-      setIndex(0);
-      setIsPractice(true);
-      setReviewMissed([]);
-      setReviewRound((value) => value + 1);
-      if (resetStats) setPracticeStats({ correct: 0, wrong: 0 });
-      resetCard("retype");
-      setPhase("study");
-    },
-    [resetCard]
-  );
-
   const goNext = useCallback(() => {
     if (index + 1 < session.length) {
       setIndex(index + 1);
-      resetCard(isPractice ? "retype" : "front");
+      resetCard("front");
       return;
     }
-    if (!isPractice) {
-      // A finished session always continues into its error review.
-      if (misspelled.length) startReview(misspelled.map((entry) => entry.word), true);
-      else setPhase("done");
-      return;
-    }
-    if (reviewMissed.length) startReview(reviewMissed);
-    else {
-      setReviewDone(true);
-      setIsPractice(false);
-      setPhase("done");
-    }
-  }, [index, isPractice, misspelled, resetCard, reviewMissed, session.length, startReview]);
+    setPhase("done");
+  }, [index, resetCard, session.length]);
 
   const submitTyped = useCallback(() => {
     if (!current || !typed.trim() || result) return;
@@ -196,26 +162,18 @@ function LearnInner() {
     const correct = isAnswerCorrect(answer, current.word);
     setResult({ correct, answer });
 
-    if (isPractice) {
-      setPracticeStats((value) => ({
-        correct: value.correct + (correct ? 1 : 0),
-        wrong: value.wrong + (correct ? 0 : 1),
-      }));
-      if (!correct) setReviewMissed((list) => [...list, current]);
-    } else {
-      logSpelling(correct);
-      setSessionScore((value) => ({
-        correct: value.correct + (correct ? 1 : 0),
-        wrong: value.wrong + (correct ? 0 : 1),
-      }));
-      learnWord(current.id, { level: current.level, topic: current.topic, word: current.word });
-      if (!correct) setMisspelled((list) => [...list, { word: current, answer }]);
-    }
+    logSpelling(correct);
+    setSessionScore((value) => ({
+      correct: value.correct + (correct ? 1 : 0),
+      wrong: value.wrong + (correct ? 0 : 1),
+    }));
+    learnWord(current.id, { level: current.level, topic: current.topic, word: current.word });
+    if (!correct) setMisspelled((list) => [...list, { word: current, answer }]);
 
     if (correct) {
       pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
     }
-  }, [current, isPractice, learnWord, logSpelling, result, typed]);
+  }, [current, learnWord, logSpelling, result, typed]);
 
   // Keep the latest handlers reachable from the global Enter listener.
   useEffect(() => {
@@ -250,7 +208,6 @@ function LearnInner() {
   const backToPath = useCallback(() => {
     setPhase("path");
     setSession([]);
-    setIsPractice(false);
     setIndex(0);
     resetCard("front");
     startedKey.current = "";
@@ -262,19 +219,18 @@ function LearnInner() {
   /** Every topic starts right away with an auto-sized session. */
   const pickTopic = (key: string) => router.push(sessionHref(key));
 
-  // Say the word out loud as soon as a new card appears, so nobody has to hunt
-  // for the speaker button before hearing the pronunciation.
+  // Say the word out loud the moment a new card appears, so nobody has to hunt
+  // for the speaker button before hearing the pronunciation. The browser voice
+  // starts immediately; waiting for the word's audio file added seconds of lag.
   useEffect(() => {
-    if (phase !== "study" || !current || isPractice || stage !== "front") return;
-    const timeout = window.setTimeout(() => {
-      pronounceWord(current.word, {
-        audioUs: current.audioUs,
-        audioUk: current.audioUk,
-        settings: { accent: settings.accent, rate: settings.rate },
-      });
-    }, 320);
-    return () => window.clearTimeout(timeout);
-  }, [current, isPractice, phase, settings.accent, settings.rate, stage]);
+    if (phase !== "study" || !current || stage !== "front") return;
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+      settings: { accent: settings.accent, rate: settings.rate },
+    });
+  }, [current, phase, settings.accent, settings.rate, stage]);
 
   const progressPct = session.length
     ? Math.round(((index + (result ? 1 : 0)) / session.length) * 100)
@@ -415,8 +371,6 @@ function LearnInner() {
   if (phase === "done") {
     const total = sessionScore.correct + sessionScore.wrong;
     const accuracy = total ? Math.round((sessionScore.correct / total) * 100) : 100;
-    const reviewTotal = practiceStats.correct + practiceStats.wrong;
-    const reviewAccuracy = reviewTotal ? Math.round((practiceStats.correct / reviewTotal) * 100) : 100;
     return (
       <div className="mx-auto max-w-2xl space-y-4 py-6">
         <Card className="overflow-hidden p-0 text-center">
@@ -458,35 +412,28 @@ function LearnInner() {
           </div>
         </Card>
 
-        {reviewDone && (
+        {/* A recap only: the missed words are listed, never replayed. */}
+        {misspelled.length > 0 ? (
           <Card className="p-5">
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-mint-soft text-[#178f86]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-coral-soft text-[#d95736]">
                 <Keyboard size={17} />
               </span>
-              <div>
-                <h2 className="font-display text-base font-extrabold text-ink">{t("learn.reviewDone")}</h2>
-                <p className="text-xs font-medium text-muted">{t("learn.reviewSeparate")}</p>
-              </div>
+              <h2 className="font-display text-base font-extrabold text-ink">{t("learn.misspelledSaved")}</h2>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-mint-soft/70 px-3 py-2">
-                <p className="font-display text-lg font-extrabold text-[#178f86]">{practiceStats.correct}</p>
-                <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.spelledRight")}</p>
-              </div>
-              <div className="rounded-xl bg-coral-soft/70 px-3 py-2">
-                <p className="font-display text-lg font-extrabold text-[#d95736]">{practiceStats.wrong}</p>
-                <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.spelledWrong")}</p>
-              </div>
-              <div className="rounded-xl bg-primary-soft/70 px-3 py-2">
-                <p className="font-display text-lg font-extrabold text-primary">{reviewAccuracy}%</p>
-                <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.reviewScore")}</p>
-              </div>
-            </div>
+            <ul className="mt-3 space-y-1.5">
+              {misspelled.map((entry) => (
+                <li
+                  key={entry.word.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream px-3 py-2"
+                >
+                  <span className="font-display text-sm font-extrabold text-ink">{entry.word.word}</span>
+                  <span className="text-2xs font-bold text-[#d95736]">{entry.answer}</span>
+                </li>
+              ))}
+            </ul>
           </Card>
-        )}
-
-        {!reviewDone && misspelled.length === 0 && (
+        ) : (
           <p className="text-center text-xs font-bold text-[#178f86]">{t("learn.noMisspelled")}</p>
         )}
       </div>
@@ -498,23 +445,23 @@ function LearnInner() {
   const flipped = stage !== "front";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-3xl space-y-3 sm:space-y-4">
+      <div className="sticky top-0 z-30 -mx-1 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-1 py-2 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
         <button
           type="button"
           onClick={backToPath}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-paper px-3 py-2 text-xs font-extrabold text-muted shadow-sm transition-colors hover:text-ink"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-extrabold text-muted shadow-sm transition-colors hover:text-ink"
         >
           <ArrowLeft size={15} /> {t("common.back")}
         </button>
-        <div className="flex items-center gap-2 text-xs font-extrabold">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold sm:gap-2">
           <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[#178f86]">
             <Check size={11} className="mr-1 inline" />
-            {(isPractice ? practiceStats : sessionScore).correct}
+            {sessionScore.correct}
           </span>
           <span className="rounded-full bg-coral-soft px-2.5 py-1 text-[#d95736]">
             <X size={11} className="mr-1 inline" />
-            {(isPractice ? practiceStats : sessionScore).wrong}
+            {sessionScore.wrong}
           </span>
           <span className="text-muted">
             {t("learn.cardOf", { current: index + 1, total: session.length })}
@@ -524,8 +471,8 @@ function LearnInner() {
 
       <ProgressBar value={progressPct} total={100} barClassName="from-mint to-primary" />
 
-      {isPractice || stage === "retype" ? (
-        <Card className="p-5 sm:p-6">
+      {stage === "retype" ? (
+        <Card key={`${current.id}-retype`} className="animate-fade-up p-4 sm:p-6">
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -536,10 +483,10 @@ function LearnInner() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">
-                  {isPractice ? t("learn.reviewActive", { round: reviewRound }) : t("learn.stepRetype")}
+                  {t("learn.stepRetype")}
                 </p>
                 <p className="mt-1 text-sm font-medium leading-relaxed text-muted">
-                  {isPractice ? t("learn.reviewIntro", { count: session.length }) : t("learn.retypeSubtitle")}
+                  {t("learn.retypeSubtitle")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -577,21 +524,28 @@ function LearnInner() {
                 }}
                 label={t("learn.retypePlaceholder")}
               />
-              <p className="mt-2 flex items-center gap-1.5 text-2xs font-semibold text-muted">
+              <p className="mt-2 hidden items-center gap-1.5 text-2xs font-semibold text-muted sm:flex">
                 <Keyboard size={13} className="shrink-0" /> {t("common.spacesNote")}
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={!typed.trim() && !result} size="lg">
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button
+                  type="submit"
+                  disabled={!typed.trim() && !result}
+                  size="lg"
+                  className="w-full sm:w-auto"
+                >
                   {result ? <ArrowRight size={16} /> : <Check size={16} />}
                   {result ? t("learn.continueNext") : t("learn.submit")}
                 </Button>
-                <span className="text-xs font-bold text-muted">{t("common.pressEnter")}</span>
+                <span className="hidden text-xs font-bold text-muted sm:inline">
+                  {t("common.pressEnter")}
+                </span>
               </div>
             </div>
 
             {result?.correct && (
               <p className="mt-3 flex items-center gap-1.5 rounded-2xl bg-mint-soft/60 px-3 py-2 text-sm font-extrabold text-[#178f86]">
-                <CheckCircle2 size={15} /> {isPractice ? t("learn.practiceDone") : t("learn.retypeCorrect")}
+                <CheckCircle2 size={15} /> {t("learn.retypeCorrect")}
               </p>
             )}
             {result && !result.correct && (
@@ -622,8 +576,8 @@ function LearnInner() {
               </div>
 
               <div className="mt-6 flex flex-col items-center text-center">
-                <WordImage word={current} className="h-32 w-32 rounded-3xl" />
-                <h1 className="mt-5 font-display text-4xl font-extrabold leading-tight text-ink sm:text-5xl">
+                <WordImage word={current} className="h-24 w-24 rounded-3xl sm:h-32 sm:w-32" />
+                <h1 className="mt-4 break-words font-display text-3xl font-extrabold leading-tight text-ink sm:mt-5 sm:text-5xl">
                   {current.word}
                 </h1>
                 <p className="mt-1.5 font-mono text-sm font-bold text-muted">
@@ -637,6 +591,9 @@ function LearnInner() {
                   <Badge tone="neutral">{posLabel(current, t, language)}</Badge>
                   {current.source === "manual" && <Badge tone="sun">{t("add.saved")}</Badge>}
                 </div>
+                <p className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-2xs font-extrabold text-muted sm:hidden">
+                  <Layers size={12} /> {t("learn.tapToFlip")}
+                </p>
               </div>
             </div>
 
@@ -692,12 +649,12 @@ function LearnInner() {
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button onClick={() => resetCard("retype")}>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button className="w-full sm:w-auto" onClick={() => resetCard("retype")}>
                   <Keyboard size={16} /> {t("learn.stepRetype")}
                   <ArrowRight size={16} />
                 </Button>
-                <Button variant="outline" onClick={goNext}>
+                <Button variant="outline" className="w-full sm:w-auto" onClick={goNext}>
                   {t("learn.nextWord")}
                   <ArrowRight size={16} />
                 </Button>
@@ -707,7 +664,7 @@ function LearnInner() {
         </div>
       )}
 
-      <p className="text-center text-xs font-semibold text-muted">
+      <p className="hidden text-center text-xs font-semibold text-muted sm:block">
         {t("common.pressEnter")} ·{" "}
         <kbd className="rounded-md bg-paper px-1.5 py-0.5 font-mono text-2xs shadow-sm">Enter</kbd>
       </p>

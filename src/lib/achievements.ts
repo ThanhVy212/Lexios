@@ -71,7 +71,7 @@ export interface AchievementInput {
   dailyGoal: number;
 }
 
-type Text = { vi: string; en: string; zh: string };
+export type Text = { vi: string; en: string; zh: string };
 
 /** Numbers every goal is measured against, computed once per evaluation. */
 export interface AchievementMetrics {
@@ -128,6 +128,46 @@ export interface MythicAchievement extends AchievementBase {
 }
 
 export type AchievementDef = GoalAchievement | MythicAchievement;
+
+/**
+ * A plate as a screen reads it. Functions never leave the server, so the
+ * catalogue that reaches the client is this flat, serialisable shape — and it is
+ * the same shape the admin manager edits.
+ */
+export interface AchievementView extends AchievementBase {
+  /** The denominator of the progress bar; for mythic plates, how many plates it waits on. */
+  target: number;
+  mythic: boolean;
+}
+
+/** Fields an admin can change without touching the metric behind a plate. */
+export interface AchievementOverride {
+  id: string;
+  name?: Partial<Text>;
+  how?: Partial<Text>;
+  /** Only goal plates have a target; mythic plates count other plates. */
+  target?: number;
+  rarity?: AchievementRarity;
+  /** Soft delete: the plate leaves the collection but can be restored. */
+  deleted?: boolean;
+  updatedAt?: string;
+}
+
+/** A row of the admin manager: the merged plate plus how it got there. */
+export interface AdminAchievement extends AchievementView {
+  /** Hidden from learners; the admin list still shows it so it can return. */
+  deleted: boolean;
+  /** The code catalogue was patched at least once (text, target or rarity). */
+  edited: boolean;
+  updatedAt?: string;
+}
+
+export interface AdminAchievementsResponse {
+  achievements: AdminAchievement[];
+  /** Catalogue size without the deleted rows — what learners actually see. */
+  total: number;
+  deleted: number;
+}
 
 export interface AchievementState {
   id: string;
@@ -374,13 +414,14 @@ const CATALOGUE: AchievementDef[] = [
     group: "streak",
     rarity: "common",
     slug: "spark-of-fire",
-    target: 2,
+    // Tier 1 of the badge ladder: the flame lights up at day 1 (1–2 days).
+    target: 1,
     unit: "days",
     name: { vi: "Tia lửa đầu tiên", en: "Spark of Fire", zh: "第一点火花" },
     how: {
-      vi: "Duy trì chuỗi 1 cho đến khi đạt mốc chuỗi 2",
-      en: "Maintain a 1-day streak until reaching the 2-day streak mileston",
-      zh: "保持连续1天，直到达到连续2天的里程碑",
+      vi: "Bắt đầu chuỗi 1 ngày — badge lửa cấp 1",
+      en: "Start a 1-day streak — fire badge tier 1",
+      zh: "开始连续 1 天 — 火焰徽章 1 级",
     },
     measure: (m) => m.bestStreak,
   },
@@ -389,13 +430,14 @@ const CATALOGUE: AchievementDef[] = [
     group: "streak",
     rarity: "rare",
     slug: "ignited",
+    // Tier 2: 3–6 days.
     target: 3,
     unit: "days",
     name: { vi: "Bùng cháy", en: "Ignited", zh: "燃起" },
     how: {
-      vi: "Duy trì chuỗi 2 cho đến khi đạt mốc chuỗi 3",
-      en: "Maintain a 2-day streak until reaching the 3-day streak milestone",
-      zh: "保持连续2天，直到达到连续3天的里程碑",
+      vi: "Giữ chuỗi 3 ngày liên tiếp — badge lửa cấp 2",
+      en: "Keep a 3-day streak — fire badge tier 2",
+      zh: "保持连续 3 天 — 火焰徽章 2 级",
     },
     measure: (m) => m.bestStreak,
   },
@@ -404,13 +446,14 @@ const CATALOGUE: AchievementDef[] = [
     group: "streak",
     rarity: "epic",
     slug: "blazing-flame",
-    target: 4,
+    // Tier 3: 7–13 days.
+    target: 7,
     unit: "days",
     name: { vi: "Rực lửa", en: "Blazing Flame", zh: "熊熊烈火" },
     how: {
-      vi: "Duy trì chuỗi 3 cho đến khi đạt mốc chuỗi 4",
-      en: "Maintain a 3-day streak until reaching the 4-day streak milestone",
-      zh: "保持连续3天，直到达到连续4天的里程碑",
+      vi: "Giữ chuỗi 7 ngày liên tiếp — badge lửa cấp 3",
+      en: "Keep a 7-day streak — fire badge tier 3",
+      zh: "保持连续 7 天 — 火焰徽章 3 级",
     },
     measure: (m) => m.bestStreak,
   },
@@ -419,13 +462,14 @@ const CATALOGUE: AchievementDef[] = [
     group: "streak",
     rarity: "epic",
     slug: "inferno",
-    target: 5,
+    // Tier 4: 14–29 days.
+    target: 14,
     unit: "days",
     name: { vi: "Bão lửa", en: "Inferno", zh: "地狱火海" },
     how: {
-      vi: "Duy trì chuỗi 4 cho đến khi chạm mốc chuỗi 5",
-      en: "Maintain a 4-day streak until reaching the 5-day streak milestone",
-      zh: "保持连续4天，直到达到连续5天的里程碑",
+      vi: "Giữ chuỗi 14 ngày liên tiếp — badge lửa cấp 4",
+      en: "Keep a 14-day streak — fire badge tier 4",
+      zh: "保持连续 14 天 — 火焰徽章 4 级",
     },
     measure: (m) => m.bestStreak,
   },
@@ -434,13 +478,14 @@ const CATALOGUE: AchievementDef[] = [
     group: "streak",
     rarity: "legendary",
     slug: "eternal-flame",
-    target: 10,
+    // Tier 5: 30+ days.
+    target: 30,
     unit: "days",
     name: { vi: "Ngọn lửa bất diệt", en: "Eternal Flame", zh: "永恒之火" },
     how: {
-      vi: "Đạt chuỗi 5 và giữ chuỗi 5 trong 5 ngày",
-      en: "Reach a 5-day streak and maintain it for 5 day",
-      zh: "达成连续5天的连续记录，并保持该连续记录5天",
+      vi: "Giữ chuỗi 30 ngày liên tiếp — badge lửa cấp 5",
+      en: "Keep a 30-day streak — fire badge tier 5",
+      zh: "保持连续 30 天 — 火焰徽章 5 级",
     },
     measure: (m) => m.bestStreak,
   },
@@ -1179,18 +1224,99 @@ export const ACHIEVEMENTS: AchievementDef[] = sortAchievements(CATALOGUE);
 
 export const ACHIEVEMENT_MAP = new Map(ACHIEVEMENTS.map((def) => [def.id, def]));
 
+/** Flattens a definition into the serialisable shape the screens render. */
+export function toAchievementView(def: AchievementDef, list: AchievementDef[] = ACHIEVEMENTS): AchievementView {
+  return {
+    id: def.id,
+    group: def.group,
+    rarity: def.rarity,
+    slug: def.slug,
+    unit: def.unit,
+    name: def.name,
+    how: def.how,
+    target: "target" in def ? def.target : mythicCost(def, list),
+    mythic: def.rarity === "mythic",
+  };
+}
+
+export function toAchievementViews(list: AchievementDef[]): AchievementView[] {
+  return list.map((def) => toAchievementView(def, list));
+}
+
+/** The untouched catalogue, used while a snapshot is still loading or for guests. */
+export const ACHIEVEMENT_VIEWS: AchievementView[] = toAchievementViews(ACHIEVEMENTS);
+
+/**
+ * Merges an override's text over the authored one. An empty/missing field keeps
+ * the catalogue value, so clearing a box in the admin form is a revert, not a
+ * blank label.
+ */
+function mergeText(base: Text, patch?: Partial<Text>): Text {
+  if (!patch) return base;
+  return {
+    vi: patch.vi?.trim() || base.vi,
+    en: patch.en?.trim() || base.en,
+    zh: patch.zh?.trim() || base.zh,
+  };
+}
+
+/**
+ * Applies the admin manager's edits on top of the code catalogue. Deleted plates
+ * are dropped, renamed/reworded ones keep their id (and their claims), and the
+ * list is re-sorted because rarity or a target can change the easy → hard order.
+ */
+export function applyAchievementOverrides(
+  list: AchievementDef[],
+  overrides: AchievementOverride[]
+): AchievementDef[] {
+  if (!overrides.length) return list;
+  const byId = new Map(overrides.map((override) => [override.id, override]));
+  const merged: AchievementDef[] = [];
+
+  for (const def of list) {
+    const override = byId.get(def.id);
+    if (!override) {
+      merged.push(def);
+      continue;
+    }
+    if (override.deleted) continue;
+
+    const next = {
+      ...def,
+      name: mergeText(def.name, override.name),
+      how: mergeText(def.how, override.how),
+    } as AchievementDef;
+
+    if (typeof override.target === "number" && "target" in next && Number.isFinite(override.target)) {
+      next.target = Math.max(1, Math.round(override.target));
+    }
+    // Mythic plates keep their rarity: the gold art and the "counts plates" rule
+    // are what make them mythic.
+    if (override.rarity && next.rarity !== "mythic" && override.rarity !== "mythic") {
+      next.rarity = override.rarity;
+    }
+    merged.push(next);
+  }
+
+  return sortAchievements(merged);
+}
+
 /**
  * How far every goal has come, plus whether it is ready to be claimed.
- * `unlocked` is the map of claimed ids → ISO claim time.
+ * `unlocked` is the map of claimed ids → ISO claim time. `catalogue` is the
+ * effective list (defaults to the code catalogue, admin-edited otherwise), so a
+ * deleted plate also stops counting toward mythic goals.
  */
 export function evaluateAchievements(
   input: AchievementInput,
-  unlocked: Record<string, string> = {}
+  unlocked: Record<string, string> = {},
+  catalogue: AchievementDef[] = ACHIEVEMENTS
 ): AchievementState[] {
   const metrics = achievementMetrics(input);
   const evaluated = new Map<string, { progress: number; target: number; completed: boolean }>();
+  const byId = new Map(catalogue.map((def) => [def.id, def]));
 
-  for (const def of ACHIEVEMENTS) {
+  for (const def of catalogue) {
     if (!("measure" in def)) continue;
     const raw = def.measure(metrics);
     const value = Number.isFinite(raw) ? Math.max(0, raw) : 0;
@@ -1208,7 +1334,7 @@ export function evaluateAchievements(
   const resolve = (id: string): { progress: number; target: number; completed: boolean } => {
     const solved = evaluated.get(id);
     if (solved) return solved;
-    const def = ACHIEVEMENT_MAP.get(id);
+    const def = byId.get(id);
     if (!def || !("mythic" in def) || resolving.has(id)) {
       return { progress: 0, target: 1, completed: false };
     }
@@ -1218,13 +1344,13 @@ export function evaluateAchievements(
     if (ref.kind === "all") {
       // "Every other achievement" includes the other mythic plates: 53 of the
       // 54 plates, not just the 47 plain goals.
-      required = ACHIEVEMENTS.filter((item) => item.id !== def.id).map((item) => item.id);
+      required = catalogue.filter((item) => item.id !== def.id).map((item) => item.id);
     } else if (ref.kind === "group") {
-      required = ACHIEVEMENTS.filter((item) => !("mythic" in item) && item.group === ref.group).map(
+      required = catalogue.filter((item) => !("mythic" in item) && item.group === ref.group).map(
         (item) => item.id
       );
     } else {
-      required = ref.ids;
+      required = ref.ids.filter((item) => byId.has(item));
     }
     const done = required.filter((item) => resolve(item).completed).length;
     const state = { progress: done, target: Math.max(1, required.length), completed: done >= required.length };
@@ -1233,7 +1359,7 @@ export function evaluateAchievements(
     return state;
   };
 
-  return ACHIEVEMENTS.map((def) => {
+  return catalogue.map((def) => {
     const state = resolve(def.id);
     return {
       id: def.id,

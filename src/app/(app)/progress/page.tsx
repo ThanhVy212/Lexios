@@ -95,7 +95,9 @@ export default function ProgressPage() {
   const totalAnswers = records.reduce((sum, record) => sum + record.timesCorrect + record.timesWrong, 0);
   const correctAnswers = records.reduce((sum, record) => sum + record.timesCorrect, 0);
   const accuracy = totalAnswers ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
-  const doneToday = today.newWords + today.reviews;
+  // Only newly learned words fill the goal; review and game counters stay
+  // visible on their own tiles.
+  const doneToday = today.newWords;
   // Capped at 100% so an overachieving day cannot draw past a full ring.
   const goalPct = Math.min(100, percent(doneToday, settings.dailyGoal));
 

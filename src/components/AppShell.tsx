@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  ShieldCheck,
   Trophy,
   X,
 } from "lucide-react";
@@ -32,7 +33,13 @@ import { LANGUAGE_LABELS, LANGUAGE_SHORT } from "@/lib/i18n";
 import { streakBadgeIcon, streakIconMotion } from "@/lib/streak";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+const NAV: Array<{
+  href: string;
+  key: string;
+  icon: typeof Home;
+  /** Only rendered for administrators. */
+  adminOnly?: boolean;
+}> = [
   { href: "/", key: "nav.home", icon: Home },
   { href: "/learn", key: "nav.learn", icon: BookOpenText },
   { href: "/review", key: "nav.review", icon: RotateCcw },
@@ -43,6 +50,7 @@ const NAV = [
   { href: "/achievements", key: "nav.achievements", icon: Trophy },
   { href: "/add", key: "nav.add", icon: PlusCircle },
   { href: "/settings", key: "nav.settings", icon: Settings },
+  { href: "/admin", key: "nav.admin", icon: ShieldCheck, adminOnly: true },
 ];
 
 const MOBILE_NAV = ["/", "/learn", "/review", "/topics", "/vocabulary"];
@@ -155,7 +163,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       {/* Fixed top navigation bar */}
-      <header className="fixed inset-x-0 top-0 z-50 h-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
+      <header className="app-topbar fixed inset-x-0 top-0 z-50 h-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
         <div className="flex h-full items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <button
             type="button"
@@ -219,7 +227,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {/* `min-h-0` lets the nav scroll on short screens instead of pushing the
             streak card and the sign-in button out of the bottom. */}
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto no-scrollbar">
-          {NAV.map(({ href, key, icon: Icon }) => {
+          {NAV.filter((item) => !item.adminOnly || user?.role === "admin").map(({ href, key, icon: Icon }) => {
             const active = isActive(href);
             return (
               <Link
@@ -374,7 +382,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </form>
 
             <div className="mt-4 grid grid-cols-2 gap-2">
-              {NAV.map(({ href, key, icon: Icon }) => (
+              {NAV.filter((item) => !item.adminOnly || user?.role === "admin").map(({ href, key, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
@@ -455,19 +463,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
       {/* Main content */}
       <main
         className={cn(
-          "pt-20 transition-[padding] duration-300",
+          "app-main pt-20 transition-[padding] duration-300",
           collapsed ? "lg:pl-[5.25rem]" : "lg:pl-[16.5rem]"
         )}
       >
         {/* The cap is generous enough that wide monitors get content, not two
             very wide empty gutters. */}
-        <div className="mx-auto min-h-[calc(100vh-5rem)] w-full max-w-[140rem] px-4 pb-32 pt-6 sm:px-6 lg:px-3 lg:pb-12">
+        <div className="app-main-inner mx-auto min-h-[calc(100vh-5rem)] w-full max-w-[140rem] px-4 pb-32 pt-6 sm:px-6 lg:px-3 lg:pb-12">
           {children}
         </div>
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-paper/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav className="app-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-paper/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-md items-center justify-around py-2">
           {NAV.filter((item) => MOBILE_NAV.includes(item.href)).map(({ href, key, icon: Icon }) => {
             const active = isActive(href);
