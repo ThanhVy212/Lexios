@@ -8,8 +8,8 @@ import { UserStatModel } from "@/lib/models/GameStat";
  */
 
 interface StoredStat {
-  perfectRunStreak?: number;
-  bestPerfectRunStreak?: number;
+  cleanRunStreak?: number;
+  bestCleanRunStreak?: number;
   reviewAnswerStreak?: number;
   bestReviewAnswerStreak?: number;
 }
@@ -20,8 +20,8 @@ async function readStat(userId: string): Promise<StoredStat> {
     { userId },
     {
       $setOnInsert: {
-        perfectRunStreak: 0,
-        bestPerfectRunStreak: 0,
+        cleanRunStreak: 0,
+        bestCleanRunStreak: 0,
         reviewAnswerStreak: 0,
         bestReviewAnswerStreak: 0,
       },
@@ -34,13 +34,13 @@ async function readStat(userId: string): Promise<StoredStat> {
 /** A round with no mistakes extends the run; anything else resets it. */
 export async function recordGameRoundStreak(userId: string, perfect: boolean) {
   const stat = await readStat(userId);
-  const run = perfect ? (stat.perfectRunStreak ?? 0) + 1 : 0;
+  const run = perfect ? (stat.cleanRunStreak ?? 0) + 1 : 0;
   await UserStatModel.updateOne(
     { userId },
     {
       $set: {
-        perfectRunStreak: run,
-        bestPerfectRunStreak: Math.max(stat.bestPerfectRunStreak ?? 0, run),
+        cleanRunStreak: run,
+        bestCleanRunStreak: Math.max(stat.bestCleanRunStreak ?? 0, run),
       },
     }
   );

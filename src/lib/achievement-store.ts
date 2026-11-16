@@ -36,7 +36,7 @@ interface StoredGameStat {
   correct?: number;
   wrong?: number;
   bestScore?: number;
-  perfectRuns?: number;
+  cleanRuns?: number;
 }
 
 interface StoredClaim {
@@ -93,8 +93,8 @@ async function readAchievementDoc(userId: string): Promise<StoredAchievements> {
 }
 
 interface StoredUserStat {
-  perfectRunStreak?: number;
-  bestPerfectRunStreak?: number;
+  cleanRunStreak?: number;
+  bestCleanRunStreak?: number;
   reviewAnswerStreak?: number;
   bestReviewAnswerStreak?: number;
 }
@@ -113,13 +113,13 @@ async function getGameProgress(userId: string): Promise<GameProgress> {
       correct: row.correct ?? 0,
       wrong: row.wrong ?? 0,
       bestScore: row.bestScore ?? 0,
-      perfectRuns: row.perfectRuns ?? 0,
+      cleanRuns: row.cleanRuns ?? 0,
     };
   }
 
   return {
     modes,
-    bestPerfectRunStreak: stat?.bestPerfectRunStreak ?? 0,
+    bestCleanRunStreak: stat?.bestCleanRunStreak ?? 0,
     bestReviewAnswerStreak: stat?.bestReviewAnswerStreak ?? 0,
   };
 }
@@ -263,26 +263,31 @@ function readScore(value: number) {
 /**
  * One finished game round: adds a play (and a perfect run when nothing was
  * missed) to the mode, and keeps the two cross-round streaks truthful.
+ *
+ * Only a round that reached the game's own summary counts. Leaving halfway
+ * still logs the answers to the study calendar, but it must never mint a play,
+ * a perfect run or a day in the marathon counters.
  */
 export async function logGameSessionForUser(
   userId: string,
   mode: string,
   correctInput: number,
   wrongInput: number,
-  hour?: number
+  hour: number | undefined,
+  completed: boolean
 ): Promise<void> {
   if (!(GAME_MODES as readonly string[]).includes(mode)) return;
   const correct = readScore(correctInput);
   const wrong = readScore(wrongInput);
-  if (correct + wrong === 0) return;
+  if (!completed || correct + wrong === 0) return;
 
   await connectDB();
-  const perfect = wrong === 0;
+  const perfect = correct > 0 && wrong === 0;
 
   await GameStatModel.updateOne(
     { userId, mode },
     {
-      $inc: { plays: 1, correct, wrong, perfectRuns: perfect ? 1 : 0 },
+      $inc: { plays: 1, correct, wrong, cleanRuns: perfect ? 1 : 0 },
       $max: { bestScore: correct },
       $set: { lastPlayedAt: new Date() },
     },

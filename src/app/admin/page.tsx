@@ -113,6 +113,10 @@ export default function AdminPage() {
 
   const debouncedQ = useDebouncedValue(q);
 
+  // A silent pass refetches the current page without swapping it for the
+  // skeleton, so saving many words in a row never flashes the whole table.
+  const silentRef = useRef(false);
+
   useEffect(() => {
     if (ready && !isAdmin) router.replace("/");
   }, [isAdmin, ready, router]);
@@ -121,9 +125,13 @@ export default function AdminPage() {
     if (!isAdmin) return;
     let alive = true;
     // Fetching mirrors the filter state; the loading flag intentionally flips
-    // as soon as the query changes.
+    // as soon as the query changes — unless this run is a background sync.
+    if (silentRef.current) {
+      silentRef.current = false;
+    } else {
+      setLoading(true);
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
     setError("");
     fetchAdminWords({ q: debouncedQ, scope, level, topic, source, sort, page, limit: PAGE_SIZE })
       .then((response) => {
@@ -153,9 +161,16 @@ export default function AdminPage() {
     setEditorOpen(true);
   };
 
+  /**
+   * Re-syncs the page with the server. `refresh` is used after a write: the row
+   * is already patched in place, so the refetch only fixes ordering and counts
+   * and must not show the loading skeleton.
+   */
   const refresh = useCallback(
-    (message: string) => {
+    (message: string, resetTo?: number) => {
       setNotice(message);
+      silentRef.current = true;
+      if (resetTo !== undefined) setPage(resetTo);
       setTick((value) => value + 1);
     },
     []
@@ -557,26 +572,45 @@ export default function AdminPage() {
           open={editorOpen}
           initial={editing}
           onClose={() => setEditorOpen(false)}
-          onSaved={(message, updatedWord) => {
+          onSaved={(message, savedWord) => {
+            const wasEditing = Boolean(editing);
             setEditorOpen(false);
 
-            if (updatedWord) {
-              setData((current) => {
-                if (!current) return current;
+            if (savedWord) {
+              if (wasEditing) {
+                // Patch the row immediately so the table never goes back to the
+                // skeleton; the silent refetch below only re-sorts and re-counts.
+                setEditing(savedWord);
+                setData((current) => {
+                  if (!current) return current;
 
-                return {
-                  ...current,
-                  words: current.words.map((word) =>
-                      word.id === updatedWord.id &&
-                      word.collection === updatedWord.collection &&
-                      word.ownerId === updatedWord.ownerId
-                          ? updatedWord
-                          : word
-                  ),
-                };
-              });
+                  return {
+                    ...current,
+                    words: current.words.map((word) =>
+                        word.id === savedWord.id &&
+                        word.collection === savedWord.collection &&
+                        word.ownerId === savedWord.ownerId
+                            ? savedWord
+                            : word
+                    ),
+                  };
+                });
 
-              setNotice(message);
+                refresh(message);
+              } else {
+                // A new word is newest, so it belongs on the first page: show it
+                // right away and let the silent refetch settle the real order.
+                setData((current) =>
+                  current && page === 1
+                    ? {
+                        ...current,
+                        words: [savedWord, ...current.words].slice(0, PAGE_SIZE),
+                        total: current.total + 1,
+                      }
+                    : current
+                );
+                refresh(message, 1);
+              }
               return;
             }
 
@@ -777,23 +811,26 @@ function WordEditor({
 
     try {
       if (initial) {
-        // Update existing word.
-        await updateAdminWord(initial.id, {
+        // Update existing word and take the server's normalised copy back into
+        // the list, so the row matches what the database now holds.
+        const saved = await updateAdminWord(initial.id, {
           ...payload,
           ownerId: initial.ownerId,
         });
 
         const updatedWord: AdminWord = {
           ...initial,
-          ...payload,
+          ...saved,
+          collection: initial.collection,
+          ownerId: initial.ownerId,
         };
 
         onSaved(t("admin.saved"), updatedWord);
       } else {
         // Create new word.
-        await createAdminWord(payload);
+        const created = await createAdminWord(payload);
 
-        onSaved(t("admin.created"));
+        onSaved(t("admin.created"), { ...created, collection: "dictionary" });
       }
     } catch (cause) {
       setError(

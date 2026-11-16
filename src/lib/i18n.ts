@@ -808,6 +808,7 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["games.yourAnswer", "Bạn viết: {answer}", "You wrote: {answer}", "你写的是：{answer}"],
   ["games.correctWord", "Từ đúng: {word}", "Correct word: {word}", "正确单词：{word}"],
   ["games.poolSize", "{count} từ trong phiên", "{count} words in this round", "本局 {count} 个单词"],
+  ["games.roundNote", "Mỗi lượt bốc ngẫu nhiên {count} từ", "Each round draws {count} random words", "每局随机抽取 {count} 个单词"],
 
   // Character counting, error review and the redesigned topic rows
   ["common.spacesNote", "Mỗi lần nhấn phím Space cũng được tính là 1 ký tự.", "Each Space key press also counts as one character.", "每次按空格也计为 1 个字符。"],
@@ -1018,6 +1019,7 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["achievements.unit.words", "từ", "words", "个单词"],
   ["achievements.unit.rounds", "lượt", "rounds", "局"],
   ["achievements.unit.days", "ngày", "days", "天"],
+  ["achievements.unit.weeks", "tuần", "weeks", "周"],
   ["achievements.unit.reviews", "lượt ôn", "reviews", "次复习"],
   ["achievements.unit.games", "trò chơi", "games", "个游戏"],
   ["achievements.unit.answers", "câu", "answers", "题"],

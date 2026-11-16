@@ -53,7 +53,7 @@ const NAV: Array<{
   { href: "/admin", key: "nav.admin", icon: ShieldCheck, adminOnly: true },
 ];
 
-const MOBILE_NAV = ["/", "/learn", "/review", "/topics", "/vocabulary"];
+const MOBILE_NAV = ["/", "/learn", "/review", "/vocabulary", "/settings"];
 
 const SIDEBAR_KEY = "lexio.sidebar.v1";
 

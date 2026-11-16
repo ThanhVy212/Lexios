@@ -116,7 +116,7 @@ interface AchievementsContextValue {
   /** The effective catalogue: admin edits and hidden plates already applied. */
   catalogue: AchievementView[];
   claim: (id: string) => Promise<boolean>;
-  reportGameSession: (mode: GameMode, correct: number, wrong: number) => void;
+  reportGameSession: (mode: GameMode, correct: number, wrong: number, completed: boolean) => void;
   /** Goal just reached, waiting for the "complete" toast. */
   notice: AchievementView | null;
   dismissNotice: () => void;
@@ -362,10 +362,12 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   }, [showcaseToast]);
 
   const reportGameSession = useCallback(
-    (mode: GameMode, correct: number, wrong: number) => {
-      if (!userId || correct + wrong <= 0) return;
+    (mode: GameMode, correct: number, wrong: number, completed: boolean) => {
+      // Unfinished rounds never reach the game record; their answers already
+      // went to the study calendar through `logPractice`.
+      if (!userId || !completed || correct + wrong <= 0) return;
       logGameRound();
-      logGameSessionOnServer(mode, correct, wrong)
+      logGameSessionOnServer(mode, correct, wrong, completed)
         .then((reply) => {
           if (reply?.states) applySnapshot(reply);
         })

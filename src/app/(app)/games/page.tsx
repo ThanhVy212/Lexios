@@ -10,7 +10,6 @@ import {
   Keyboard,
   ListChecks,
   Quote,
-  RefreshCw,
   Shuffle,
   Sparkles,
   SpellCheck,
@@ -39,7 +38,10 @@ import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedWords } from "@/lib/use-meanings";
 import { useWords } from "@/lib/use-words";
 
-const COUNT_PRESETS = [10, 20, 30, 50];
+/** Every round is a fresh draw of 20 words from the learner's collection. */
+const ROUND_SIZE = 20;
+/** A wider random pool, so consecutive rounds do not repeat the same words. */
+const RANDOM_POOL = 60;
 
 type WordSource = "random" | "learned" | "due";
 
@@ -147,34 +149,61 @@ const GAMES: Array<{
   },
 ];
 
+/**
+ * Deterministic draw for one round: a small LCG shuffles a copy of the pool and
+ * the first `size` words become the game's set. The same seed always yields the
+ * same words (so re-renders are harmless), while a new seed redraws the round.
+ */
+function pickRound<T>(items: T[], size: number, seed: number) {
+  if (items.length <= size) return items;
+  const pool = [...items];
+  let state = (seed * 2_654_435_761) % 2_147_483_647 || 1;
+  for (let index = pool.length - 1; index > 0; index -= 1) {
+    state = (state * 48_271) % 2_147_483_647;
+    const swap = state % (index + 1);
+    [pool[index], pool[swap]] = [pool[swap], pool[index]];
+  }
+  return pool.slice(0, size);
+}
+
 export default function GamesPage() {
   const { t, language, settings } = useSettings();
   const { progress } = useProgress();
   const [level, setLevel] = useState<Level | "all">("all");
   const [topic, setTopic] = useState("all");
-  const [count, setCount] = useState(20);
   const [source, setSource] = useState<WordSource>("random");
   const [active, setActive] = useState<GameId | null>(null);
+  // Bumped on every game start, so each round draws a different 20 words.
+  const [roundSeed, setRoundSeed] = useState(1);
 
-  const { words: fetched, loading, total, reload } = useWords({
+  const { words: fetched, loading, total } = useWords({
     level,
     topic,
     collection: settings.studyCollection,
     random: true,
-    count: source === "random" ? count : 200,
+    count: source === "random" ? RANDOM_POOL : 200,
     limit: 200,
   });
 
   const localized = useLocalizedWords(fetched, language);
 
-  /** The pool honours both the selected source and the requested word count. */
-  const words = useMemo(() => {
-    if (source === "random") return localized.slice(0, count);
+  /** The words the source allows; the draw below cuts it down to one round. */
+  const pool = useMemo(() => {
+    if (source === "random") return localized;
     if (source === "learned") {
-      return localized.filter((word) => progress.wordProgress[word.id]).slice(0, count);
+      return localized.filter((word) => progress.wordProgress[word.id]);
     }
-    return localized.filter((word) => isDue(progress.wordProgress[word.id])).slice(0, count);
-  }, [localized, source, count, progress.wordProgress]);
+    return localized.filter((word) => isDue(progress.wordProgress[word.id]));
+  }, [localized, source, progress.wordProgress]);
+
+  // Seeded so React can re-render freely: the same seed always yields the same
+  // 20 words, and a new game start bumps it for a fresh, non-fixed set.
+  const words = useMemo(() => pickRound(pool, ROUND_SIZE, roundSeed), [pool, roundSeed]);
+
+  const startGame = (id: GameId) => {
+    setRoundSeed((value) => value + 1);
+    setActive(id);
+  };
 
   const sourceOptions = useMemo(
     () => [
@@ -287,44 +316,20 @@ export default function GamesPage() {
             emptyLabel={t("common.noResults")}
             className="w-full sm:w-60"
           />
-          <button
-            onClick={reload}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-cream px-2.5 py-1.5 text-2xs font-extrabold text-muted transition-colors hover:text-primary"
-          >
-            <RefreshCw size={13} /> {t("games.refresh")}
-          </button>
         </div>
 
-        <div className="grid gap-4 border-t border-line/70 pt-4 sm:grid-cols-2">
-          <div>
-            <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
-              {t("games.wordCount")}
-            </p>
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-              {COUNT_PRESETS.map((value) => (
-                <button
-                  key={value}
-                  onClick={() => setCount(value)}
-                  className={`shrink-0 rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${count === value ? "bg-primary text-white shadow-sm" : "bg-cream text-muted hover:text-ink"}`}
-                >
-                  {t("setup.countOption", { count: value })}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
-              {t("games.source")}
-            </p>
-            <Segmented options={sourceOptions} value={source} onChange={setSource} />
-          </div>
+        <div className="border-t border-line/70 pt-4">
+          <p className="mb-2 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+            {t("games.source")}
+          </p>
+          <Segmented options={sourceOptions} value={source} onChange={setSource} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream/70 px-3.5 py-2.5">
           <span className="text-xs font-extrabold text-muted">
             {t("games.poolSize", { count: words.length })}
           </span>
-          <span className="text-xs font-bold text-muted">{t("games.config")}</span>
+          <span className="text-xs font-bold text-muted">{t("games.roundNote", { count: ROUND_SIZE })}</span>
         </div>
 
         {!loading && words.length === 0 && (
@@ -367,7 +372,7 @@ export default function GamesPage() {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-muted sm:mt-2 sm:min-h-9">{t(game.descKey)}</p>
-                    <Button onClick={() => setActive(game.id)} size="sm" className="mt-2 w-full sm:mt-3">
+                    <Button onClick={() => startGame(game.id)} size="sm" className="mt-2 w-full sm:mt-3">
                       {t("games.play")} <ArrowRight size={14} />
                     </Button>
                   </div>
@@ -386,7 +391,7 @@ export default function GamesPage() {
           <p className="text-xs font-extrabold text-ink">{t("games.tipTitle")}</p>
           <p className="text-xs font-medium text-muted">{t("games.tipDesc")}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setActive("speed")}>
+        <Button variant="outline" size="sm" onClick={() => startGame("speed")}>
           <Timer size={14} /> {t("games.sixty")}
         </Button>
       </Card>

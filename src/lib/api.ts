@@ -365,7 +365,7 @@ export interface AchievementSnapshot {
 
 const EMPTY_ACHIEVEMENTS: AchievementSnapshot = {
   states: {},
-  games: { modes: {}, bestPerfectRunStreak: 0, bestReviewAnswerStreak: 0 },
+  games: { modes: {}, bestCleanRunStreak: 0, bestReviewAnswerStreak: 0 },
   showcase: [],
 };
 
@@ -380,11 +380,12 @@ export function claimAchievementOnServer(id: string) {
   return sendJson<{ claimed?: boolean } & AchievementSnapshot>("/api/achievements/claim", { id });
 }
 
-export function logGameSessionOnServer(mode: string, correct: number, wrong: number) {
+export function logGameSessionOnServer(mode: string, correct: number, wrong: number, completed: boolean) {
   return sendJson<{ ok?: boolean } & AchievementSnapshot>("/api/achievements/session", {
     mode,
     correct,
     wrong,
+    completed,
     hour: localHour(),
   });
 }

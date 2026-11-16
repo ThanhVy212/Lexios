@@ -98,12 +98,17 @@ function useGameSession(mode: GameMode) {
     [logPractice]
   );
 
-  const finish = useCallback(() => {
+  /**
+   * Reports the round. `completed` says the game reached its own summary
+   * screen: only a finished round may count as a perfect run or a played
+   * round, so leaving halfway can never earn a 100% plate.
+   */
+  const finish = useCallback((completed = false) => {
     if (reported.current) return;
     const { correct, wrong } = tally.current;
     if (correct + wrong <= 0) return;
     reported.current = true;
-    latest.current.reportGameSession(latest.current.mode, correct, wrong);
+    latest.current.reportGameSession(latest.current.mode, correct, wrong, completed);
   }, []);
 
   const restart = useCallback(() => {
@@ -263,7 +268,7 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
   const complete = cards.length > 0 && matched.length === cards.length / 2;
 
   useEffect(() => {
-    if (complete) finish();
+    if (complete) finish(true);
   }, [complete, finish]);
 
   const flip = (index: number) => {
@@ -432,7 +437,7 @@ export function ScrambleGame({ words, onExit, mode }: GameProps) {
   useNextOnEnter(status !== "idle", next);
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -631,7 +636,7 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
   };
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -808,7 +813,7 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
   useNextOnEnter(Boolean(result), next);
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -945,7 +950,7 @@ export function FillGame({ words, onExit, mode }: GameProps) {
   useNextOnEnter(Boolean(result), next);
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -1084,7 +1089,7 @@ export function SpeedGame({ words, onExit, mode }: GameProps) {
   const ended = !running && (timeLeft === 0 || score.correct + score.wrong > 0);
 
   useEffect(() => {
-    if (ended) finish();
+    if (ended) finish(true);
   }, [ended, finish]);
 
   if (ended) {
@@ -1248,7 +1253,7 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
   };
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -1304,6 +1309,7 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
             state={result || "idle"}
             revealed={revealed}
             autoFocus
+            focusKey={`${index}-${current.word}`}
             label={t("learn.typeHere")}
             onSubmit={() => {
               if (result) next();
@@ -1431,7 +1437,7 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
   useNextOnEnter(Boolean(result), next);
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {
@@ -1573,7 +1579,7 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
   useNextOnEnter(Boolean(result), next);
 
   useEffect(() => {
-    if (done) finish();
+    if (done) finish(true);
   }, [done, finish]);
 
   if (done) {

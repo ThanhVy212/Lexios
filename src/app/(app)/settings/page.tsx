@@ -258,7 +258,7 @@ export default function SettingsPage() {
               })}
             </p>
           </div>
-          <Button variant="outline" onClick={() => void signOut()} className="w-full shrink-0 sm:w-auto">
+          <Button variant="danger" onClick={() => void signOut()} className="w-full shrink-0 sm:w-auto">
             <LogOut size={15} /> {t("account.signOut")}
           </Button>
         </div>

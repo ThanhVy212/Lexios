@@ -357,7 +357,10 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      onClick={onClose}
+    >
       <div
         className={cn(
           "animate-pop max-h-[92vh] w-full overflow-y-auto rounded-t-[30px] bg-paper p-5 shadow-soft sm:rounded-[30px] sm:p-6",
@@ -671,6 +674,7 @@ export function CharInput({
   disabled = false,
   state = "idle",
   autoFocus = false,
+  focusKey,
   submitOnEnter = true,
   onSubmit,
   revealed,
@@ -683,6 +687,8 @@ export function CharInput({
   disabled?: boolean;
   state?: CharInputState;
   autoFocus?: boolean;
+  /** Changes whenever the question does, so the box grabs focus again. */
+  focusKey?: string | number;
   submitOnEnter?: boolean;
   onSubmit?: () => void;
   /** Hint letters shown in the box at the given index. */
@@ -692,6 +698,15 @@ export function CharInput({
 }) {
   const chars = value.split("");
   const activeIndex = chars.length >= length ? -1 : chars.length;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // The same input is reused across questions, so the browser only honours
+  // `autoFocus` on the first mount. Re-focusing whenever `focusKey` moves keeps
+  // typing possible on every new question without an extra tap.
+  useEffect(() => {
+    if (!autoFocus || disabled) return;
+    inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus, disabled, focusKey]);
 
   const boxTone = (index: number, filled: boolean) => {
     if (state === "correct" && filled) return "border-mint bg-mint-soft/50 text-[#178f86]";
@@ -740,6 +755,7 @@ export function CharInput({
       </div>
 
       <input
+        ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value.slice(0, length))}
         onKeyDown={(event) => {

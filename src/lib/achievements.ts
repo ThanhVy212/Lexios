@@ -34,6 +34,7 @@ export type AchievementUnit =
   | "words"
   | "rounds"
   | "days"
+  | "weeks"
   | "reviews"
   | "games"
   | "answers"
@@ -45,21 +46,22 @@ export interface GameModeStat {
   correct: number;
   wrong: number;
   bestScore: number;
-  perfectRuns: number;
+  /** Completed rounds with no wrong answer. */
+  cleanRuns: number;
 }
 
 /** Everything the game side of the collection needs, aggregated per mode. */
 export interface GameProgress {
   modes: Partial<Record<GameMode, GameModeStat>>;
-  /** Longest run of rounds finished without a single mistake. */
-  bestPerfectRunStreak: number;
+  /** Longest run of completed rounds without a single mistake. */
+  bestCleanRunStreak: number;
   /** Longest run of correct answers inside a review session. */
   bestReviewAnswerStreak: number;
 }
 
 export const EMPTY_GAME_PROGRESS: GameProgress = {
   modes: {},
-  bestPerfectRunStreak: 0,
+  bestCleanRunStreak: 0,
   bestReviewAnswerStreak: 0,
 };
 
@@ -274,15 +276,20 @@ function longestRun(days: number[]) {
 /**
  * Weeks that carry both a Saturday and a Sunday, counted as consecutive
  * calendar weeks (Sunday starts the week, exactly like the activity calendar).
+ *
+ * The pair is credited to the week of its Sunday: with a Sunday-start calendar
+ * a Saturday sits in the previous week index, so using the Saturday's own index
+ * would book one weekend under two weeks and inflate the run.
  */
 function weekendRun(activeDays: Set<number>) {
   const weekends = new Set<number>();
   for (const day of activeDays) {
     const weekday = (((day + 4) % 7) + 7) % 7; // 0 = Sunday
     if (weekday !== 0 && weekday !== 6) continue;
-    const week = Math.floor((day + 4) / WEEKDAYS_IN_WEEK);
-    const partner = weekday === 6 ? day + 1 : day - 1;
-    if (activeDays.has(partner)) weekends.add(week);
+    // Saturday → its Sunday; Sunday → itself.
+    const sunday = weekday === 6 ? day + 1 : day;
+    if (!activeDays.has(sunday) || !activeDays.has(sunday - 1)) continue;
+    weekends.add(Math.floor((sunday + 4) / WEEKDAYS_IN_WEEK));
   }
   let best = 0;
   let run = 0;
@@ -350,7 +357,7 @@ export function achievementMetrics(input: AchievementInput): AchievementMetrics 
     if (!stat || stat.plays <= 0) continue;
     gamePlays += stat.plays;
     playedModes += 1;
-    if (stat.perfectRuns > 0) perfectModes += 1;
+    if (stat.cleanRuns > 0) perfectModes += 1;
     const answered = stat.correct + stat.wrong;
     if (answered > 0 && stat.correct / answered >= 0.8) strongModes += 1;
   }
@@ -377,7 +384,7 @@ export function achievementMetrics(input: AchievementInput): AchievementMetrics 
     strongModes,
     bestSpeedScore: modes.speed?.bestScore ?? 0,
     modeCorrect,
-    bestPerfectRun: input.games.bestPerfectRunStreak,
+    bestPerfectRun: input.games.bestCleanRunStreak,
     bestReviewRun: input.games.bestReviewAnswerStreak,
     earlyDays: new Set(early).size,
     lateDays: new Set(late).size,
@@ -814,7 +821,7 @@ const CATALOGUE: AchievementDef[] = [
     rarity: "legendary",
     slug: "weekend-warrior",
     target: 4,
-    unit: "days",
+    unit: "weeks",
     name: { vi: "Chiến binh cuối tuần", en: "Weekend Warrior", zh: "周末战士" },
     how: {
       vi: "Học cả thứ Bảy và Chủ nhật trong 4 tuần liên tiếp",

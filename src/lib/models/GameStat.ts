@@ -14,8 +14,8 @@ const GameStatSchema = new Schema(
     wrong: { type: Number, default: 0 },
     /** Best single-round score, used by the speed-quiz milestone. */
     bestScore: { type: Number, default: 0 },
-    /** Rounds finished without a single mistake. */
-    perfectRuns: { type: Number, default: 0 },
+    /** Completed rounds with no wrong answer. */
+    cleanRuns: { type: Number, default: 0 },
     lastPlayedAt: { type: Date, default: () => new Date() },
   },
   { timestamps: false, versionKey: false }
@@ -32,8 +32,8 @@ export const GameStatModel = models.GameStat || model("GameStat", GameStatSchema
 const UserStatSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true, index: true },
-    perfectRunStreak: { type: Number, default: 0 },
-    bestPerfectRunStreak: { type: Number, default: 0 },
+    cleanRunStreak: { type: Number, default: 0 },
+    bestCleanRunStreak: { type: Number, default: 0 },
     reviewAnswerStreak: { type: Number, default: 0 },
     bestReviewAnswerStreak: { type: Number, default: 0 },
   },
