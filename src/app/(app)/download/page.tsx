@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
-import { Check, Copy, Info, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Zap } from "lucide-react";
+import { Check, Copy, Info, Share, ShieldCheck, Smartphone, SquarePlus, Zap } from "lucide-react";
 import { AppleLogo, SafariLogo } from "@/components/BrandIcons";
 import { LogoMark } from "@/components/Logo";
 import { useSettings } from "@/components/providers";
@@ -89,7 +89,7 @@ export default function DownloadIosPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("download.subtitle")}</p>
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-3 py-1 text-2xs font-extrabold text-[#178f86]">
-          <Sparkles size={12} /> {t("download.stepsDesc")}
+          <Zap size={12} /> {t("download.stepsDesc")}
         </p>
       </header>
 

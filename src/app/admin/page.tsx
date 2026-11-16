@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -118,8 +118,10 @@ export default function AdminPage() {
   const silentRef = useRef(false);
 
   useEffect(() => {
-    if (ready && !isAdmin) router.replace("/");
-  }, [isAdmin, ready, router]);
+    if (ready && !isAdmin) {
+      notFound();
+    }
+  }, [isAdmin, ready]);
 
   useEffect(() => {
     if (!isAdmin) return;

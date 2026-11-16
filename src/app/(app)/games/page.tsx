@@ -9,9 +9,9 @@ import {
   HelpCircle,
   Keyboard,
   ListChecks,
+  PenTool,
   Quote,
   Shuffle,
-  Sparkles,
   SpellCheck,
   Timer,
   Trophy,
@@ -61,9 +61,19 @@ const GAMES: Array<{
   titleKey: string;
   descKey: string;
   icon: typeof Brain;
-  /** Preview artwork from `public/assets/images`. */
+  /** SVG illustration from `public/assets/game-thumb`. */
+  svgThumb: string;
+  /** Fallback photo from `public/assets/images`. */
   thumb: string;
+  /** Tailwind classes for the accent chip (icon bg + text). */
   soft: string;
+  /** Dark gradient stop colours for the card banner (from SVG palette). */
+  gradientFrom: string;
+  gradientTo: string;
+  /** Accent highlight colour matching the SVG illustration palette. */
+  accentColor: string;
+  categoryNumber: string;
+  tagKey: string;
   component: (props: GameProps) => React.JSX.Element;
 }> = [
   {
@@ -71,8 +81,14 @@ const GAMES: Array<{
     titleKey: "games.spelling",
     descKey: "games.spellingDesc",
     icon: SpellCheck,
+    svgThumb: "/assets/game-thumb/spelling-challenge-thumb.svg",
     thumb: "/assets/images/spelling-challenge-thumb.jpg",
     soft: "bg-primary-soft text-primary",
+    gradientFrom: "#11131F",
+    gradientTo: "#2d1a6e",
+    accentColor: "#B6A4F5",
+    categoryNumber: "01",
+    tagKey: "games.tagSpelling",
     component: SpellingGame,
   },
   {
@@ -80,8 +96,14 @@ const GAMES: Array<{
     titleKey: "games.memory",
     descKey: "games.memoryDesc",
     icon: Brain,
+    svgThumb: "/assets/game-thumb/matching-pair-thumb.svg",
     thumb: "/assets/images/matching-pair-thumb.avif",
     soft: "bg-primary-soft text-primary",
+    gradientFrom: "#11131F",
+    gradientTo: "#2d1a6e",
+    accentColor: "#B6A4F5",
+    categoryNumber: "02",
+    tagKey: "games.tagMemory",
     component: MemoryGame,
   },
   {
@@ -89,8 +111,14 @@ const GAMES: Array<{
     titleKey: "games.choice",
     descKey: "games.choiceDesc",
     icon: HelpCircle,
+    svgThumb: "/assets/game-thumb/meaning-quiz-thumb.svg",
     thumb: "/assets/images/meaning-quiz-thumb.jpg",
     soft: "bg-coral-soft text-[#d95736]",
+    gradientFrom: "#11131F",
+    gradientTo: "#3d2600",
+    accentColor: "#F4C64D",
+    categoryNumber: "03",
+    tagKey: "games.tagChoice",
     component: ChoiceGame,
   },
   {
@@ -98,8 +126,14 @@ const GAMES: Array<{
     titleKey: "games.context",
     descKey: "games.contextDesc",
     icon: Quote,
+    svgThumb: "/assets/game-thumb/context-choice-thumb.svg",
     thumb: "/assets/images/context-choice-thumb.png",
     soft: "bg-sky-50 text-sky-600",
+    gradientFrom: "#11131F",
+    gradientTo: "#0d2d4a",
+    accentColor: "#8BCFFF",
+    categoryNumber: "04",
+    tagKey: "games.tagContext",
     component: ContextGame,
   },
   {
@@ -107,8 +141,14 @@ const GAMES: Array<{
     titleKey: "games.scramble",
     descKey: "games.scrambleDesc",
     icon: Keyboard,
+    svgThumb: "/assets/game-thumb/word-scamble-thumb.svg",
     thumb: "/assets/images/word-scramble-thumb.webp",
     soft: "bg-sun-soft text-[#a67800]",
+    gradientFrom: "#11131F",
+    gradientTo: "#3d1500",
+    accentColor: "#F38F7D",
+    categoryNumber: "05",
+    tagKey: "games.tagScramble",
     component: ScrambleGame,
   },
   {
@@ -116,8 +156,14 @@ const GAMES: Array<{
     titleKey: "games.sentence",
     descKey: "games.sentenceDesc",
     icon: ListChecks,
+    svgThumb: "/assets/game-thumb/sentence-builder-thumb.svg",
     thumb: "/assets/images/sentence-builder-thumb.png",
     soft: "bg-mint-soft text-[#178f86]",
+    gradientFrom: "#11131F",
+    gradientTo: "#1a1d3d",
+    accentColor: "#A5ABFF",
+    categoryNumber: "06",
+    tagKey: "games.tagSentence",
     component: SentenceGame,
   },
   {
@@ -125,17 +171,29 @@ const GAMES: Array<{
     titleKey: "games.listening",
     descKey: "games.listeningDesc",
     icon: Ear,
+    svgThumb: "/assets/game-thumb/listen&choose-thumb.svg",
     thumb: "/assets/images/listen-choose-thumb.jpg",
     soft: "bg-sky-50 text-sky-600",
+    gradientFrom: "#11131F",
+    gradientTo: "#1a3022",
+    accentColor: "#BEF46B",
+    categoryNumber: "07",
+    tagKey: "games.tagListening",
     component: ListeningGame,
   },
   {
     id: "fill",
     titleKey: "games.fill",
     descKey: "games.fillDesc",
-    icon: Sparkles,
+    icon: PenTool,
+    svgThumb: "/assets/game-thumb/fill-in-blank-thumb.svg",
     thumb: "/assets/images/fill-in-the-blank-thumb.png",
     soft: "bg-coral-soft text-[#d95736]",
+    gradientFrom: "#11131F",
+    gradientTo: "#2d1020",
+    accentColor: "#ED91AD",
+    categoryNumber: "08",
+    tagKey: "games.tagFill",
     component: FillGame,
   },
   {
@@ -143,8 +201,14 @@ const GAMES: Array<{
     titleKey: "games.speed",
     descKey: "games.speedDesc",
     icon: Timer,
+    svgThumb: "/assets/game-thumb/speed-quiz-thumb.svg",
     thumb: "/assets/images/speed-quiz-thumb.webp",
     soft: "bg-[#f3e8ff] text-[#9333ea]",
+    gradientFrom: "#11131F",
+    gradientTo: "#2d1800",
+    accentColor: "#FFAC32",
+    categoryNumber: "09",
+    tagKey: "games.tagSpeed",
     component: SpeedGame,
   },
 ];
@@ -235,33 +299,49 @@ export default function GamesPage() {
     const GameComponent = activeGame.component;
     return (
       <div className="mx-auto w-full max-w-3xl">
-        {/* The artwork banner and the play panel share one rounded surface, so the
-            thumbnail reads as the game's header instead of a floating extra card.
+        {/* Dark-themed banner with SVG illustration + game title overlay.
             On phones the chrome disappears and the game owns the viewport. */}
         <section className="overflow-hidden rounded-[30px] border border-line/70 bg-paper/70 shadow-card max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
-          <div className="relative flex h-32 items-center justify-center overflow-hidden bg-cream p-3 sm:h-40 max-sm:hidden">
-            {/* Blurred copy of the same art fills the frame, so no banner is
-                letterboxed and the crisp artwork keeps its real proportions. */}
+          <div
+            className="relative flex h-40 w-full items-end overflow-hidden p-5 sm:h-48 sm:p-6 max-sm:hidden"
+            style={{ background: "#11131F" }}
+          >
+            {/* SVG Background illustration */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={activeGame.thumb}
+              src={activeGame.svgThumb}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl saturate-150"
+              className="absolute inset-0 h-full w-full object-cover object-right"
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={activeGame.thumb}
-              alt={t(activeGame.titleKey)}
-              className="relative max-h-full w-auto max-w-full rounded-2xl object-contain ring-1 ring-white/70 drop-shadow-[0_16px_28px_rgba(29,21,48,0.28)]"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-paper via-paper/55 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#11131F]/95 via-[#11131F]/50 to-transparent" />
+
+            {/* Left text */}
+            <div className="relative z-10 max-w-[55%]">
+              <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-[#B6A4F5] drop-shadow-sm">
+                {t("games.tagCategory", { number: activeGame.categoryNumber })}
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-black leading-tight text-white drop-shadow-md">
+                {t(activeGame.titleKey)}
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm font-semibold leading-relaxed text-white/85 drop-shadow-sm">
+                {t(activeGame.descKey)}
+              </p>
+            </div>
+
+            {/* Action tag at top right */}
+            <span className="absolute right-5 top-5 z-10 rounded-full border border-[#B6A4F5]/30 bg-[#B6A4F5]/15 px-3 py-1 text-2xs font-black uppercase tracking-wider text-[#B6A4F5] backdrop-blur-md">
+              {t(activeGame.tagKey)}
+            </span>
           </div>
           <div className="px-3 pb-4 pt-2 sm:px-5 sm:pb-5">
             <GameComponent
               key={`${activeGame.id}-${words.length}-${words[0]?.id ?? ""}`}
               words={words}
               mode={activeGame.id}
+              thumbSvg={activeGame.svgThumb}
+              gradientFrom={activeGame.gradientFrom}
+              gradientTo={activeGame.gradientTo}
               onExit={() => setActive(null)}
             />
           </div>
@@ -342,42 +422,53 @@ export default function GamesPage() {
       {loading ? (
         <GameGridSkeleton count={6} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GAMES.map((game) => {
-            const Icon = game.icon;
             return (
-              <Card key={game.id} className="group overflow-hidden p-0">
-                {/* Phones get a compact row: thumb, text and a tap target. */}
-                <div className="flex items-stretch sm:block">
-                  <div className="relative h-auto w-24 shrink-0 overflow-hidden bg-cream sm:h-36 sm:w-full">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={game.thumb}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <span className="absolute right-3 top-3 hidden rounded-full bg-[#1d1530]/55 px-2 py-0.5 text-2xs font-extrabold text-white backdrop-blur sm:block">
-                      {t("games.wordsAvailable", { count: words.length })}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1 p-3 sm:p-4">
-                    <div className="flex items-center gap-2">
-                      <span className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex ${game.soft}`}>
-                        <Icon size={16} />
-                      </span>
-                      <h2 className="min-w-0 truncate font-display text-sm font-extrabold text-ink sm:text-base">{t(game.titleKey)}</h2>
-                      <span className="ml-auto shrink-0 rounded-full bg-cream px-2 py-0.5 text-2xs font-extrabold text-muted sm:hidden">
-                        {t("games.wordsAvailable", { count: words.length })}
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-muted sm:mt-2 sm:min-h-9">{t(game.descKey)}</p>
-                    <Button onClick={() => startGame(game.id)} size="sm" className="mt-2 w-full sm:mt-3">
-                      {t("games.play")} <ArrowRight size={14} />
-                    </Button>
-                  </div>
+              <button
+                key={game.id}
+                onClick={() => startGame(game.id)}
+                className="group relative flex min-h-[200px] sm:min-h-[220px] aspect-[16/10] sm:aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#11131F] p-5 sm:p-6 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_36px_-12px_rgba(108,76,241,0.35)] hover:border-[#B6A4F5]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                {/* SVG Artwork filling the whole 16:9 banner */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={game.svgThumb}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
+                />
+
+                {/* Dark gradient overlay from left so text is crisp and readable */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#11131F] via-[#11131F]/60 to-transparent" />
+
+                {/* Top: Category Number + Word count badge */}
+                <div className="relative z-10 flex items-center justify-between">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#B6A4F5] drop-shadow-sm">
+                    {t("games.tagCategory", { number: game.categoryNumber })}
+                  </p>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-3xs font-bold text-white/70 backdrop-blur-sm">
+                    {t("games.wordsAvailable", { count: words.length })}
+                  </span>
                 </div>
-              </Card>
+
+                {/* Middle: Title + Description */}
+                <div className="relative z-10 max-w-[62%]">
+                  <h2 className="font-display text-xl sm:text-2xl font-black leading-tight text-white drop-shadow-md">
+                    {t(game.titleKey)}
+                  </h2>
+                  <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm font-semibold leading-relaxed text-white/85 drop-shadow-sm">
+                    {t(game.descKey)}
+                  </p>
+                </div>
+
+                {/* Bottom: Action Tag (e.g. NGHE -> VIET) in purple */}
+                <div className="relative z-10 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#B6A4F5] transition-colors group-hover:text-[#D5C8FF]">
+                  <span>{t(game.tagKey)}</span>
+                  <ArrowRight size={13} className="text-[#B6A4F5] transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
             );
           })}
         </div>

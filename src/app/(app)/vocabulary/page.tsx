@@ -12,11 +12,10 @@ import {
   Layers,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { Skeleton, WordGridSkeleton } from "@/components/skeletons";
 import {
   AudioButton,
@@ -45,6 +44,7 @@ function VocabularyInner() {
   const searchParams = useSearchParams();
   const { t, language, settings } = useSettings();
   const { progress, learnWord } = useProgress();
+  const { user } = useAuth();
 
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [level, setLevel] = useState<Level | "all">((searchParams.get("level") as Level) || "all");
@@ -402,7 +402,7 @@ function VocabularyInner() {
 
       {learnedNotice && (
         <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-ink px-4 py-2.5 text-xs font-extrabold text-white shadow-soft lg:bottom-8">
-          <Sparkles size={14} className="mr-1 inline text-sun" /> {learnedNotice}
+          <BookOpen size={14} className="mr-1 inline text-sun" /> {learnedNotice}
         </div>
       )}
 
@@ -444,10 +444,10 @@ function VocabularyInner() {
                 </div>
               ) : (
                 <Button onClick={() => handleLearn(selected)} className="mt-3 w-full">
-                  <Sparkles size={16} /> {t("vocabulary.learnThis")}
+                  <BookOpen size={16} /> {t("vocabulary.learnThis")}
                 </Button>
               )}
-              {selected.source === "manual" && (
+              {Boolean(user && selected.source === "manual") && (
                 <Button variant="danger" size="sm" onClick={() => handleDelete(selected)} disabled={deleting} className="mt-2 w-full">
                   <Trash2 size={14} /> {deleting ? t("vocabulary.deleting") : t("vocabulary.deleteWord")}
                 </Button>

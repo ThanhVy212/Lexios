@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   Award,
@@ -247,18 +247,7 @@ export default function AdminAchievementsPage() {
   // The words manager is the admin landing page; a signed-in non-admin is sent
   // back there so the two screens answer the role question the same way.
   if (authReady && !isAdmin) {
-    return (
-      <Card className="mx-auto max-w-lg p-8 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-coral-soft text-[#d95736]">
-          <ShieldCheck size={26} />
-        </span>
-        <h1 className="mt-4 font-display text-xl font-extrabold text-ink">{t("admin.notAdminTitle")}</h1>
-        <p className="mt-2 text-sm font-medium text-muted">{t("admin.notAdminDesc")}</p>
-        <Button className="mt-5" onClick={() => router.replace("/")}>
-          {t("admin.backHome")}
-        </Button>
-      </Card>
-    );
+    notFound();
   }
 
   return (

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
+  Flame,
   Play,
   RotateCcw,
-  Sparkles,
   X,
   XCircle,
 } from "lucide-react";
@@ -405,7 +406,7 @@ export default function ReviewPage() {
             </Button>
             <Link href="/learn">
               <Button variant="outline">
-                <Sparkles size={16} /> {t("nav.learn")}
+                <BookOpen size={16} /> {t("nav.learn")}
               </Button>
             </Link>
             <Link href="/">
@@ -429,7 +430,7 @@ export default function ReviewPage() {
             <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("review.pageSubtitle")}</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-4 py-2 text-xs font-extrabold text-[#a67800]">
-            <Sparkles size={13} /> {t("review.smartPill")}
+            <Flame size={13} /> {t("review.smartPill")}
           </span>
         </div>
       </header>

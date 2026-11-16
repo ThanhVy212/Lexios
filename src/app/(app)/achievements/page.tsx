@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Eye, Loader2, Lock, ShieldCheck, Sparkles, Trophy } from "lucide-react";
+import { Eye, Loader2, Lock, ShieldCheck, Trophy } from "lucide-react";
 import { progressLine, rarityLabelKey, rarityVars, useAchievements } from "@/components/achievements";
 import { useSettings } from "@/components/providers";
 import { Skeleton } from "@/components/skeletons";
@@ -125,7 +125,7 @@ export default function AchievementsPage() {
                   {allStarState?.unlockedAt ? (
                     <ShieldCheck size={12} />
                   ) : isClaimable(allStarState) ? (
-                    <Sparkles size={12} />
+                    <Trophy size={12} />
                   ) : (
                     <Lock size={12} />
                   )}

@@ -171,9 +171,13 @@ function LearnInner() {
     if (!correct) setMisspelled((list) => [...list, { word: current, answer }]);
 
     if (correct) {
-      pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
+      pronounceWord(current.word, {
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        settings: { accent: settings.accent, rate: settings.rate },
+      });
     }
-  }, [current, learnWord, logSpelling, result, typed]);
+  }, [current, learnWord, logSpelling, result, settings.accent, settings.rate, typed]);
 
   // Keep the latest handlers reachable from the global Enter listener.
   useEffect(() => {
@@ -219,15 +223,13 @@ function LearnInner() {
   /** Every topic starts right away with an auto-sized session. */
   const pickTopic = (key: string) => router.push(sessionHref(key));
 
-  // Say the word out loud the moment a new card appears, so nobody has to hunt
-  // for the speaker button before hearing the pronunciation. The browser voice
-  // starts immediately; waiting for the word's audio file added seconds of lag.
+  // Pronounce the word the moment a new card appears, synchronized with
+  // the exact same voice and audio settings used after typing/replaying.
   useEffect(() => {
     if (phase !== "study" || !current || stage !== "front") return;
     pronounceWord(current.word, {
       audioUs: current.audioUs,
       audioUk: current.audioUk,
-      preferTts: true,
       settings: { accent: settings.accent, rate: settings.rate },
     });
   }, [current, phase, settings.accent, settings.rate, stage]);
@@ -554,7 +556,7 @@ function LearnInner() {
                   <X size={15} /> {t("learn.spelledWrong")}
                 </p>
                 <p className="mt-1">{t("learn.retypeWrong", { answer: result.answer, word: current.word })}</p>
-                <SpeakButton text={current.word} label={t("games.replay")} className="mt-2" />
+                <AudioButton word={current} label={t("games.replay")} className="mt-2" />
               </div>
             )}
           </form>

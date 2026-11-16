@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { notFound, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ArrowLeft, Award, LibraryBig, LogOut, ShieldCheck } from "lucide-react";
 import Logo from "@/components/Logo";
@@ -23,6 +23,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { t } = useSettings();
   const { user, ready, signOut } = useAuth();
+
+  if (ready && (!user || user.role !== "admin")) {
+    notFound();
+  }
 
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);

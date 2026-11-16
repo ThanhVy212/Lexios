@@ -8,9 +8,9 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   Loader2,
+  Lightbulb,
   Plus,
   Search,
-  Sparkles,
   Upload,
   Wand2,
 } from "lucide-react";
@@ -441,7 +441,7 @@ export default function AddWordPage() {
 
           <Card className="p-4">
             <div className="flex items-center gap-2 text-xs font-extrabold text-ink">
-              <Sparkles size={15} className="text-primary" /> {t("add.tipsTitle")}
+              <Lightbulb size={15} className="text-primary" /> {t("add.tipsTitle")}
             </div>
             <ul className="mt-2 space-y-1.5 text-xs font-medium leading-relaxed text-muted">
               <li>• {t("add.tip1")}</li>

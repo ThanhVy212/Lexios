@@ -34,6 +34,12 @@ export interface GameProps {
   onExit: () => void;
   /** Which of the nine games is playing — the key of its achievement record. */
   mode: GameMode;
+  /** SVG thumbnail for the completion screen hero banner. */
+  thumbSvg?: string;
+  /** Dark gradient start colour for the completion hero banner. */
+  gradientFrom?: string;
+  /** Dark gradient end colour for the completion hero banner. */
+  gradientTo?: string;
 }
 
 function shuffleTokens(tokens: string[]) {
@@ -103,13 +109,17 @@ function useGameSession(mode: GameMode) {
    * screen: only a finished round may count as a perfect run or a played
    * round, so leaving halfway can never earn a 100% plate.
    */
-  const finish = useCallback((completed = false) => {
-    if (reported.current) return;
-    const { correct, wrong } = tally.current;
-    if (correct + wrong <= 0) return;
-    reported.current = true;
-    latest.current.reportGameSession(latest.current.mode, correct, wrong, completed);
-  }, []);
+  const finish = useCallback(
+    (completed = false, overrideScore?: { correct: number; wrong: number }) => {
+      if (reported.current) return;
+      const finalScore = overrideScore ?? tally.current;
+      const { correct, wrong } = finalScore;
+      if (correct + wrong <= 0) return;
+      reported.current = true;
+      latest.current.reportGameSession(latest.current.mode, correct, wrong, completed);
+    },
+    []
+  );
 
   const restart = useCallback(() => {
     tally.current = { correct: 0, wrong: 0 };
@@ -117,7 +127,7 @@ function useGameSession(mode: GameMode) {
   }, []);
 
   // Leaving mid-round still reports the answers that were actually played.
-  useEffect(() => finish, [finish]);
+  useEffect(() => () => finish(false), [finish]);
 
   return { record, finish, restart };
 }
@@ -192,6 +202,12 @@ function GameComplete({
   onReplay,
   onExit,
   emoji = "🏆",
+  thumbSvg,
+  gradientFrom = "#11131F",
+  gradientTo = "#2d1a6e",
+  rankBadge,
+  subtitle,
+  movesStats,
 }: {
   title: string;
   score: number;
@@ -199,30 +215,147 @@ function GameComplete({
   onReplay: () => void;
   onExit: () => void;
   emoji?: string;
+  thumbSvg?: string;
+  gradientFrom?: string;
+  gradientTo?: string;
+  rankBadge?: {
+    label: string;
+    tone?: "gold" | "mint" | "sky" | "coral";
+  };
+  subtitle?: string;
+  movesStats?: {
+    moves: number;
+    rankLabel: string;
+    tone?: "gold" | "mint" | "sky" | "coral";
+    targetHint?: string;
+  };
 }) {
   const { t } = useSettings();
   const pct = total ? Math.round((score / total) * 100) : 0;
+  const isPerfect = pct === 100;
+  const isGood = pct >= 70;
+
   return (
-    <Card className="mx-auto max-w-lg overflow-hidden p-0 text-center">
-      <div className="mesh-hero px-6 py-8 text-white">
-        <div className="mx-auto mb-2 text-5xl">{emoji}</div>
-        <h2 className="font-display text-2xl font-extrabold">{title}</h2>
-        <p className="mt-1 text-sm font-semibold text-white/75">
-          {t("games.scoreLine", { score, total, pct })}
+    <div className="mx-auto max-w-lg overflow-hidden rounded-[28px] border border-line/70 bg-paper shadow-soft">
+      {/* Hero banner — dark gradient + illustration (no icon as requested) */}
+      <div
+        className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden p-6 text-center"
+        style={{ background: `linear-gradient(160deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
+      >
+        {/* Decorative stars */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute left-[10%] top-[15%] h-1.5 w-1.5 rounded-full bg-white/30" />
+          <div className="absolute left-[22%] top-[55%] h-1 w-1 rounded-full bg-white/20" />
+          <div className="absolute right-[8%] top-[20%] h-2 w-2 rounded-full bg-white/25" />
+          <div className="absolute right-[25%] top-[65%] h-1 w-1 rounded-full bg-white/15" />
+          <div className="absolute left-[50%] top-[12%] h-1 w-1 rounded-full bg-white/20" />
+        </div>
+
+        {/* SVG art — blurred backdrop */}
+        {thumbSvg && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbSvg} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-20 blur-2xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbSvg} alt="" aria-hidden className="absolute right-0 top-0 h-full w-auto max-w-[55%] object-contain opacity-50 drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]" />
+          </>
+        )}
+
+        {/* Optional rank badge */}
+        {rankBadge && (
+          <div className="relative z-10 mb-2">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm backdrop-blur-md",
+                rankBadge.tone === "gold" && "border border-yellow-400/40 bg-yellow-400/20 text-yellow-300",
+                rankBadge.tone === "mint" && "border border-mint/40 bg-mint/20 text-mint",
+                rankBadge.tone === "sky" && "border border-sky-400/40 bg-sky-400/20 text-sky-300",
+                rankBadge.tone === "coral" && "border border-coral/40 bg-coral/20 text-coral"
+              )}
+            >
+              {rankBadge.label}
+            </span>
+          </div>
+        )}
+
+        <h2 className="relative z-10 font-display text-2xl font-black text-white drop-shadow-md sm:text-3xl">
+          {title}
+        </h2>
+        <p className="relative z-10 mt-1.5 text-sm font-semibold text-white/80 sm:text-base">
+          {subtitle || t("games.scoreLine", { score, total, pct })}
         </p>
       </div>
+
+      {/* Stats panel */}
       <div className="p-5">
-        <ProgressBar value={score} total={total || 1} barClassName="from-mint to-primary" />
-        <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-          <Button className="w-full sm:w-auto" onClick={onReplay}>
+        {movesStats ? (
+          <div className="mb-5 space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-[#f4efe7] px-4 py-3 text-center">
+                <p className="text-2xl font-black text-ink">{movesStats.moves}</p>
+                <p className="mt-0.5 text-2xs font-extrabold uppercase tracking-wider text-muted">
+                  {t("games.movesCount", { count: movesStats.moves })}
+                </p>
+              </div>
+              <div
+                className={cn(
+                  "rounded-2xl px-4 py-3 text-center",
+                  movesStats.tone === "gold" && "bg-yellow-100/70 text-yellow-800",
+                  movesStats.tone === "mint" && "bg-mint-soft text-[#0f766e]",
+                  movesStats.tone === "sky" && "bg-sky-100/80 text-sky-700",
+                  movesStats.tone === "coral" && "bg-coral-soft text-[#d95736]"
+                )}
+              >
+                <p className="text-2xl font-black">{movesStats.rankLabel}</p>
+                <p className="mt-0.5 text-2xs font-extrabold uppercase tracking-wider opacity-75">
+                  {t("games.resultRating")}
+                </p>
+              </div>
+            </div>
+            {movesStats.targetHint && (
+              <p className="rounded-xl bg-cream px-3 py-2 text-center text-xs font-bold text-muted">
+                {movesStats.targetHint}
+              </p>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Accuracy bar */}
+            <div className="mb-4">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-extrabold">
+                <span className="text-muted">{t("games.accuracy")}</span>
+                <span className={isPerfect ? "text-yellow-600" : isGood ? "text-[#178f86]" : "text-[#d95736]"}>
+                  {pct}%
+                </span>
+              </div>
+              <ProgressBar value={score} total={total || 1} barClassName={isPerfect ? "from-yellow-400 to-amber-500" : isGood ? "from-mint to-primary" : "from-coral to-[#ff4444]"} />
+            </div>
+
+            {/* Score breakdown */}
+            <div className="mb-5 grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-mint-soft px-4 py-3 text-center">
+                <p className="text-2xl font-extrabold text-[#0f766e]">{score}</p>
+                <p className="mt-0.5 text-2xs font-bold text-[#0f766e]/70">{t("games.correctAnswers")}</p>
+              </div>
+              <div className="rounded-2xl bg-coral-soft px-4 py-3 text-center">
+                <p className="text-2xl font-extrabold text-[#d95736]">{Math.max(0, total - score)}</p>
+                <p className="mt-0.5 text-2xs font-bold text-[#d95736]/70">{t("games.wrongAnswers")}</p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* CTA buttons */}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button className="w-full sm:flex-1" onClick={onReplay}>
             <RotateCcw size={16} /> {t("games.replay")}
           </Button>
-          <Button variant="outline" className="w-full sm:w-auto" onClick={onExit}>
+          <Button variant="outline" className="w-full sm:flex-1" onClick={onExit}>
             <ArrowLeft size={16} /> {t("games.chooseOther")}
           </Button>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -244,7 +377,7 @@ function buildMemoryCards(words: Word[]): MemoryCard[] {
   );
 }
 
-export function MemoryGame({ words, onExit, mode }: GameProps) {
+export function MemoryGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, settings } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -267,9 +400,59 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
 
   const complete = cards.length > 0 && matched.length === cards.length / 2;
 
+  const rankInfo = useMemo(() => {
+    // 6 cặp từ:
+    // Tốt: <= 12 lượt (100% ở thành tựu)
+    // Khá: 13 - 18 lượt (90%)
+    // Đạt: 19 - 24 lượt (80% ở thành tựu)
+    // Không đạt: > 24 lượt
+    if (moves <= 12) {
+      return {
+        rank: "excellent" as const,
+        label: t("games.rankExcellent"),
+        tone: "gold" as const,
+        score: 10,
+        total: 10,
+        pct: 100,
+        overrideScore: { correct: 10, wrong: 0 },
+      };
+    }
+    if (moves <= 18) {
+      return {
+        rank: "good" as const,
+        label: t("games.rankGood"),
+        tone: "mint" as const,
+        score: 9,
+        total: 10,
+        pct: 90,
+        overrideScore: { correct: 9, wrong: 1 },
+      };
+    }
+    if (moves <= 24) {
+      return {
+        rank: "fair" as const,
+        label: t("games.rankFair"),
+        tone: "sky" as const,
+        score: 8,
+        total: 10,
+        pct: 80,
+        overrideScore: { correct: 8, wrong: 2 },
+      };
+    }
+    return {
+      rank: "poor" as const,
+      label: t("games.rankPoor"),
+      tone: "coral" as const,
+      score: 5,
+      total: 10,
+      pct: 50,
+      overrideScore: { correct: 5, wrong: 5 },
+    };
+  }, [moves, t]);
+
   useEffect(() => {
-    if (complete) finish(true);
-  }, [complete, finish]);
+    if (complete) finish(true, rankInfo.overrideScore);
+  }, [complete, finish, rankInfo]);
 
   const flip = (index: number) => {
     if (lock || complete) return;
@@ -311,11 +494,21 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
     return (
       <GameComplete
         title={t("games.memoryDone")}
-        score={Math.max(1, cards.length / 2 - misses)}
-        total={cards.length / 2}
+        score={rankInfo.score}
+        total={rankInfo.total}
+        subtitle={`${t("games.memoryMovesNote", { moves })} · ${rankInfo.label}`}
+        rankBadge={{ label: rankInfo.label, tone: rankInfo.tone }}
+        movesStats={{
+          moves,
+          rankLabel: rankInfo.label,
+          tone: rankInfo.tone,
+          targetHint: t("games.memoryTargetHint"),
+        }}
         onReplay={reset}
         onExit={onExit}
-        emoji="🧠"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -326,10 +519,14 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
         title={t("games.memory")}
         icon={<MousePointerClick size={13} />}
         onExit={onExit}
-        right={<ScorePill correct={matched.length} wrong={misses} />}
+        right={
+          <span className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 font-mono text-xs font-black text-ink shadow-sm">
+            {t("games.movesCount", { count: moves })}
+          </span>
+        }
       />
-      <div className="mb-3 flex items-center justify-between text-xs font-bold text-muted">
-        <span>{t("games.moves", { count: moves })}</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-1 text-xs font-bold text-muted">
+        <span className="text-2xs font-extrabold text-primary">{t("games.memoryTargetHint")}</span>
         <span>{t("games.pairs", { matched: matched.length, total: cards.length / 2 })}</span>
       </div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -362,7 +559,7 @@ export function MemoryGame({ words, onExit, mode }: GameProps) {
 
 /* --------------------------------- Scramble -------------------------------- */
 
-export function ScrambleGame({ words, onExit, mode }: GameProps) {
+export function ScrambleGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -449,6 +646,9 @@ export function ScrambleGame({ words, onExit, mode }: GameProps) {
         onReplay={restartRound}
         onExit={onExit}
         emoji="🧩"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -554,7 +754,7 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function SentenceGame({ words, onExit, mode }: GameProps) {
+export function SentenceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -648,6 +848,9 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
         onReplay={restart}
         onExit={onExit}
         emoji="🧱"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -759,7 +962,7 @@ export function SentenceGame({ words, onExit, mode }: GameProps) {
 
 /* -------------------------------- Listening -------------------------------- */
 
-export function ListeningGame({ words, onExit, mode }: GameProps) {
+export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -825,6 +1028,9 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
         onReplay={restartRound}
         onExit={onExit}
         emoji="🎧"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -897,7 +1103,7 @@ export function ListeningGame({ words, onExit, mode }: GameProps) {
 
 /* ---------------------------------- Fill ----------------------------------- */
 
-export function FillGame({ words, onExit, mode }: GameProps) {
+export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -962,6 +1168,9 @@ export function FillGame({ words, onExit, mode }: GameProps) {
         onReplay={restartRound}
         onExit={onExit}
         emoji="✏️"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -1037,7 +1246,7 @@ export function FillGame({ words, onExit, mode }: GameProps) {
 
 /* ---------------------------------- Speed ---------------------------------- */
 
-export function SpeedGame({ words, onExit, mode }: GameProps) {
+export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -1101,6 +1310,9 @@ export function SpeedGame({ words, onExit, mode }: GameProps) {
         onReplay={start}
         onExit={onExit}
         emoji="⚡"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -1168,7 +1380,7 @@ export function SpeedGame({ words, onExit, mode }: GameProps) {
 
 /* -------------------------------- Spelling --------------------------------- */
 
-export function SpellingGame({ words, onExit, mode }: GameProps) {
+export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { logSpelling } = useProgress();
   const { record, finish, restart: beginRound } = useGameSession(mode);
@@ -1265,6 +1477,9 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
         onReplay={restart}
         onExit={onExit}
         emoji="✍️"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -1378,7 +1593,7 @@ export function SpellingGame({ words, onExit, mode }: GameProps) {
 
 /* --------------------------------- Choice ---------------------------------- */
 
-export function ChoiceGame({ words, onExit, mode }: GameProps) {
+export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -1449,6 +1664,9 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
         onReplay={restartRound}
         onExit={onExit}
         emoji="🧠"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }
@@ -1522,7 +1740,7 @@ export function ChoiceGame({ words, onExit, mode }: GameProps) {
 
 /* --------------------------------- Context --------------------------------- */
 
-export function ContextGame({ words, onExit, mode }: GameProps) {
+export function ContextGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -1591,6 +1809,9 @@ export function ContextGame({ words, onExit, mode }: GameProps) {
         onReplay={restartRound}
         onExit={onExit}
         emoji="📖"
+        thumbSvg={thumbSvg}
+        gradientFrom={gradientFrom}
+        gradientTo={gradientTo}
       />
     );
   }

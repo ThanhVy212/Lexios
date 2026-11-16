@@ -9,8 +9,8 @@ import {
   BookOpen,
   Compass,
   Layers,
+  Play,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useSettings } from "@/components/providers";
@@ -171,7 +171,7 @@ function TopicsInner() {
           </div>
           <div className="flex flex-wrap items-center gap-2 p-5">
             <Button size="lg" onClick={() => startTopic(selected)}>
-              <Sparkles size={17} /> {t("topics.startLearning")}
+              <Play size={16} fill="currentColor" /> {t("topics.startLearning")}
               <ArrowRight size={16} />
             </Button>
             <Link href={`/vocabulary?topic=${selected}`}>
