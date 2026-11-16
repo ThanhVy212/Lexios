@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useProgress, useSettings } from "@/components/providers";
 import { WordRowGridSkeleton } from "@/components/skeletons";
+import { playSfx } from "@/lib/audio";
 import {
   AudioButton,
   Badge,
@@ -401,15 +402,20 @@ export default function ReviewPage() {
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">
-            <Button onClick={() => setMode("overview")}>
+            <Button
+              onClick={() => {
+                playSfx("button");
+                setMode("overview");
+              }}
+            >
               <RotateCcw size={16} /> {t("review.backToSchedule")}
             </Button>
-            <Link href="/learn">
+            <Link href="/learn" onClick={() => playSfx("button")}>
               <Button variant="outline">
                 <BookOpen size={16} /> {t("nav.learn")}
               </Button>
             </Link>
-            <Link href="/">
+            <Link href="/" onClick={() => playSfx("button")}>
               <Button variant="outline">{t("nav.home")}</Button>
             </Link>
           </div>

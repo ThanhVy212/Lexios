@@ -88,3 +88,29 @@ export function pronounceWord(
 
   speak(word, { accent, rate });
 }
+
+export type SoundEffect =
+  | "mobile-menu-popon-off"
+  | "mobile-loading-app"
+  | "button"
+  | "achivement-receive"
+  | "correct"
+  | "incorrect"
+  | "learn-button";
+
+const lastSfxPlay: Partial<Record<SoundEffect, number>> = {};
+
+export function playSfx(name: SoundEffect) {
+  if (typeof window === "undefined") return;
+  const now = Date.now();
+  // Debounce achievement receive (and others) so multiple simultaneous triggers play only once
+  if (name === "achivement-receive" && now - (lastSfxPlay["achivement-receive"] ?? 0) < 600) {
+    return;
+  }
+  lastSfxPlay[name] = now;
+  try {
+    const audio = new Audio(`/audio/${name}.mp3`);
+    audio.play().catch(() => {});
+  } catch {}
+}
+

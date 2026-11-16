@@ -20,7 +20,7 @@ import {
   unitLabelKey,
 } from "@/components/achievements";
 import { useAuth, useSettings } from "@/components/providers";
-import { Skeleton } from "@/components/skeletons";
+import { FormSkeleton, Skeleton } from "@/components/skeletons";
 import {
   Badge,
   Button,
@@ -246,7 +246,9 @@ export default function AdminAchievementsPage() {
 
   // The words manager is the admin landing page; a signed-in non-admin is sent
   // back there so the two screens answer the role question the same way.
-  if (authReady && !isAdmin) {
+  if (!authReady) return <FormSkeleton />;
+
+  if (!isAdmin) {
     notFound();
   }
 

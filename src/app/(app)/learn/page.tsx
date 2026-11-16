@@ -40,7 +40,7 @@ import {
   topicName,
 } from "@/data/topics";
 import { fetchWords } from "@/lib/api";
-import { pronounceWord } from "@/lib/audio";
+import { playSfx, pronounceWord } from "@/lib/audio";
 import { DEFAULT_SESSION, sessionHref } from "@/lib/session";
 import type { Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
@@ -400,15 +400,20 @@ function LearnInner() {
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">
-            <Button onClick={backToPath}>
+            <Button
+              onClick={() => {
+                playSfx("button");
+                backToPath();
+              }}
+            >
               <RotateCcw size={16} /> {t("learn.newSession")}
             </Button>
-            <Link href="/review">
+            <Link href="/review" onClick={() => playSfx("button")}>
               <Button variant="outline">
                 <CheckCircle2 size={16} /> {t("nav.review")}
               </Button>
             </Link>
-            <Link href="/">
+            <Link href="/" onClick={() => playSfx("button")}>
               <Button variant="outline">{t("nav.home")}</Button>
             </Link>
           </div>

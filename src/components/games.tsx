@@ -26,7 +26,7 @@ import { useProgress, useSettings } from "@/components/providers";
 import { Badge, Button, Card, CharInput, ProgressBar, SpeakButton, Spinner } from "@/components/ui";
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
-import { pronounceWord } from "@/lib/audio";
+import { playSfx, pronounceWord } from "@/lib/audio";
 import { cn, normalizeAnswer, posLabel, sample, shuffle } from "@/lib/utils";
 
 export interface GameProps {
@@ -97,8 +97,13 @@ function useGameSession(mode: GameMode) {
   /** One answer: feeds the study log and the tally of the round. */
   const record = useCallback(
     (correct: boolean) => {
-      if (correct) tally.current.correct += 1;
-      else tally.current.wrong += 1;
+      if (correct) {
+        tally.current.correct += 1;
+        playSfx("correct");
+      } else {
+        tally.current.wrong += 1;
+        playSfx("incorrect");
+      }
       logPractice(correct);
     },
     [logPractice]
@@ -347,10 +352,23 @@ function GameComplete({
 
         {/* CTA buttons */}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button className="w-full sm:flex-1" onClick={onReplay}>
+          <Button
+            className="w-full sm:flex-1"
+            onClick={() => {
+              playSfx("button");
+              onReplay();
+            }}
+          >
             <RotateCcw size={16} /> {t("games.replay")}
           </Button>
-          <Button variant="outline" className="w-full sm:flex-1" onClick={onExit}>
+          <Button
+            variant="outline"
+            className="w-full sm:flex-1"
+            onClick={() => {
+              playSfx("button");
+              onExit();
+            }}
+          >
             <ArrowLeft size={16} /> {t("games.chooseOther")}
           </Button>
         </div>

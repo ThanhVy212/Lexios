@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { ChevronRight, Plus, X } from "lucide-react";
+import { playSfx } from "@/lib/audio";
 import { PROGRESS_RESET_EVENT, useAuth, useProgress, useSettings } from "@/components/providers";
 import {
   claimAchievementOnServer,
@@ -296,6 +297,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setNotices((current) => [...current, ...fresh.map((def) => def.id)]);
+    playSfx("achivement-receive");
   }, [catalogue, states, ready, enabled, seen, userId]);
 
   const claim = useCallback(
@@ -307,6 +309,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       announced.current.add(id);
       setNotices((current) => current.filter((item) => item !== id));
       setCelebration({ id, mode: "claim" });
+      playSfx("achivement-receive");
       return true;
     },
     [userId, applySnapshot]

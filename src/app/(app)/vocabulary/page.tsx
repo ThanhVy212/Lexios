@@ -32,6 +32,7 @@ import {
 } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { deleteWord } from "@/lib/api";
+import { playSfx } from "@/lib/audio";
 import { stepDelayLabel, stepInfo } from "@/lib/schedule";
 import { isProgressCollection, type Level, type Word, type WordType } from "@/lib/types";
 import { useDebouncedValue, useWords } from "@/lib/use-words";
@@ -88,6 +89,7 @@ function VocabularyInner() {
   const selectedRecord = selected ? progress.wordProgress[selected.id] : undefined;
 
   const handleLearn = (word: Word) => {
+    playSfx("learn-button");
     learnWord(word.id, { level: word.level, topic: word.topic, word: word.word });
     setLearnedNotice(t("vocabulary.learnedNotice", { word: word.word }));
     window.setTimeout(() => setLearnedNotice(""), 2600);

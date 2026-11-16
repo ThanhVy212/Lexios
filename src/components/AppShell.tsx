@@ -32,6 +32,7 @@ import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { LANGUAGE_LABELS, LANGUAGE_SHORT } from "@/lib/i18n";
 import { streakBadgeIcon, streakIconMotion } from "@/lib/streak";
 import { cn } from "@/lib/utils";
+import { playSfx } from "@/lib/audio";
 
 const NAV: Array<{
   href: string;
@@ -104,6 +105,23 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+
+    if (isStandalone && !sessionStorage.getItem("lexio_app_boot_sound")) {
+      sessionStorage.setItem("lexio_app_boot_sound", "1");
+      playSfx("mobile-loading-app");
+    }
+  }, []);
+
+  const handleMenuChange = (open: boolean) => {
+    playSfx("mobile-menu-popon-off");
+    setMenuOpen(open);
+  };
+
   const toggleSidebar = () => {
     setCollapsed((current) => {
       const next = !current;
@@ -133,7 +151,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     event.preventDefault();
     if (!search.trim()) return;
     router.push(`/vocabulary?q=${encodeURIComponent(search.trim())}`);
-    setMenuOpen(false);
+    handleMenuChange(false);
   };
 
   const languageSwitch = (
@@ -207,7 +225,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden sm:block">{languageSwitch}</div>
             <button
               type="button"
-              onClick={() => setMenuOpen(true)}
+              onClick={() => handleMenuChange(true)}
               aria-label={t("shell.menu")}
               className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f3efe8] text-ink lg:hidden"
             >
@@ -350,7 +368,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 bg-[#1d1530]/45 backdrop-blur-sm lg:hidden" onClick={() => setMenuOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-[#1d1530]/45 backdrop-blur-sm lg:hidden" onClick={() => handleMenuChange(false)}>
           <div
             className="animate-pop absolute inset-x-3 top-3 rounded-[28px] bg-paper p-5 shadow-soft"
             onClick={(event) => event.stopPropagation()}
@@ -358,12 +376,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between">
               {/* The drawer owns this logo, so following it home also closes
                   the overlay instead of leaving it on top of the new page. */}
-              <div onClick={() => setMenuOpen(false)}>
+              <div onClick={() => handleMenuChange(false)}>
                 <Logo href="/" />
               </div>
               <button
                 type="button"
-                onClick={() => setMenuOpen(false)}
+                onClick={() => handleMenuChange(false)}
                 aria-label={t("common.close")}
                 className="rounded-xl bg-[#f3efe8] p-2 text-muted"
               >
@@ -386,7 +404,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => handleMenuChange(false)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-2xl px-3 py-3 text-sm font-bold",
                     isActive(href) ? "bg-primary text-white" : "bg-[#f4efe7] text-muted"
@@ -421,7 +439,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             {ready && !user && (
               <Link
                 href="/signin"
-                onClick={() => setMenuOpen(false)}
+                onClick={() => handleMenuChange(false)}
                 className="mt-4 flex items-center gap-2.5 rounded-2xl bg-primary p-3 text-white"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
