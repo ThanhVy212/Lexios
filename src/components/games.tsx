@@ -1465,8 +1465,6 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
     }));
     record(correct);
     logSpelling(correct);
-    // Audio feedback: hear the right word straight after submitting.
-    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
   };
 
   const revealHint = () => {
@@ -1663,8 +1661,6 @@ export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
     record(correct);
-    // Audio feedback: replay the word only, never the example sentence.
-    pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
   };
 
   useNextOnEnter(Boolean(result), next);

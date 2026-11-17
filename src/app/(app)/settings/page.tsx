@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlarmClock,
@@ -20,6 +20,8 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Mic,
+  Music,
   Plus,
   RotateCcw,
   Settings2,
@@ -27,6 +29,7 @@ import {
   Trophy,
   UserRound,
   Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
@@ -36,11 +39,12 @@ import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/co
 import { badgeArt, isClaimable } from "@/lib/achievements";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
-import { speak } from "@/lib/audio";
+import { pronounceWord } from "@/lib/audio";
 import { streakBadgeIcon } from "@/lib/streak";
 import { isDue } from "@/lib/schedule";
 import { isProgressCollection, type CollectionScope } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
+import { VOICES } from "@/lib/voices";
 import { cn } from "@/lib/utils";
 
 interface SeedStatus {
@@ -49,6 +53,65 @@ interface SeedStatus {
 }
 
 const GOAL_OPTIONS = [20, 30, 50, 100];
+
+/**
+ * The sample is intentionally hard-coded English. Voice previews must stay in
+ * English even when the interface language is Vietnamese or Chinese, because
+ * the ElevenLabs voices are English speakers.
+ */
+const VOICE_TEST_LINE = "Hello! Let's learn vocabulary with Lexio.";
+
+/** One of the three independent volume channels under the daily goal. */
+function VolumeSlider({
+  icon: Icon,
+  label,
+  value,
+  onChange,
+}: {
+  icon: typeof Volume2;
+  label: string;
+  /** 0–1, matching the stored settings. */
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const { t } = useSettings();
+  return (
+    <div className="rounded-2xl border border-line/70 bg-cream/50 p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
+          <Icon size={14} className="text-primary" /> {label}
+        </span>
+        <span className="text-xs font-extrabold tabular-nums text-ink">{Math.round(value * 100)}%</span>
+      </div>
+      <div className="mt-2.5 flex items-center gap-2">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(value * 100)}
+          onChange={(event) => onChange(Number(event.target.value) / 100)}
+          className="w-full accent-[#6c4cf1]"
+          aria-label={label}
+        />
+        <button
+          type="button"
+          onClick={() => onChange(value > 0 ? 0 : 1)}
+          aria-label={t("settings.mute")}
+          title={t("settings.mute")}
+          className={cn(
+            "grid h-8 w-8 shrink-0 place-items-center rounded-xl border transition-colors",
+            value > 0
+              ? "border-line bg-paper text-muted hover:text-ink"
+              : "border-coral/40 bg-coral-soft text-[#d95736]"
+          )}
+        >
+          <VolumeX size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { t, settings, updateSettings, language } = useSettings();
@@ -105,9 +168,12 @@ export default function SettingsPage() {
   };
 
   const testVoice = () => {
-    speak("Hello! Welcome to Lexio. Let's learn vocabulary together.", {
-      accent: settings.accent,
-      rate: settings.rate,
+    pronounceWord(VOICE_TEST_LINE, {
+      settings: {
+        accent: settings.accent,
+        rate: settings.rate,
+        voice: settings.voice,
+      },
     });
   };
 
@@ -558,16 +624,62 @@ export default function SettingsPage() {
             <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.voice")}</h2>
           </div>
           <p className="mt-1 text-xs font-medium text-muted">{t("settings.voiceDesc")}</p>
-          <div className="mt-4">
-            <Segmented
-              options={[
-                { value: "us", label: t("settings.voiceUS") },
-                { value: "uk", label: t("settings.voiceUK") },
-              ]}
-              value={settings.accent}
-              onChange={(value) => updateSettings({ accent: value as "us" | "uk" })}
-            />
+          {/* Male/Female × US/UK matrix: every voice is one compact chip, so the
+              whole picker fits in the card without a long scrolling list. */}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-line/70 bg-paper">
+            <div className="grid grid-cols-[auto_1fr_1fr]">
+              <span aria-hidden className="bg-cream/60" />
+              {(["us", "uk"] as const).map((accent) => (
+                <span
+                  key={accent}
+                  className="whitespace-nowrap border-l border-line/70 bg-cream/60 px-2 py-1.5 text-center text-2xs font-extrabold uppercase tracking-[0.14em] text-muted"
+                >
+                  {t(accent === "us" ? "settings.voiceUS" : "settings.voiceUK")}
+                </span>
+              ))}
+              {(["male", "female"] as const).map((gender) => (
+                <Fragment key={gender}>
+                  <span className="flex items-center whitespace-nowrap border-t border-line/70 bg-cream/60 px-2 py-2 text-2xs font-extrabold uppercase tracking-[0.12em] text-muted">
+                    {t(gender === "male" ? "settings.voiceMale" : "settings.voiceFemale")}
+                  </span>
+                  {(["us", "uk"] as const).map((accent) => (
+                    <div
+                      key={accent}
+                      role="group"
+                      aria-label={`${t(gender === "male" ? "settings.voiceMale" : "settings.voiceFemale")} ${t(
+                        accent === "us" ? "settings.voiceUS" : "settings.voiceUK"
+                      )}`}
+                      className="flex flex-wrap content-start gap-1 border-l border-t border-line/70 p-1.5"
+                    >
+                      {VOICES.filter(
+                        (voice) => voice.gender === gender && voice.accent === accent
+                      ).map((voice) => {
+                        const active = settings.voice === voice.id;
+                        return (
+                          <button
+                            key={voice.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => updateSettings({ voice: voice.id, accent: voice.accent })}
+                            className={cn(
+                              "flex items-center gap-1 rounded-lg border-2 px-2 py-1 text-xs font-extrabold transition-all",
+                              active
+                                ? "border-primary bg-primary text-white shadow-sm"
+                                : "border-transparent bg-cream/70 text-ink hover:border-primary/30 hover:bg-cream"
+                            )}
+                          >
+                            {voice.name}
+                            {active && <Check size={12} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </Fragment>
+              ))}
+            </div>
           </div>
+          <p className="mt-2 text-2xs font-semibold text-muted">{t("settings.voiceHint")}</p>
           <div className="mt-5">
             <div className="mb-2 flex items-center justify-between text-xs font-extrabold text-muted">
               <span>{t("common.speed")}</span>
@@ -576,7 +688,7 @@ export default function SettingsPage() {
             <input
               type="range"
               min={0.5}
-              max={1.2}
+              max={2}
               step={0.1}
               value={settings.rate}
               onChange={(event) => updateSettings({ rate: Number(event.target.value) })}
@@ -620,7 +732,33 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        
+        <Card className="p-5 sm:p-6 lg:col-span-2">
+          <div className="flex items-center gap-2">
+            <Volume2 size={18} className="text-primary" />
+            <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.systemAudio")}</h2>
+          </div>
+          <p className="mt-1 max-w-2xl text-xs font-medium text-muted">{t("settings.systemAudioDesc")}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <VolumeSlider
+              icon={Volume2}
+              label={t("settings.masterVolume")}
+              value={settings.masterVolume}
+              onChange={(value) => updateSettings({ masterVolume: value })}
+            />
+            <VolumeSlider
+              icon={Mic}
+              label={t("settings.voiceVolume")}
+              value={settings.voiceVolume}
+              onChange={(value) => updateSettings({ voiceVolume: value })}
+            />
+            <VolumeSlider
+              icon={Music}
+              label={t("settings.sfxVolume")}
+              value={settings.sfxVolume}
+              onChange={(value) => updateSettings({ sfxVolume: value })}
+            />
+          </div>
+        </Card>
       </div>
 
       <Card className="border-coral/30 p-5 sm:p-6">

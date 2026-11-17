@@ -5,7 +5,7 @@ import { Check, ChevronDown, Search, Volume2, X, Loader2 } from "lucide-react";
 import { useSettings } from "@/components/providers";
 import { LEVELS, topicInfo, topicName } from "@/data/topics";
 import type { Level, Word } from "@/lib/types";
-import { pronounceWord } from "@/lib/audio";
+import { prefetchTTS, pronounceWord } from "@/lib/audio";
 import { cn, percent } from "@/lib/utils";
 
 export function Button({
@@ -271,6 +271,12 @@ export function AudioButton({
   return (
     <button
       type="button"
+      onPointerEnter={() => {
+        void prefetchTTS(word.word, { accent: settings.accent, voice: settings.voice });
+      }}
+      onFocus={() => {
+        void prefetchTTS(word.word, { accent: settings.accent, voice: settings.voice });
+      }}
       onClick={(event) => {
         event.stopPropagation();
         pronounceWord(word.word, {
@@ -309,6 +315,12 @@ export function SpeakButton({
   return (
     <button
       type="button"
+      onPointerEnter={() => {
+        void prefetchTTS(text, { accent: settings.accent, voice: settings.voice });
+      }}
+      onFocus={() => {
+        void prefetchTTS(text, { accent: settings.accent, voice: settings.voice });
+      }}
       onClick={(event) => {
         event.stopPropagation();
         pronounceWord(text, {

@@ -33,6 +33,8 @@ export interface Word {
   collocations: string[];
   source: Source;
   createdAt: string;
+  /** True when the row came from the signed-in account's own collection. */
+  personal?: boolean;
 }
 
 export interface WordProgress {
@@ -88,12 +90,23 @@ export function isProgressCollection(scope: CollectionScope): scope is ProgressC
   return (PROGRESS_COLLECTIONS as readonly CollectionScope[]).includes(scope);
 }
 
+/** ElevenLabs voices offered in Settings (ids live in the server env file). */
+export type VoiceId = "roger" | "eric" | "daniel" | "sarah" | "jessica" | "alice";
+
 export interface AppSettings {
   language: "vi" | "en" | "zh";
   accent: "us" | "uk";
+  /** The ElevenLabs voice used for every word and example sentence. */
+  voice: VoiceId;
   rate: number;
   dailyGoal: number;
   theme: "light" | "dark";
+  /** Master output volume, applied on top of the voice and SFX levels. */
+  masterVolume: number;
+  /** Level of spoken audio (words, examples, TTS). */
+  voiceVolume: number;
+  /** Level of interface sound effects. */
+  sfxVolume: number;
   /** Word pool used by the dictionary screen. */
   dictionaryCollection: CollectionScope;
   /** Word pool used by learning sessions and games. */
@@ -104,9 +117,13 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   language: "vi",
   accent: "us",
-  rate: 0.9,
+  voice: "roger",
+  rate: 1,
   dailyGoal: 50,
   theme: "light",
+  masterVolume: 1,
+  voiceVolume: 1,
+  sfxVolume: 1,
   dictionaryCollection: "all",
   studyCollection: "all",
 };

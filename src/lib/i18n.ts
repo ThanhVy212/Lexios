@@ -662,7 +662,7 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["progress.spellingAccuracy", "Độ chính xác chính tả", "Spelling accuracy", "拼写准确率"],
   ["progress.attempts", "{count} lượt chép", "{count} attempts", "{count} 次抄写"],
   ["settings.speedSlow", "0.5x · Chậm", "0.5x · Slow", "0.5x · 慢"],
-  ["settings.speedFast", "1.2x · Nhanh", "1.2x · Fast", "1.2x · 快"],
+  ["settings.speedFast", "2.0x · Nhanh", "2.0x · Fast", "2.0x · 快"],
   ["settings.voiceDesc", "Giọng đọc chuẩn cho từ vựng và câu ví dụ.", "Accurate pronunciation for words and example sentences.", "为单词和例句提供标准发音。"],
   ["settings.dailyGoalHint", "Mục tiêu nhỏ và đều đặn giúp giữ chuỗi tốt hơn.", "A small, steady goal keeps your streak alive.", "小而稳定的目标更容易保持连续学习。"],
   ["settings.wordsPerDay", "{count} từ", "{count} words", "{count} 个词"],
@@ -1174,6 +1174,17 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["adminAch.save", "Lưu thay đổi", "Save changes", "保存更改"],
   ["adminAch.needName", "Vui lòng nhập tên thành tựu cho cả ba ngôn ngữ.", "Please enter the achievement name in all three languages.", "请填写三种语言的成就名称。"],
   ["learn.tapToFlip", "Chạm vào thẻ để xem nghĩa", "Tap the card to reveal the meaning", "点击卡片查看释义"],
+  ["settings.systemAudio", "Âm lượng hệ thống", "System volume", "系统音量"],
+  ["settings.systemAudioDesc", "Điều chỉnh âm lượng tổng, giọng đọc và hiệu ứng âm thanh (SFX) riêng biệt.", "Set the master level, the spoken voice and the sound effects independently.", "分别调节总音量、朗读音量和音效音量。"],
+  ["settings.masterVolume", "Âm lượng tổng", "Master volume", "总音量"],
+  ["settings.voiceVolume", "Giọng đọc", "Voice volume", "朗读音量"],
+  ["settings.sfxVolume", "Hiệu ứng (SFX)", "Sound effects (SFX)", "音效 (SFX)"],
+  ["settings.mute", "Tắt tiếng", "Mute", "静音"],
+  ["settings.voice", "Giọng đọc", "Voice", "朗读音色"],
+  ["settings.voiceDesc", "Chọn giọng ElevenLabs cho từ vựng và câu ví dụ. Giọng Anh–Mỹ hoặc Anh–Anh, nam hoặc nữ.", "Pick the ElevenLabs voice for words and example sentences — US or UK, male or female.", "选择用于单词和例句的 ElevenLabs 音色，可选美式/英式、男声/女声。"],
+  ["settings.voiceMale", "Nam", "Male", "男声"],
+  ["settings.voiceFemale", "Nữ", "Female", "女声"],
+  ["settings.voiceHint", "Giọng đọc áp dụng cho mọi trò chơi và thẻ từ vựng.", "The voice applies to every game and vocabulary card.", "该音色会用于所有游戏和词汇卡片。"],
 ];
 
 for (const [key, viValue, enValue, zhValue] of EXTRA) {

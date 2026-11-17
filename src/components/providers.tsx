@@ -24,6 +24,7 @@ import {
 import { translate, type Language } from "@/lib/i18n";
 import { isDue, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
 import { longestStreak } from "@/lib/streak";
+import { configureAudio, preloadSfx } from "@/lib/audio";
 import {
   DEFAULT_SETTINGS,
   EMPTY_PROGRESS,
@@ -115,6 +116,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = settings.language;
   }, [settings.language]);
+
+  // Sound effects are decoded once at start; volume preferences reach the
+  // audio module as soon as the account settings hydrate (or change).
+  useEffect(() => {
+    preloadSfx();
+  }, []);
+
+  useEffect(() => {
+    configureAudio({
+      masterVolume: settings.masterVolume,
+      voiceVolume: settings.voiceVolume,
+      sfxVolume: settings.sfxVolume,
+      voice: settings.voice,
+    });
+  }, [settings.masterVolume, settings.sfxVolume, settings.voice, settings.voiceVolume]);
 
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
@@ -505,21 +521,25 @@ export function useProgress() {
   return context;
 }
 
-export function computeStreak(logs: Record<string, StudyLog>) {
+/**
+ * Current streak: the run of active days that reaches today, or yesterday
+ * while today is still in progress. A day with no new words and no reviews
+ * breaks the run, so skipping one full day resets the streak to 0.
+ */
+export function computeStreak(logs: Record<string, StudyLog>, now = new Date()) {
+  const active = (log: StudyLog | undefined) =>
+    Boolean(log && (log.newWords ?? 0) + (log.reviews ?? 0) > 0);
+
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayActive = active(logs[dateKey(cursor)]);
+
+  // Today's absence is not a missed day yet; allow the run to end yesterday.
+  // From there every consecutive active day extends the streak, and the first
+  // empty day stops it. If yesterday was empty too, the streak is already 0.
+  if (!todayActive) cursor.setDate(cursor.getDate() - 1);
+
   let streak = 0;
-  const cursor = new Date();
-  const todayKey = dateKey(cursor);
-  const todayLog = logs[todayKey];
-  const todayActive = todayLog && todayLog.newWords + todayLog.reviews > 0;
-
-  if (!todayActive) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  while (true) {
-    const key = dateKey(cursor);
-    const log = logs[key];
-    if (!log || log.newWords + log.reviews <= 0) break;
+  while (active(logs[dateKey(cursor)])) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }

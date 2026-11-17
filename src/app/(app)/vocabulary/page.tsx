@@ -449,7 +449,7 @@ function VocabularyInner() {
                   <BookOpen size={16} /> {t("vocabulary.learnThis")}
                 </Button>
               )}
-              {Boolean(user && selected.source === "manual") && (
+              {Boolean(user && selected.personal) && (
                 <Button variant="danger" size="sm" onClick={() => handleDelete(selected)} disabled={deleting} className="mt-2 w-full">
                   <Trash2 size={14} /> {deleting ? t("vocabulary.deleting") : t("vocabulary.deleteWord")}
                 </Button>

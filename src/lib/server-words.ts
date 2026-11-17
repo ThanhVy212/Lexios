@@ -159,6 +159,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
         const size = Math.min(200, Math.max(1, query.count ?? limit));
         const words = await aggregateUserWords(ownerId, [
           { $match: filter },
+          { $addFields: { personal: true } },
           { $sample: { size } },
           { $project: { _id: 0, userId: 0 } },
         ]);
@@ -173,6 +174,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       }
       const words = await aggregateUserWords(ownerId, [
         { $match: filter },
+        { $addFields: { personal: true } },
         { $sort: sort },
         { $skip: (page - 1) * limit },
         { $limit: limit },
@@ -199,6 +201,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
         personal
           ? aggregateUserWords(ownerId, [
               { $match: filter },
+              { $addFields: { personal: true } },
               { $sample: { size } },
               { $project: { _id: 0, userId: 0 } },
             ])
@@ -220,7 +223,13 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
     const pipeline: Record<string, unknown>[] = [{ $match: filter }];
     if (personal) {
       pipeline.push({
-        $unionWith: { coll: personal, pipeline: [{ $match: { ...filter, userId: ownerId } }] },
+        $unionWith: {
+          coll: personal,
+          pipeline: [
+            { $match: { ...filter, userId: ownerId } },
+            { $addFields: { personal: true } },
+          ],
+        },
       });
     }
     pipeline.push(
@@ -251,7 +260,9 @@ export async function getWordById(id: string, userId?: string): Promise<Word | n
     await ensureSeeded();
     const word = await WordModel.findOne({ id }, { _id: 0 }).lean();
     if (word) return word as unknown as Word;
-    return userId ? findUserWord(userId, id) : null;
+    if (!userId) return null;
+    const mine = await findUserWord(userId, id);
+    return mine ? { ...mine, personal: true } : null;
   } catch (error) {
     console.error("[lexio] MongoDB lookup failed:", error);
     return null;

@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/types";
+import { normalizeVoiceId } from "@/lib/voices";
 
 const LANGUAGES = new Set<AppSettings["language"]>(["vi", "en", "zh"]);
 const ACCENTS = new Set<AppSettings["accent"]>(["us", "uk"]);
@@ -24,8 +25,18 @@ export function sanitizeSettings(input: unknown): Partial<AppSettings> {
   if (typeof source.accent === "string" && ACCENTS.has(source.accent as AppSettings["accent"])) {
     patch.accent = source.accent as AppSettings["accent"];
   }
+  const voice = normalizeVoiceId(source.voice);
+  if (voice) {
+    patch.voice = voice;
+  }
   if (typeof source.theme === "string" && THEMES.has(source.theme as AppSettings["theme"])) {
     patch.theme = source.theme as AppSettings["theme"];
+  }
+  for (const key of ["masterVolume", "voiceVolume", "sfxVolume"] as const) {
+    const value = source[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      patch[key] = Math.min(1, Math.max(0, value));
+    }
   }
   if (
     typeof source.dictionaryCollection === "string" &&
@@ -40,7 +51,7 @@ export function sanitizeSettings(input: unknown): Partial<AppSettings> {
     patch.studyCollection = source.studyCollection as AppSettings["studyCollection"];
   }
   if (typeof source.rate === "number" && Number.isFinite(source.rate)) {
-    patch.rate = Math.min(1.2, Math.max(0.5, source.rate));
+    patch.rate = Math.min(2, Math.max(0.5, source.rate));
   }
   if (typeof source.dailyGoal === "number" && Number.isFinite(source.dailyGoal)) {
     patch.dailyGoal = Math.min(500, Math.max(1, Math.round(source.dailyGoal)));

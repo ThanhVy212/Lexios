@@ -5,9 +5,17 @@ const SettingsSchema = new Schema(
   {
     language: { type: String, enum: ["vi", "en", "zh"], default: DEFAULT_SETTINGS.language },
     accent: { type: String, enum: ["us", "uk"], default: DEFAULT_SETTINGS.accent },
-    rate: { type: Number, default: DEFAULT_SETTINGS.rate, min: 0.5, max: 1.2 },
+    voice: {
+      type: String,
+      enum: ["roger", "eric", "daniel", "sarah", "jessica", "alice"],
+      default: DEFAULT_SETTINGS.voice,
+    },
+    rate: { type: Number, default: DEFAULT_SETTINGS.rate, min: 0.5, max: 2 },
     dailyGoal: { type: Number, default: DEFAULT_SETTINGS.dailyGoal, min: 1, max: 500 },
     theme: { type: String, enum: ["light", "dark"], default: DEFAULT_SETTINGS.theme },
+    masterVolume: { type: Number, default: DEFAULT_SETTINGS.masterVolume, min: 0, max: 1 },
+    voiceVolume: { type: Number, default: DEFAULT_SETTINGS.voiceVolume, min: 0, max: 1 },
+    sfxVolume: { type: Number, default: DEFAULT_SETTINGS.sfxVolume, min: 0, max: 1 },
     dictionaryCollection: {
       type: String,
       enum: ["all", "system", "personal", "learned", "mastered", "due"],

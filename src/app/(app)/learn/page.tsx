@@ -40,7 +40,7 @@ import {
   topicName,
 } from "@/data/topics";
 import { fetchWords } from "@/lib/api";
-import { playSfx, pronounceWord } from "@/lib/audio";
+import { playSfx, prefetchTTS, pronounceWord } from "@/lib/audio";
 import { DEFAULT_SESSION, sessionHref } from "@/lib/session";
 import type { Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
@@ -233,6 +233,14 @@ function LearnInner() {
       settings: { accent: settings.accent, rate: settings.rate },
     });
   }, [current, phase, settings.accent, settings.rate, stage]);
+
+  // Warm the next card's audio while the learner reads the current one, so the
+  // next pronunciation starts from memory instead of waiting for ElevenLabs.
+  useEffect(() => {
+    const next = session[index + 1];
+    if (!next) return;
+    void prefetchTTS(next.word, { accent: settings.accent, voice: settings.voice });
+  }, [index, session, settings.accent, settings.voice]);
 
   const progressPct = session.length
     ? Math.round(((index + (result ? 1 : 0)) / session.length) * 100)

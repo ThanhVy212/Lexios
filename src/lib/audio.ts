@@ -1,10 +1,130 @@
 "use client";
 
-import type { AppSettings } from "@/lib/types";
+import type { AppSettings, VoiceId } from "@/lib/types";
+import { DEFAULT_VOICE } from "@/lib/voices";
 
 let currentAudio: HTMLAudioElement | null = null;
+/** Invalidates a pending playback when a newer request starts. */
+let playbackToken = 0;
+
+const MIN_RATE = 0.5;
+const MAX_RATE = 2;
+
+function clampRate(rate: number) {
+  return Math.min(MAX_RATE, Math.max(MIN_RATE, rate));
+}
+
+/* ------------------------------------------------------------ TTS prefetch */
+
+/** How many generated clips stay available as blob URLs in this tab. */
+const TTS_CACHE_LIMIT = 60;
+const ttsUrls = new Map<string, string>();
+const ttsPending = new Map<string, Promise<string | null>>();
+
+/** The rate is applied with playbackRate, so one clip serves every speed. */
+function ttsKey(text: string, accent: "us" | "uk", voice: VoiceId) {
+  return `${voice}|${accent}|${text}`;
+}
+
+function ttsUrl(text: string, accent: "us" | "uk", voice: VoiceId) {
+  const params = new URLSearchParams({ text, accent, voice });
+  return `/api/tts?${params.toString()}`;
+}
+
+/**
+ * Generates a clip before the user asks for it and keeps the blob in this tab.
+ * Called when a word appears (or a speak button is hovered), so the actual tap
+ * plays from memory instead of waiting for ElevenLabs.
+ */
+export function prefetchTTS(
+  text: string,
+  options: { accent?: "us" | "uk"; voice?: VoiceId } = {}
+): Promise<string | null> {
+  if (typeof window === "undefined" || !text.trim()) return Promise.resolve(null);
+  const accent = options.accent ?? "us";
+  const voice = options.voice ?? preferences.voice;
+  const key = ttsKey(text, accent, voice);
+
+  const cached = ttsUrls.get(key);
+  if (cached) {
+    // Refresh the insertion order so the LRU keeps recently used clips.
+    ttsUrls.delete(key);
+    ttsUrls.set(key, cached);
+    return Promise.resolve(cached);
+  }
+  const pending = ttsPending.get(key);
+  if (pending) return pending;
+
+  const task = fetch(ttsUrl(text, accent, voice))
+    .then((response) => {
+      if (!response.ok) throw new Error(`TTS ${response.status}`);
+      return response.blob();
+    })
+    .then((blob) => {
+      const url = URL.createObjectURL(blob);
+      ttsUrls.set(key, url);
+      while (ttsUrls.size > TTS_CACHE_LIMIT) {
+        const oldestKey = ttsUrls.keys().next().value;
+        if (oldestKey === undefined) break;
+        const oldUrl = ttsUrls.get(oldestKey);
+        ttsUrls.delete(oldestKey);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+      }
+      return url;
+    })
+    .catch(() => null)
+    .finally(() => {
+      ttsPending.delete(key);
+    });
+
+  ttsPending.set(key, task);
+  return task;
+}
+
+/* ------------------------------------------------------------- preferences */
+
+type AudioPreferences = Pick<AppSettings, "masterVolume" | "voiceVolume" | "sfxVolume" | "voice">;
+
+const preferences: AudioPreferences = {
+  masterVolume: 1,
+  voiceVolume: 1,
+  sfxVolume: 1,
+  voice: DEFAULT_VOICE,
+};
+
+const clampVolume = (value: number) => Math.min(1, Math.max(0, value));
+
+/** Keeps the audio helpers in sync with the account's volume settings. */
+export function configureAudio(next: Partial<AudioPreferences>) {
+  if (typeof next.masterVolume === "number" && Number.isFinite(next.masterVolume)) {
+    preferences.masterVolume = clampVolume(next.masterVolume);
+  }
+  if (typeof next.voiceVolume === "number" && Number.isFinite(next.voiceVolume)) {
+    preferences.voiceVolume = clampVolume(next.voiceVolume);
+  }
+  if (typeof next.sfxVolume === "number" && Number.isFinite(next.sfxVolume)) {
+    preferences.sfxVolume = clampVolume(next.sfxVolume);
+  }
+  if (next.voice) preferences.voice = next.voice;
+}
+
+/** Spoken audio honours both the master level and the voice level. */
+function voiceGain() {
+  return clampVolume(preferences.masterVolume * preferences.voiceVolume);
+}
+
+/** Sound effects honour both the master level and the SFX level. */
+function sfxGain(name: SoundEffect) {
+  // `correct` is 25% quieter than the other clips, then 25% quieter again
+  // (0.75 × 0.75). It is intentionally subtle after a right answer.
+  const base = name === "correct" ? 0.5625 : 1;
+  return clampVolume(preferences.masterVolume * preferences.sfxVolume * base);
+}
+
+/* --------------------------------------------------------------- playback */
 
 export function stopAudio() {
+  playbackToken += 1;
   if (currentAudio) {
     currentAudio.pause();
     currentAudio.currentTime = 0;
@@ -36,8 +156,9 @@ export function speak(
   const utterance = new SpeechSynthesisUtterance(text);
   const accent = options.accent ?? "us";
   utterance.lang = accent === "uk" ? "en-GB" : "en-US";
-  utterance.rate = options.rate ?? 0.9;
+  utterance.rate = clampRate(options.rate ?? 1);
   utterance.pitch = 1;
+  utterance.volume = voiceGain();
   const voice = pickVoice(accent);
   if (voice) utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
@@ -48,46 +169,86 @@ export function playAudioUrl(url: string) {
   if (typeof window === "undefined") return;
   stopAudio();
   const audio = new Audio(url);
+  audio.volume = voiceGain();
   currentAudio = audio;
   audio.play().catch(() => {
     currentAudio = null;
   });
 }
 
-export async function playTTS(text: string, accent: "us" | "uk" = "us") {
-  if (typeof window === "undefined") return;
-  const url = `/api/tts?text=${encodeURIComponent(text)}&accent=${accent}`;
+/**
+ * Streams a pronunciation from `/api/tts` (ElevenLabs) with the selected voice.
+ * Returns false when the request/playback failed so callers can fall back.
+ */
+export async function playTTS(
+  text: string,
+  options: { accent?: "us" | "uk"; rate?: number; voice?: VoiceId } = {}
+) {
+  if (typeof window === "undefined") return false;
   stopAudio();
-  const audio = new Audio(url);
+  const token = playbackToken;
+  const voice = options.voice ?? preferences.voice;
+  const accent = options.accent ?? "us";
+  const rate = clampRate(options.rate ?? 1);
+  const key = ttsKey(text, accent, voice);
+
+  // A prefetched clip (or one already generated in this tab) starts instantly.
+  let src = ttsUrls.get(key);
+  if (src) {
+    ttsUrls.delete(key);
+    ttsUrls.set(key, src);
+  } else if (ttsPending.has(key)) {
+    // Join the in-flight prefetch instead of asking the server twice.
+    src = (await ttsPending.get(key)) ?? undefined;
+  }
+  if (token !== playbackToken) {
+    // Another clip started while we waited for the prefetch; treat this as
+    // handled so the caller does not fall back to the previous word.
+    return true;
+  }
+  if (!src) src = ttsUrl(text, accent, voice);
+
+  const audio = new Audio(src);
+  audio.volume = voiceGain();
+  audio.playbackRate = rate;
   currentAudio = audio;
   try {
     await audio.play();
+    return true;
   } catch {
-    currentAudio = null;
-    speak(text, { accent });
+    if (currentAudio === audio) currentAudio = null;
+    return false;
   }
 }
 
-export function pronounceWord(
+export async function pronounceWord(
   word: string,
   options: {
     audioUs?: string;
     audioUk?: string;
-    settings?: Pick<AppSettings, "accent" | "rate">;
+    settings?: Pick<AppSettings, "accent" | "rate"> & { voice?: VoiceId };
+    /** Kept for call-site compatibility; TTS is always preferred now. */
     preferTts?: boolean;
   } = {}
 ) {
   const accent = options.settings?.accent ?? "us";
-  const rate = options.settings?.rate ?? 0.9;
-  const audioUrl = accent === "uk" ? options.audioUk : options.audioUs;
+  const rate = clampRate(options.settings?.rate ?? 1);
+  const voice = options.settings?.voice ?? preferences.voice;
 
-  if (!options.preferTts && audioUrl) {
+  // Every word goes through the chosen ElevenLabs voice, so the account hears
+  // the same speaker everywhere. If the request fails, try the bundled
+  // dictionary recording and finally the browser voice.
+  if (await playTTS(word, { accent, voice, rate })) return;
+
+  const audioUrl = accent === "uk" ? options.audioUk : options.audioUs;
+  if (audioUrl) {
     playAudioUrl(audioUrl);
     return;
   }
-
   speak(word, { accent, rate });
 }
+
+/* ------------------------------------------------------------ sound effects */
 
 export type SoundEffect =
   | "mobile-menu-popon-off"
@@ -98,7 +259,109 @@ export type SoundEffect =
   | "incorrect"
   | "learn-button";
 
+const SFX_NAMES: SoundEffect[] = [
+  "mobile-menu-popon-off",
+  "mobile-loading-app",
+  "button",
+  "achivement-receive",
+  "correct",
+  "incorrect",
+  "learn-button",
+];
+
+type DecodedSfx = {
+  buffer: AudioBuffer;
+  /** Where the actual sound starts, i.e. after any leading silence. */
+  offset: number;
+};
+
+let audioContext: AudioContext | null = null;
+const sfxCache = new Map<SoundEffect, DecodedSfx>();
+const sfxLoading = new Map<SoundEffect, Promise<DecodedSfx | null>>();
 const lastSfxPlay: Partial<Record<SoundEffect, number>> = {};
+
+function getAudioContext() {
+  if (typeof window === "undefined") return null;
+  const Ctor =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!audioContext) {
+    try {
+      audioContext = new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  return audioContext;
+}
+
+/**
+ * Decodes an SFX once and measures how much silence the file opens with. Some
+ * of the bundled mp3s carry a short lead-in; the player skips it, so a tap is
+ * heard immediately.
+ */
+async function loadSfx(name: SoundEffect): Promise<DecodedSfx | null> {
+  const cached = sfxCache.get(name);
+  if (cached) return cached;
+  const pending = sfxLoading.get(name);
+  if (pending) return pending;
+
+  const context = getAudioContext();
+  if (!context) return null;
+
+  const task = fetch(`/audio/${name}.mp3`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`SFX ${name}: ${response.status}`);
+      return response.arrayBuffer();
+    })
+    .then((bytes) => context.decodeAudioData(bytes))
+    .then((buffer) => {
+      const channel = buffer.getChannelData(0);
+      let peak = 0;
+      for (let index = 0; index < channel.length; index += 1) {
+        peak = Math.max(peak, Math.abs(channel[index]));
+      }
+      const threshold = Math.max(0.005, peak * 0.02);
+      let firstSound = 0;
+      while (firstSound < channel.length && Math.abs(channel[firstSound]) < threshold) {
+        firstSound += 1;
+      }
+      // Keep a whisker of the attack so the transient is not clipped.
+      const offset = Math.max(0, firstSound / buffer.sampleRate - 0.003);
+      const decoded: DecodedSfx = { buffer, offset };
+      sfxCache.set(name, decoded);
+      return decoded;
+    })
+    .catch(() => null)
+    .finally(() => {
+      sfxLoading.delete(name);
+    });
+
+  sfxLoading.set(name, task);
+  return task;
+}
+
+/** Warms the SFX cache at app start, so the first button press is instant. */
+export function preloadSfx() {
+  if (typeof window === "undefined") return;
+  for (const name of SFX_NAMES) void loadSfx(name);
+}
+
+function playDecodedSfx(name: SoundEffect, decoded: DecodedSfx) {
+  const context = getAudioContext();
+  if (!context) return false;
+  if (context.state === "suspended") void context.resume().catch(() => {});
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = decoded.buffer;
+  gain.gain.value = sfxGain(name);
+  source.connect(gain);
+  gain.connect(context.destination);
+  const start = Math.min(decoded.offset, Math.max(0, decoded.buffer.duration - 0.001));
+  source.start(0, start);
+  return true;
+}
 
 export function playSfx(name: SoundEffect) {
   if (typeof window === "undefined") return;
@@ -108,9 +371,16 @@ export function playSfx(name: SoundEffect) {
     return;
   }
   lastSfxPlay[name] = now;
+
+  const decoded = sfxCache.get(name);
+  if (decoded && playDecodedSfx(name, decoded)) return;
+
+  // Not decoded yet: play the file directly and warm the trimmed copy for the
+  // next trigger. The volume stays consistent across both paths.
   try {
     const audio = new Audio(`/audio/${name}.mp3`);
+    audio.volume = sfxGain(name);
     audio.play().catch(() => {});
   } catch {}
+  void loadSfx(name);
 }
-

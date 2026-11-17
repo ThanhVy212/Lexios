@@ -13,6 +13,7 @@ import {
   verifyAccessToken,
 } from "@/lib/auth/tokens";
 import { DEFAULT_SETTINGS, type AppSettings, type AuthUser } from "@/lib/types";
+import { normalizeVoiceId } from "@/lib/voices";
 
 export const ACCESS_COOKIE = "lexio_access";
 export const REFRESH_COOKIE = "lexio_refresh";
@@ -36,6 +37,11 @@ export interface SessionTokens {
 }
 
 export function toAuthUser(user: StoredUser): AuthUser {
+  const settings = { ...DEFAULT_SETTINGS, ...(user.settings ?? {}) };
+  // Older accounts stored the previous library voices (or no voice at all).
+  // Map them to the closest premade voice so the picker still shows a match.
+  settings.voice =
+    normalizeVoiceId(user.settings?.voice) ?? (settings.accent === "uk" ? "daniel" : "roger");
   return {
     id: user._id.toString(),
     email: user.email,
@@ -43,7 +49,7 @@ export function toAuthUser(user: StoredUser): AuthUser {
     avatar: user.avatar ?? "",
     provider: user.provider === "google" ? "google" : "local",
     role: user.role === "admin" ? "admin" : "user",
-    settings: { ...DEFAULT_SETTINGS, ...(user.settings ?? {}) },
+    settings,
     createdAt: (user.createdAt ?? new Date()).toISOString(),
   };
 }
