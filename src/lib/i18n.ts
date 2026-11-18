@@ -881,6 +881,7 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["auth.googleUnavailable", "Đăng nhập Google chưa được cấu hình trên máy chủ này.", "Google sign-in is not configured on this server.", "此服务器尚未配置 Google 登录。"],
   ["auth.dbUnavailable", "Cơ sở dữ liệu chưa được cấu hình.", "The database is not configured.", "数据库尚未配置。"],
   ["auth.failed", "Không đăng nhập được. Vui lòng thử lại.", "Could not sign you in. Please try again.", "登录失败，请重试。"],
+  ["common.rateLimited", "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.", "Too many requests. Please wait a moment and try again.", "操作过于频繁，请稍候再试。"],
   ["auth.passwordHint", "Tối thiểu 8 ký tự. Mật khẩu được băm bằng bcrypt trước khi lưu.", "Minimum 8 characters. Passwords are hashed with bcrypt before storage.", "至少 8 个字符，密码在保存前会使用 bcrypt 加密。"],
   ["auth.featureStreak", "Chuỗi ngày và lịch hoạt động theo từng tài khoản", "Streak and activity calendar per account", "每个账户独立的连续天数与活动日历"],
   ["auth.featureWords", "Từ bạn thêm nằm trong bộ sưu tập riêng", "Words you add live in your own collection", "你添加的单词保存在私人词库"],

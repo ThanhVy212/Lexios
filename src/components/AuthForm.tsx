@@ -41,6 +41,7 @@ const ERROR_KEYS: Record<string, string> = {
   google_failed: "auth.failed",
   login_failed: "auth.failed",
   register_failed: "auth.failed",
+  rate_limited: "common.rateLimited",
 };
 
 const LANGUAGES: Language[] = ["vi", "en", "zh"];

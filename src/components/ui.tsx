@@ -346,32 +346,46 @@ export function Modal({
   children,
   title,
   wide = false,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   title?: ReactNode;
   wide?: boolean;
+  /**
+   * `false` makes the dialog modal in the strict sense: a stray click on the
+   * backdrop or the Escape key no longer closes it, and the header close
+   * button is hidden. Forms that would silently drop edits use this and offer
+   * an explicit Cancel button instead.
+   */
+  dismissible?: boolean;
 }) {
+  const { t } = useSettings();
+
   useEffect(() => {
     if (!open) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !dismissible) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dismissible, open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-[#1d1530]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
+      onClick={dismissible ? onClose : undefined}
     >
       <div
         className={cn(
@@ -379,12 +393,21 @@ export function Modal({
           wide ? "sm:max-w-4xl" : "sm:max-w-xl"
         )}
         onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="font-display text-xl font-extrabold text-ink">{title}</div>
-          <button onClick={onClose} className="rounded-xl bg-[#f3efe8] p-2 text-muted transition-colors hover:bg-[#e9e2d7]">
-            <X size={18} />
-          </button>
+          {dismissible && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("common.close")}
+              className="rounded-xl bg-[#f3efe8] p-2 text-muted transition-colors hover:bg-[#e9e2d7]"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
         {children}
       </div>

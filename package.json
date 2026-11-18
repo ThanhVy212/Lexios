@@ -14,6 +14,8 @@
     "badges": "node scripts/build-streak-badges.mjs"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.1",
+    "@upstash/redis": "^1.41.0",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "exceljs": "^4.4.0",

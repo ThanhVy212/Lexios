@@ -225,7 +225,10 @@ export async function deleteAdminWord(id: string, ownerId?: string) {
     method: "DELETE",
     headers: ownerId ? { "x-owner-id": ownerId } : undefined,
   });
-  if (!response.ok) throw new Error("Could not delete word");
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? "Could not delete word");
+  }
 }
 
 export interface AdminWordImportSummary {

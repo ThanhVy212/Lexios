@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { limitRequest, requestIdentifier, resolveRateLimitTier } from "@/lib/rate-limit";
 
 const ACCESS_COOKIE = "lexio_access";
 const REFRESH_COOKIE = "lexio_refresh";
@@ -18,12 +19,51 @@ function matches(page: string, pathname: string) {
 }
 
 /**
+ * Applies the API rate limit and mirrors the counters as response headers so
+ * clients can back off before they are rejected.
+ */
+async function rateLimitApi(request: NextRequest) {
+  const tier = resolveRateLimitTier(request.nextUrl.pathname, request.method);
+  const result = await limitRequest(tier, requestIdentifier(request.headers));
+
+  const headers = {
+    "X-RateLimit-Limit": String(result.limit),
+    "X-RateLimit-Remaining": String(result.remaining),
+    "X-RateLimit-Reset": String(Math.ceil(result.reset / 1000)),
+  };
+
+  if (!result.success) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfter: result.retryAfter },
+      {
+        status: 429,
+        headers: {
+          ...headers,
+          "Retry-After": String(result.retryAfter),
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  }
+
+  const response = NextResponse.next();
+  for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
+  return response;
+}
+
+/**
  * Optimistic gate only: it checks that a session cookie exists, never whether
  * the JWT is still valid (it lives 15 minutes). Expired access tokens are
  * exchanged for new ones client-side via /api/auth/refresh.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // APIs keep their own auth handling, but every call spends from a bucket.
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    return rateLimitApi(request);
+  }
+
   const signedIn = Boolean(
     request.cookies.get(ACCESS_COOKIE)?.value || request.cookies.get(REFRESH_COOKIE)?.value
   );
@@ -43,6 +83,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: APIs, Next internals and static files keep their own handling.
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // Pages first (auth redirects), then the JSON API for rate limiting.
+  matcher: ["/((?!api|_next|.*\\..*).*)", "/api/:path*"],
 };

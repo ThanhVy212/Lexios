@@ -81,6 +81,15 @@ function splitList(value: string) {
     .filter(Boolean);
 }
 
+/**
+ * API failures arrive as short codes. Rate limiting is the one a person can
+ * actually act on, so it gets a translated sentence instead of "rate_limited".
+ */
+function errorMessage(cause: unknown, fallback: string, rateLimited: string) {
+  const message = cause instanceof Error ? cause.message : fallback;
+  return message === "rate_limited" ? rateLimited : message;
+}
+
 export default function AdminPage() {
   const { t, language } = useSettings();
   const { user, ready } = useAuth();
@@ -137,7 +146,7 @@ export default function AdminPage() {
       })
       .catch((cause: unknown) => {
         if (!alive) return;
-        setError(cause instanceof Error ? cause.message : t("admin.loadFailed"));
+        setError(errorMessage(cause, t("admin.loadFailed"), t("common.rateLimited")));
         setLoading(false);
       });
     return () => {
@@ -206,7 +215,7 @@ export default function AdminPage() {
       setImportResult(summary);
       refresh(t("admin.importDone", { created: summary.created, updated: summary.updated }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("admin.importFailed"));
+      setError(errorMessage(cause, t("admin.importFailed"), t("common.rateLimited")));
     }
     setImporting(false);
   };
@@ -245,7 +254,7 @@ export default function AdminPage() {
       setNotice(t("admin.deleted"));
     } catch (cause) {
       setError(
-          cause instanceof Error ? cause.message : t("admin.deleteFailed")
+          errorMessage(cause, t("admin.deleteFailed"), t("common.rateLimited"))
       );
     } finally {
       setDeleting(false);
@@ -627,7 +636,7 @@ export default function AdminPage() {
               )}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setPendingDelete(null)}>
+              <Button variant="outline" onClick={() => setPendingDelete(null)}>
                 {t("common.cancel")}
               </Button>
               <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
@@ -819,14 +828,20 @@ function WordEditor({
       }
     } catch (cause) {
       setError(
-          cause instanceof Error ? cause.message : t("admin.saveFailed")
+          errorMessage(cause, t("admin.saveFailed"), t("common.rateLimited"))
       );
       setSaving(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={initial ? t("admin.editTitle") : t("admin.createTitle")} wide>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={initial ? t("admin.editTitle") : t("admin.createTitle")}
+      wide
+      dismissible={false}
+    >
       <form onSubmit={submit} className="space-y-4">
         {initial && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-cream px-3.5 py-2.5">
@@ -920,7 +935,7 @@ function WordEditor({
         {error && <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold leading-relaxed text-[#b4442a]">{error}</div>}
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={saving}>
