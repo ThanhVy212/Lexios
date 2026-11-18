@@ -17,7 +17,6 @@ import { useSettings } from "@/components/providers";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
 import { TopicGridSkeleton } from "@/components/skeletons";
 import {
-  LEARNING_PATH_STAGES,
   TOPIC_GROUPS,
   TOPIC_KEYS,
   topicDescription,
@@ -65,19 +64,19 @@ function TopicCard({
   count,
   language,
   t,
-  onStart,
+  onOpen,
 }: {
   topic: string;
   index: number;
   count: number;
   language: Language;
   t: (key: string, vars?: Record<string, string | number>) => string;
-  onStart: (topic: string) => void;
+  onOpen: (topic: string) => void;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onStart(topic)}
+      onClick={() => onOpen(topic)}
       className="card-surface group flex w-full items-center gap-4 rounded-[26px] p-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100"
     >
       <TopicThumb topic={topic} />
@@ -110,13 +109,15 @@ function TopicsInner() {
   const requested = searchParams.get("topic") ?? "";
   const selected = TOPIC_KEYS.includes(requested) ? requested : "";
 
-  /** Tapping a topic starts its auto-sized session straight away. */
+  /** Tapping a topic opens the dictionary filtered to that topic. */
+  const openTopic = (topic: string) => router.push(`/vocabulary?topic=${topic}`);
+  /** The detail screen still offers a direct learning session. */
   const startTopic = (topic: string) => router.push(sessionHref(topic));
 
   const cardProps = {
     language,
     t,
-    onStart: startTopic,
+    onOpen: openTopic,
   };
 
   const term = query.trim().toLowerCase();
@@ -253,53 +254,31 @@ function TopicsInner() {
       {loading ? (
         <TopicGridSkeleton count={6} />
       ) : !term ? (
-        <>
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-lg font-extrabold text-ink">{t("topics.featured")}</h2>
-              <span className="text-xs font-bold text-muted">
-                {t("topics.groupCount", { count: LEARNING_PATH_STAGES[0].keys.length })}
-              </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {LEARNING_PATH_STAGES[0].keys.map((key) => (
-                <TopicCard
-                  key={key}
-                  topic={key}
-                  index={TOPIC_KEYS.indexOf(key) + 1}
-                  count={counts[key] ?? 0}
-                  {...cardProps}
-                />
-              ))}
-            </div>
-          </section>
-
-          {TOPIC_GROUPS.map((group) => {
-            const keys = group.keys.filter((key) => TOPIC_KEYS.includes(key));
-            if (!keys.length) return null;
-            return (
-              <section key={group.title.en}>
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-display text-lg font-extrabold text-ink">{groupTitle(group.title, language)}</h2>
-                  <span className="text-xs font-bold text-muted">
-                    {t("topics.groupCount", { count: keys.length })}
-                  </span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {keys.map((key) => (
-                    <TopicCard
-                      key={key}
-                      topic={key}
-                      index={TOPIC_KEYS.indexOf(key) + 1}
-                      count={counts[key] ?? 0}
-                      {...cardProps}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </>
+        TOPIC_GROUPS.map((group) => {
+          const keys = group.keys.filter((key) => TOPIC_KEYS.includes(key));
+          if (!keys.length) return null;
+          return (
+            <section key={group.title.en}>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-display text-lg font-extrabold text-ink">{groupTitle(group.title, language)}</h2>
+                <span className="text-xs font-bold text-muted">
+                  {t("topics.groupCount", { count: keys.length })}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {keys.map((key) => (
+                  <TopicCard
+                    key={key}
+                    topic={key}
+                    index={TOPIC_KEYS.indexOf(key) + 1}
+                    count={counts[key] ?? 0}
+                    {...cardProps}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })
       ) : matches.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {matches.map((key) => (

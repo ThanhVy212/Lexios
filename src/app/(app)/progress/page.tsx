@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
@@ -227,8 +227,8 @@ export default function ProgressPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card className="p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between">
+        <Card className="p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CalendarDays size={18} className="text-primary" />
               <h2 className="font-display text-lg font-extrabold text-ink">{t("progress.calendar")}</h2>
@@ -241,25 +241,31 @@ export default function ProgressPage() {
               {t("progress.more")}
             </div>
           </div>
-          <div className="overflow-x-auto pb-1">
-            <div className="flex min-w-[420px] gap-1">
-              <div className="mr-1 flex flex-col gap-1 pt-0.5">
-                {weekdayLabels.map((label) => (
-                  <span key={label} className="flex h-3.5 items-center text-3xs font-bold text-muted">{label}</span>
-                ))}
-              </div>
-              {calendar.map((week, weekIndex) => (
-                <div key={weekIndex} className="flex flex-col gap-1">
-                  {week.map((cell) => (
-                    <div
+          {/* Calendar grid shrinks to the card width on phones and stops growing
+              past a comfortable heatmap size on wide screens. */}
+          <div
+            className="mx-auto grid w-full max-w-[24rem] gap-1"
+            style={{ gridTemplateColumns: `auto repeat(${calendar.length}, minmax(0, 1fr))` }}
+          >
+            {weekdayLabels.map((label, dayIndex) => (
+              <Fragment key={`${label}-${dayIndex}`}>
+                <span className="flex items-center justify-end pr-1 text-3xs font-bold leading-none text-muted">
+                  {label}
+                </span>
+                {calendar.map((week, weekIndex) => {
+                  const cell = week[dayIndex];
+                  return cell ? (
+                    <span
                       key={cell.key}
                       title={t("progress.activityCount", { count: cell.count })}
-                      className={`h-3.5 w-3.5 rounded-[4px] ${activityTone(cell.count)} transition-transform hover:scale-125`}
+                      className={`aspect-square w-full rounded-[3px] ${activityTone(cell.count)} transition-transform hover:scale-110`}
                     />
-                  ))}
-                </div>
-              ))}
-            </div>
+                  ) : (
+                    <span key={`empty-${weekIndex}-${dayIndex}`} className="aspect-square w-full" />
+                  );
+                })}
+              </Fragment>
+            ))}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-xs font-bold text-muted">
             <span><span className="text-ink">{today.newWords}</span> {t("progress.todayNew")}</span>
@@ -268,41 +274,43 @@ export default function ProgressPage() {
           </div>
         </Card>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-4 sm:p-6">
           <div className="flex items-center gap-2">
             <Target size={18} className="text-primary" />
             <h2 className="font-display text-lg font-extrabold text-ink">{t("progress.todayGoal")}</h2>
           </div>
-          <div className="mt-4 flex items-center gap-4">
-            <ProgressRing value={goalPct} size={104} stroke={10} color="#6c4cf1">
+          {/* Stack the ring above the numbers on phones so the stats never get
+              squeezed; from `sm` the two sit side by side again. */}
+          <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+            <ProgressRing value={goalPct} size={100} stroke={10} color="#6c4cf1">
               <div className="text-center">
                 <p className="font-display text-2xl font-extrabold leading-none text-ink">{goalPct}%</p>
                 <p className="text-3xs font-bold tracking-wider text-muted">{t("progress.completed")}</p>
               </div>
             </ProgressRing>
-            <div className="space-y-2 text-xs font-bold text-muted">
-              <p>{t("progress.activities", { done: doneToday, goal: settings.dailyGoal })}</p>
-              <p className="inline-flex items-center gap-1 text-[#178f86]"><CheckCircle2 size={13} /> {t("progress.correctCount", { count: today.correct })}</p>
-              <p className="inline-flex items-center gap-1 text-[#d95736]"><RotateCcw size={13} /> {t("progress.wrongCount", { count: today.wrong })}</p>
+            <div className="min-w-0 space-y-1.5 text-center text-xs font-bold text-muted sm:space-y-2 sm:text-left">
+              <p className="break-words">{t("progress.activities", { done: doneToday, goal: settings.dailyGoal })}</p>
+              <p className="flex items-center justify-center gap-1 text-[#178f86] sm:justify-start"><CheckCircle2 size={13} /> {t("progress.correctCount", { count: today.correct })}</p>
+              <p className="flex items-center justify-center gap-1 text-[#d95736] sm:justify-start"><RotateCcw size={13} /> {t("progress.wrongCount", { count: today.wrong })}</p>
             </div>
           </div>
           <div className="mt-4 rounded-2xl bg-cream/60 p-3">
-            <div className="flex items-center justify-between text-xs font-extrabold text-muted">
-              <span>{t("progress.spellingAccuracy")}</span>
-              <span className="text-ink">{spelling.accuracy}%</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-muted">
+              <span className="min-w-0">{t("progress.spellingAccuracy")}</span>
+              <span className="shrink-0 text-ink">{spelling.accuracy}%</span>
             </div>
             <ProgressBar value={spelling.correct} total={spelling.attempts || 1} className="mt-2" />
             <p className="mt-1 text-2xs font-bold text-muted">
               {t("progress.attempts", { count: spelling.attempts })} · {t("progress.correctCount", { count: spelling.correct })}
             </p>
           </div>
-          <div className="mt-4 flex gap-2">
-            <Link href="/review" className="flex-1">
+          <div className="mt-4 grid gap-2 min-[380px]:grid-cols-2">
+            <Link href="/review" className="min-w-0">
               <Button size="sm" className="w-full">
                 <RotateCcw size={14} /> {t("nav.review")} {dueCount > 0 && `(${dueCount})`}
               </Button>
             </Link>
-            <Link href="/learn" className="flex-1">
+            <Link href="/learn" className="min-w-0">
               <Button variant="outline" size="sm" className="w-full">
                 <BookOpenText size={14} /> {t("nav.learn")}
               </Button>

@@ -364,45 +364,101 @@ export function stageTitle(title: { vi: string; en: string; zh: string }, langua
   return language === "en" ? title.en : language === "zh" ? title.zh : title.vi;
 }
 
-/** Topic groups used by the Explore Topics page. */
+/**
+ * Topic groups used by the Explore Topics page.
+ *
+ * Each topic belongs to exactly one group — the one that fits it best — so the
+ * page never repeats the same card under two headings. When a new topic is
+ * added to `ROWS`, add it here too; `npm run lint` will not catch a missing
+ * entry, so keep the list exhaustive.
+ */
 export const TOPIC_GROUPS: Array<{ title: { vi: string; en: string; zh: string }; keys: string[] }> = [
   {
-    title: { vi: "Sức khỏe & cơ thể", en: "Health & body", zh: "健康与身体" },
-    keys: ["staying-healthy", "unhealthy-habits", "nutrition", "fitness", "mental-health", "diseases", "health", "hygiene", "body"],
+    title: { vi: "Đời sống hằng ngày", en: "Everyday life", zh: "日常生活" },
+    keys: [
+      "general",
+      "daily",
+      "personal-life",
+      "lifestyle",
+      "family",
+      "people",
+      "emotions",
+      "home",
+      "housing",
+      "shopping",
+      "clothes",
+      "food",
+      "time",
+    ],
   },
   {
-    title: { vi: "Học tập & tư duy", en: "Learning & thinking", zh: "学习与思维" },
-    keys: ["education", "academic", "university", "student-life", "exams", "language", "science"],
+    title: { vi: "Sức khỏe & cơ thể", en: "Health & body", zh: "健康与身体" },
+    keys: [
+      "health",
+      "staying-healthy",
+      "unhealthy-habits",
+      "nutrition",
+      "fitness",
+      "mental-health",
+      "diseases",
+      "hygiene",
+      "body",
+      "sports",
+    ],
+  },
+  {
+    title: { vi: "Học tập & ngôn ngữ", en: "Learning & language", zh: "学习与语言" },
+    keys: ["education", "academic", "university", "student-life", "exams", "language", "communication"],
   },
   {
     title: { vi: "Công việc & kinh doanh", en: "Work & business", zh: "工作与商业" },
-    keys: ["work", "workplace", "jobs", "employment", "business", "economy", "marketing", "technology", "food-industry"],
+    keys: ["work", "workplace", "jobs", "employment", "business", "economy", "marketing", "food-industry"],
+  },
+  {
+    title: { vi: "Công nghệ & khoa học", en: "Technology & science", zh: "科技与科学" },
+    keys: ["technology", "science", "industrialisation", "space", "universe"],
   },
   {
     title: { vi: "Xã hội & pháp luật", en: "Society & law", zh: "社会与法律" },
-    keys: ["society", "culture", "government", "law", "courts", "crime", "population", "developing-world"],
+    keys: ["society", "government", "law", "courts", "crime", "population", "developing-world", "modern-world"],
   },
   {
     title: { vi: "Môi trường & thiên nhiên", en: "Environment & nature", zh: "环境与自然" },
-    keys: ["environment", "pollution", "climate-change", "natural-disasters", "wildlife", "animals", "plants", "nature", "green-revolution", "human-impact"],
+    keys: [
+      "environment",
+      "pollution",
+      "climate-change",
+      "natural-disasters",
+      "wildlife",
+      "animals",
+      "plants",
+      "nature",
+      "green-revolution",
+      "human-impact",
+    ],
   },
   {
     title: { vi: "Văn hóa & nghệ thuật", en: "Culture & arts", zh: "文化与艺术" },
-    keys: ["art", "the-arts", "design", "architecture", "construction", "museums", "history", "time", "media", "press", "celebrities"],
+    keys: [
+      "culture",
+      "art",
+      "the-arts",
+      "design",
+      "architecture",
+      "construction",
+      "museums",
+      "history",
+      "media",
+      "press",
+      "celebrities",
+    ],
   },
   {
-    title: { vi: "Đời sống & địa điểm", en: "Life & places", zh: "生活与地域" },
-    keys: ["daily", "personal-life", "lifestyle", "modern-world", "family", "people", "emotions", "shopping", "clothes", "home", "housing", "food", "sports"],
-  },
-  {
-    title: { vi: "Du lịch & giao thông", en: "Travel & transport", zh: "旅行与交通" },
-    keys: ["travel", "transport", "traffic", "urbanisation", "rural-life", "general"],
-  },
-  {
-    title: { vi: "Không gian & vũ trụ", en: "Space & universe", zh: "太空与宇宙" },
-    keys: ["space", "universe", "industrialisation", "science"],
+    title: { vi: "Du lịch & địa điểm", en: "Travel & places", zh: "旅行与地域" },
+    keys: ["travel", "transport", "traffic", "urbanisation", "rural-life"],
   },
 ];
+
 
 export const LEVELS: Record<
   Level,

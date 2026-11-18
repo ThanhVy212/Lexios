@@ -202,14 +202,28 @@ export default function ReviewPage() {
     resultRef.current = result;
   }, [result]);
 
+  // New cards speak the word automatically, matching the Learn flow. The
+  // meaning → word round stays silent until it is answered so the audio does
+  // not give the answer away.
   useEffect(() => {
-    if (mode !== "quiz" || !current || current.direction !== "listen") return;
+    if (mode !== "quiz" || !current || current.direction === "meaning-word") return;
     pronounceWord(current.word.word, {
       audioUs: current.word.audioUs,
       audioUk: current.word.audioUk,
-      preferTts: true,
+      settings: { accent: settings.accent, rate: settings.rate },
     });
-  }, [mode, current]);
+  }, [mode, current, settings.accent, settings.rate]);
+
+  // After the reverse card is answered, pronounce it so every review round
+  // still finishes with the word being spoken.
+  useEffect(() => {
+    if (mode !== "quiz" || !current || current.direction !== "meaning-word" || !result) return;
+    pronounceWord(current.word.word, {
+      audioUs: current.word.audioUs,
+      audioUk: current.word.audioUk,
+      settings: { accent: settings.accent, rate: settings.rate },
+    });
+  }, [mode, current, result, settings.accent, settings.rate]);
 
   // Every new question starts at the top of the card, even on a long page.
   useEffect(() => {
@@ -309,7 +323,13 @@ export default function ReviewPage() {
               <div className="text-center">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.typeWord")}</p>
                 <button
-                  onClick={() => pronounceWord(current.word.word, { audioUs: current.word.audioUs, audioUk: current.word.audioUk, preferTts: true })}
+                  onClick={() =>
+                    pronounceWord(current.word.word, {
+                      audioUs: current.word.audioUs,
+                      audioUk: current.word.audioUk,
+                      settings: { accent: settings.accent, rate: settings.rate },
+                    })
+                  }
                   className="mx-auto mt-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-primary text-white shadow-[0_18px_36px_-18px_rgba(108,76,241,0.9)] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 sm:rounded-[32px]"
                 >
                   <Play size={30} className="ml-1 sm:hidden" />
