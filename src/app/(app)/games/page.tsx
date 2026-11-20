@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Brain,
@@ -16,13 +16,14 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useSettings } from "@/components/providers";
 import { Badge, Button, Card, Segmented, Select } from "@/components/ui";
 import { GameGridSkeleton } from "@/components/skeletons";
 import {
   ChoiceGame,
   ContextGame,
   FillGame,
+  GameLoading,
   ListeningGame,
   MemoryGame,
   ScrambleGame,
@@ -32,16 +33,32 @@ import {
   type GameProps,
 } from "@/components/games";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { isDue } from "@/lib/schedule";
-import type { Level } from "@/lib/types";
+import { fetchWords } from "@/lib/api";
+import type { CollectionScope, Level, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedWords } from "@/lib/use-meanings";
-import { useWords } from "@/lib/use-words";
 
 /** Every round is a fresh draw of 20 words from the learner's collection. */
 const ROUND_SIZE = 20;
-/** A wider random pool, so consecutive rounds do not repeat the same words. */
-const RANDOM_POOL = 60;
+/**
+ * A wide random pool: the round is drawn from it, and multiple-choice games
+ * pull their distractors from the same pool, so choices are not limited to the
+ * 20 questions. It is re-fetched for every new round.
+ */
+const RANDOM_POOL = 200;
+
+/**
+ * The exact level mix of a random 20-question round: 2×A1, 2×A2, 4×B1,
+ * 6×B2, 4×C1 and 2×C2. The quotas add up to `ROUND_SIZE`.
+ */
+const RANDOM_LEVEL_QUOTAS: ReadonlyArray<readonly [Level, number]> = [
+  ["A1", 2],
+  ["A2", 2],
+  ["B1", 4],
+  ["B2", 6],
+  ["C1", 4],
+  ["C2", 2],
+];
 
 type WordSource = "random" | "learned" | "due";
 
@@ -214,12 +231,10 @@ const GAMES: Array<{
 ];
 
 /**
- * Deterministic draw for one round: a small LCG shuffles a copy of the pool and
- * the first `size` words become the game's set. The same seed always yields the
- * same words (so re-renders are harmless), while a new seed redraws the round.
+ * Deterministic shuffle: the same seed always yields the same order, so a
+ * re-render can never swap the words of a round in progress.
  */
-function pickRound<T>(items: T[], size: number, seed: number) {
-  if (items.length <= size) return items;
+function seededShuffle<T>(items: T[], seed: number) {
   const pool = [...items];
   let state = (seed * 2_654_435_761) % 2_147_483_647 || 1;
   for (let index = pool.length - 1; index > 0; index -= 1) {
@@ -227,12 +242,55 @@ function pickRound<T>(items: T[], size: number, seed: number) {
     const swap = state % (index + 1);
     [pool[index], pool[swap]] = [pool[swap], pool[index]];
   }
-  return pool.slice(0, size);
+  return pool;
+}
+
+/**
+ * Deterministic draw for one round: a small LCG shuffles a copy of the pool and
+ * the first `size` words become the game's set. The same seed always yields the
+ * same words (so re-renders are harmless), while a new seed redraws the round.
+ */
+function pickRound<T>(items: T[], size: number, seed: number) {
+  if (items.length <= size) return items;
+  return seededShuffle(items, seed).slice(0, size);
+}
+
+/**
+ * Draws one round from a per-level pool with the fixed level mix. A level that
+ * cannot fill its quota (for example a dictionary with only a few C2 words) is
+ * padded from the other levels, so the round still holds 20 questions.
+ */
+function buildDistributedRound(
+  pools: Partial<Record<Level, Word[]>>,
+  size: number,
+  seed: number
+) {
+  const picked: Word[] = [];
+  const used = new Set<string>();
+
+  RANDOM_LEVEL_QUOTAS.forEach(([level, quota], index) => {
+    const levelPool = pools[level] ?? [];
+    for (const word of pickRound(levelPool, quota, seed + index * 17 + 1)) {
+      if (used.has(word.id)) continue;
+      used.add(word.id);
+      picked.push(word);
+    }
+  });
+
+  if (picked.length < size) {
+    for (const word of seededShuffle(Object.values(pools).flat(), seed + 991)) {
+      if (picked.length >= size) break;
+      if (used.has(word.id)) continue;
+      used.add(word.id);
+      picked.push(word);
+    }
+  }
+
+  return seededShuffle(picked, seed + 1_999).slice(0, size);
 }
 
 export default function GamesPage() {
   const { t, language, settings } = useSettings();
-  const { progress } = useProgress();
   const [level, setLevel] = useState<Level | "all">("all");
   const [topic, setTopic] = useState("all");
   const [source, setSource] = useState<WordSource>("random");
@@ -240,33 +298,120 @@ export default function GamesPage() {
   // Bumped on every game start, so each round draws a different 20 words.
   const [roundSeed, setRoundSeed] = useState(1);
 
-  const { words: fetched, loading, total } = useWords({
-    level,
-    topic,
-    collection: settings.studyCollection,
-    random: true,
-    count: source === "random" ? RANDOM_POOL : 200,
-    limit: 200,
-  });
+  const [sourceWords, setSourceWords] = useState<Word[]>([]);
+  const [levelPools, setLevelPools] = useState<Partial<Record<Level, Word[]>> | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  /** True when the current round came from "play again" (timed games auto-start). */
+  const [autoStartRound, setAutoStartRound] = useState(false);
 
-  const localized = useLocalizedWords(fetched, language);
+  /**
+   * `learned` and `due` are progress collections: the server turns them into
+   * word ids before sampling, so a source can never silently lose words that
+   * the client only sees after a random page was already cut to 200 rows.
+   */
+  useEffect(() => {
+    let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(true);
 
-  /** The words the source allows; the draw below cuts it down to one round. */
-  const pool = useMemo(() => {
-    if (source === "random") return localized;
-    if (source === "learned") {
-      return localized.filter((word) => progress.wordProgress[word.id]);
+    const collection: CollectionScope =
+      source === "random" ? settings.studyCollection : source;
+    const base = { topic, collection, limit: 200 };
+
+    if (source === "random" && level === "all") {
+      // Fetch one pool per level so the fixed 20-question mix is guaranteed,
+      // and make each pool wide enough to supply the distractors too.
+      setLevelPools(null);
+      Promise.all(
+        RANDOM_LEVEL_QUOTAS.map(([lvl, quota]) =>
+          fetchWords({
+            ...base,
+            level: lvl,
+            random: true,
+            count: Math.max(quota * 10, 40),
+          })
+        )
+      )
+        .then((results) => {
+          if (!alive) return;
+          const pools: Partial<Record<Level, Word[]>> = {};
+          let sum = 0;
+          results.forEach((result, index) => {
+            pools[RANDOM_LEVEL_QUOTAS[index][0]] = result.words;
+            sum += result.total;
+          });
+          setLevelPools(pools);
+          setSourceWords([]);
+          setTotal(sum);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (alive) setLoading(false);
+        });
+    } else {
+      setLevelPools(null);
+      fetchWords({
+        ...base,
+        level,
+        random: true,
+        count: RANDOM_POOL,
+      })
+        .then((result) => {
+          if (!alive) return;
+          setSourceWords(result.words);
+          setTotal(result.total);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (alive) setLoading(false);
+        });
     }
-    return localized.filter((word) => isDue(progress.wordProgress[word.id]));
-  }, [localized, source, progress.wordProgress]);
+
+    return () => {
+      alive = false;
+    };
+  }, [level, topic, source, settings.studyCollection, roundSeed]);
+
+  const rawWords = useMemo(
+    () => (levelPools ? Object.values(levelPools).flat() : sourceWords),
+    [levelPools, sourceWords]
+  );
+  const localized = useLocalizedWords(rawWords, language);
+  const localizedById = useMemo(
+    () => new Map(localized.map((word) => [word.id, word])),
+    [localized]
+  );
 
   // Seeded so React can re-render freely: the same seed always yields the same
-  // 20 words, and a new game start bumps it for a fresh, non-fixed set.
-  const words = useMemo(() => pickRound(pool, ROUND_SIZE, roundSeed), [pool, roundSeed]);
+  // 20 words, and a new game start (or replay) bumps it for a fresh draw.
+  const words = useMemo(() => {
+    if (source === "random" && level === "all" && levelPools) {
+      const localizedPools: Partial<Record<Level, Word[]>> = {};
+      for (const [lvl, list] of Object.entries(levelPools) as Array<[Level, Word[]]>) {
+        localizedPools[lvl] = list.map((word) => localizedById.get(word.id) ?? word);
+      }
+      return buildDistributedRound(localizedPools, ROUND_SIZE, roundSeed);
+    }
+    return pickRound(localized, ROUND_SIZE, roundSeed);
+  }, [level, levelPools, localized, localizedById, roundSeed, source]);
 
+  /**
+   * Both starting a game and replaying it fetch a brand-new random pool, so
+   * the next round is a completely fresh set rather than a reshuffle of the
+   * 20 words the player just finished.
+   */
   const startGame = (id: GameId) => {
+    setAutoStartRound(false);
+    setLoading(true);
     setRoundSeed((value) => value + 1);
     setActive(id);
+  };
+
+  const replayRound = () => {
+    setAutoStartRound(true);
+    setLoading(true);
+    setRoundSeed((value) => value + 1);
   };
 
   const sourceOptions = useMemo(
@@ -335,15 +480,22 @@ export default function GamesPage() {
             </span>
           </div>
           <div className="px-3 pb-4 pt-2 sm:px-5 sm:pb-5">
-            <GameComponent
-              key={`${activeGame.id}-${words.length}-${words[0]?.id ?? ""}`}
-              words={words}
-              mode={activeGame.id}
-              thumbSvg={activeGame.svgThumb}
-              gradientFrom={activeGame.gradientFrom}
-              gradientTo={activeGame.gradientTo}
-              onExit={() => setActive(null)}
-            />
+            {loading ? (
+              <GameLoading />
+            ) : (
+              <GameComponent
+                key={`${activeGame.id}-${roundSeed}`}
+                words={words}
+                distractorWords={localized}
+                autoStart={autoStartRound}
+                mode={activeGame.id}
+                thumbSvg={activeGame.svgThumb}
+                gradientFrom={activeGame.gradientFrom}
+                gradientTo={activeGame.gradientTo}
+                onReplay={replayRound}
+                onExit={() => setActive(null)}
+              />
+            )}
           </div>
         </section>
       </div>

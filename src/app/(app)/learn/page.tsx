@@ -13,6 +13,7 @@ import {
   Keyboard,
   Layers,
   RotateCcw,
+  Search,
   Target,
   X,
 } from "lucide-react";
@@ -24,7 +25,9 @@ import {
   Button,
   Card,
   CharInput,
+  EmptyState,
   LevelBadge,
+  Modal,
   ProgressBar,
   Spinner,
   SpeakButton,
@@ -32,7 +35,9 @@ import {
   WordImage,
 } from "@/components/ui";
 import {
-  LEARNING_PATH_STAGES,
+  LEVELS,
+  LEVEL_ORDER,
+  TOPIC_GROUPS,
   TOPIC_KEYS,
   stageTitle,
   topicDescription,
@@ -41,8 +46,8 @@ import {
 } from "@/data/topics";
 import { fetchWords } from "@/lib/api";
 import { playSfx, prefetchTTS, pronounceWord } from "@/lib/audio";
-import { DEFAULT_SESSION, sessionHref } from "@/lib/session";
-import type { Word } from "@/lib/types";
+import { DEFAULT_SESSION } from "@/lib/session";
+import type { Level, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { cn, isAnswerCorrect, posLabel } from "@/lib/utils";
@@ -74,6 +79,10 @@ function LearnInner() {
   const [sessionScore, setSessionScore] = useState({ correct: 0, wrong: 0 });
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [selectedTopicForLevel, setSelectedTopicForLevel] = useState<string | null>(null);
+  const [topicLevelCounts, setTopicLevelCounts] = useState<Record<string, number> | null>(null);
+  const [loadingLevels, setLoadingLevels] = useState(false);
+  const [query, setQuery] = useState("");
 
   // An active card owns the phone screen; the topic picker keeps the app chrome.
   useFocusMode(phase === "study");
@@ -81,10 +90,15 @@ function LearnInner() {
   const enterRef = useRef<() => void>(() => {});
   const startedKey = useRef("");
 
-  // Deep links: /learn?topic=food&count=16
+  // Deep links: /learn?topic=food&count=16&level=A1
   const requestedTopic = searchParams.get("topic") ?? "";
   const linkTopic =
     requestedTopic === "all" || TOPIC_KEYS.includes(requestedTopic) ? requestedTopic : null;
+  const requestedLevel = searchParams.get("level") ?? "";
+  const linkLevel =
+    requestedLevel === "all" || LEVEL_ORDER.includes(requestedLevel as Level)
+      ? (requestedLevel as Level | "all")
+      : null;
   const linkCount = Number(searchParams.get("count") ?? 0);
   const linkKey = searchParams.toString();
 
@@ -100,13 +114,14 @@ function LearnInner() {
   }, []);
 
   const startSession = useCallback(
-    async (topic: string, requested: number) => {
+    async (topic: string, requested: number, level?: Level | "all") => {
       setLoading(true);
       setNotice("");
       setPhase("path");
       try {
         const response = await fetchWords({
           topic,
+          level: level && level !== "all" ? level : undefined,
           collection: settings.studyCollection,
           // Easiest levels first so every topic ramps up gradually.
           sort: "level",
@@ -135,13 +150,52 @@ function LearnInner() {
     [progress.wordProgress, resetCard, settings.studyCollection, t]
   );
 
-  // Auto-start whenever a configured session arrives through the URL.
+  // Auto-start or open level selection whenever a topic arrives through the URL.
   useEffect(() => {
     if (!linkTopic) return;
     if (startedKey.current === linkKey) return;
     startedKey.current = linkKey;
-    void startSession(linkTopic, linkCount > 0 ? Math.min(200, linkCount) : DEFAULT_SESSION);
-  }, [linkCount, linkKey, linkTopic, startSession]);
+    if (linkLevel) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void startSession(linkTopic, linkCount > 0 ? Math.min(200, linkCount) : DEFAULT_SESSION, linkLevel);
+    } else {
+      setSelectedTopicForLevel(linkTopic);
+    }
+  }, [linkCount, linkKey, linkLevel, linkTopic, startSession]);
+
+  // Load exact word counts per level when a topic's level modal is open. One
+  // one-row query per level reads the filtered `total`, so a large topic can
+  // never hide its C1/C2 words behind a 200-row page.
+  useEffect(() => {
+    if (!selectedTopicForLevel) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTopicLevelCounts(null);
+      return;
+    }
+    let alive = true;
+    setLoadingLevels(true);
+    Promise.all(
+      LEVEL_ORDER.map((lvl) =>
+        fetchWords({
+          topic: selectedTopicForLevel,
+          level: lvl,
+          collection: settings.studyCollection,
+          limit: 1,
+        }).then((res) => [lvl, res.total] as const)
+      )
+    )
+      .then((entries) => {
+        if (!alive) return;
+        setTopicLevelCounts(Object.fromEntries(entries));
+        setLoadingLevels(false);
+      })
+      .catch(() => {
+        if (alive) setLoadingLevels(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedTopicForLevel, settings.studyCollection]);
 
   /**
    * One pass, one count. A word is shown once, answered once, and the session
@@ -220,8 +274,8 @@ function LearnInner() {
     }
   }, [resetCard, router]);
 
-  /** Every topic starts right away with an auto-sized session. */
-  const pickTopic = (key: string) => router.push(sessionHref(key));
+  /** Tapping a topic lets the user pick which word level to study. */
+  const pickTopic = (key: string) => setSelectedTopicForLevel(key);
 
   // Pronounce the word the moment a new card appears, synchronized with
   // the exact same voice and audio settings used after typing/replaying.
@@ -254,6 +308,81 @@ function LearnInner() {
     return map;
   }, [progress.wordProgress]);
 
+  const term = query.trim().toLowerCase();
+
+  // Searching looks at every topic — including `general`, which the learning
+  // path leaves out — because this screen is now the topic browser too.
+  const topicMatches = useMemo(() => {
+    if (!term) return [];
+    return TOPIC_KEYS.filter((key) => {
+      const info = topicInfo(key);
+      return [key, info.vi, info.en, info.zh, info.descVi, info.descEn, info.descZh]
+        .join(" ")
+        .toLowerCase()
+        .includes(term);
+    });
+  }, [term]);
+
+  const renderTopicCard = (key: string) => {
+    const info = topicInfo(key);
+    const total = counts[key] ?? 0;
+    const learned = learnedInTopic[key] ?? 0;
+    const pct = total ? Math.min(100, Math.round((learned / total) * 100)) : 0;
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() => pickTopic(key)}
+        className="card-surface group flex w-full items-center gap-3.5 rounded-[22px] px-3.5 py-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100"
+      >
+        <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-cream sm:h-24 sm:w-24">
+          {info.image ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={info.image}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={info.icon}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-contain p-3"
+            />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-display text-sm font-extrabold text-ink">
+              {topicName(key, language)}
+            </span>
+            <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-2xs font-extrabold text-muted">
+              {t("learn.sessionSize", { count: Math.min(DEFAULT_SESSION, total) })}
+            </span>
+            {learned > 0 && (
+              <span className="hidden shrink-0 rounded-full bg-mint-soft px-2 py-0.5 text-2xs font-extrabold text-[#178f86] sm:inline">
+                {learned} {t("common.learned").toLowerCase()}
+              </span>
+            )}
+          </span>
+          <span className="mt-1 line-clamp-3 block text-xs font-medium leading-snug text-muted">
+            {topicDescription(key, language)}
+          </span>
+          <span className="mt-2 flex items-center gap-2">
+            <ProgressBar value={pct} total={100} className="max-w-56 flex-1" />
+            <span className="text-2xs font-extrabold text-muted">{pct}%</span>
+          </span>
+        </span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-muted transition-colors group-hover:bg-primary-soft group-hover:text-primary">
+          <ArrowRight size={17} />
+        </span>
+      </button>
+    );
+  };
+
   if (phase === "path") {
     return (
       <div className="space-y-6">
@@ -275,13 +404,6 @@ function LearnInner() {
           <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">
             {t("learn.pathSubtitle")}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/topics">
-              <Button variant="outline" size="lg">
-                <Layers size={16} /> {t("nav.topics")}
-              </Button>
-            </Link>
-          </div>
           {notice && (
             <div className="mt-4 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-bold leading-relaxed text-[#8a6200]">
               {notice}
@@ -289,90 +411,155 @@ function LearnInner() {
           )}
         </header>
 
+        <Card className="p-4">
+          <div className="relative">
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("topics.searchPlaceholder")}
+              aria-label={t("topics.searchLabel")}
+              className="h-12 w-full rounded-2xl border border-line bg-cream pl-11 pr-10 text-sm font-semibold text-ink outline-none transition-all placeholder:font-medium placeholder:text-muted/60 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-paper p-1 text-muted hover:text-ink"
+                aria-label={t("common.close")}
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+        </Card>
+
         {statsLoading ? (
           <LearnPathSkeleton />
+        ) : term ? (
+          topicMatches.length ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {topicMatches.map((key) => renderTopicCard(key))}
+            </div>
+          ) : (
+            <EmptyState emoji="🔎" title={t("topics.noResults")} description={t("topics.pageSubtitle")} />
+          )
         ) : (
           <div className="space-y-7">
-            {LEARNING_PATH_STAGES.map((stageGroup, stageIndex) => (
-              <section key={stageGroup.title.en}>
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-soft font-display text-sm font-extrabold text-primary">
-                    {stageIndex + 1}
-                  </span>
-                  <div>
-                    <h2 className="font-display text-lg font-extrabold text-ink">
-                      {stageTitle(stageGroup.title, language)}
-                    </h2>
-                    <p className="text-xs font-bold text-muted">
-                      {t("learn.stepProgress", { current: stageIndex + 1, total: LEARNING_PATH_STAGES.length })} ·{" "}
-                      {t("learn.stageTopics", { count: stageGroup.keys.length, size: DEFAULT_SESSION })}
-                    </p>
+            {TOPIC_GROUPS.map((stageGroup, stageIndex) => {
+              const keys = stageGroup.keys.filter((key) => TOPIC_KEYS.includes(key));
+              if (!keys.length) return null;
+              return (
+                <section key={stageGroup.title.en}>
+                  <div className="mb-3 flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-soft font-display text-sm font-extrabold text-primary">
+                      {stageIndex + 1}
+                    </span>
+                    <div>
+                      <h2 className="font-display text-lg font-extrabold text-ink">
+                        {stageTitle(stageGroup.title, language)}
+                      </h2>
+                      <p className="text-xs font-bold text-muted">
+                        {t("learn.stepProgress", { current: stageIndex + 1, total: TOPIC_GROUPS.length })} ·{" "}
+                        {t("learn.stageTopics", { count: keys.length, size: DEFAULT_SESSION })}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-2">
-                  {stageGroup.keys.map((key) => {
-                    const info = topicInfo(key);
-                    const total = counts[key] ?? 0;
-                    const learned = learnedInTopic[key] ?? 0;
-                    const pct = total ? Math.min(100, Math.round((learned / total) * 100)) : 0;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => pickTopic(key)}
-                        className="card-surface group flex w-full items-center gap-3.5 rounded-[22px] px-3.5 py-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100"
-                      >
-                        <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-cream sm:h-24 sm:w-24">
-                          {info.image ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={info.image}
-                              alt=""
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={info.icon}
-                              alt=""
-                              loading="lazy"
-                              className="h-full w-full object-contain p-3"
-                            />
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="truncate font-display text-sm font-extrabold text-ink">
-                              {topicName(key, language)}
-                            </span>
-                            <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-2xs font-extrabold text-muted">
-                              {t("learn.sessionSize", { count: Math.min(DEFAULT_SESSION, total) })}
-                            </span>
-                            {learned > 0 && (
-                              <span className="hidden shrink-0 rounded-full bg-mint-soft px-2 py-0.5 text-2xs font-extrabold text-[#178f86] sm:inline">
-                                {learned} {t("common.learned").toLowerCase()}
-                              </span>
-                            )}
-                          </span>
-                          <span className="mt-1 line-clamp-3 block text-xs font-medium leading-snug text-muted">
-                            {topicDescription(key, language)}
-                          </span>
-                          <span className="mt-2 flex items-center gap-2">
-                            <ProgressBar value={pct} total={100} className="max-w-56 flex-1" />
-                            <span className="text-2xs font-extrabold text-muted">{pct}%</span>
-                          </span>
-                        </span>
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-muted transition-colors group-hover:bg-primary-soft group-hover:text-primary">
-                          <ArrowRight size={17} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {keys.map((key) => renderTopicCard(key))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
+        )}
+
+        {selectedTopicForLevel && (
+          <Modal
+            open={Boolean(selectedTopicForLevel)}
+            onClose={() => setSelectedTopicForLevel(null)}
+            title={
+              <div className="flex items-center gap-2">
+                <TopicBadge topic={selectedTopicForLevel} />
+                <span className="font-display font-extrabold">{topicName(selectedTopicForLevel, language)}</span>
+              </div>
+            }
+          >
+            <div className="space-y-4 pt-2">
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-ink">
+                  {t("learn.pickLevel")}
+                </h3>
+                <p className="mt-1 text-xs font-semibold text-muted">
+                  {topicDescription(selectedTopicForLevel, language)}
+                </p>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {LEVEL_ORDER.map((lvl) => {
+                  const levelInfo = LEVELS[lvl];
+                  const wordCount = topicLevelCounts ? topicLevelCounts[lvl] ?? 0 : null;
+                  const label = language === "en" ? levelInfo.en : language === "zh" ? levelInfo.zh : levelInfo.vi;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => {
+                        const targetTopic = selectedTopicForLevel;
+                        setSelectedTopicForLevel(null);
+                        void startSession(targetTopic, DEFAULT_SESSION, lvl);
+                      }}
+                      className="card-surface group flex items-center justify-between gap-3 rounded-2xl border border-line p-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary-soft/30 active:scale-[0.99]"
+                    >
+                      <div className="flex items-center gap-3">
+                        <LevelBadge level={lvl} />
+                        <div>
+                          <p className="font-display text-sm font-extrabold text-ink">
+                            {lvl} · {label}
+                          </p>
+                          <p className="text-xs font-semibold text-muted">
+                            {loadingLevels
+                              ? t("common.loading")
+                              : wordCount !== null
+                                ? t("learn.wordsAvailable", { count: wordCount })
+                                : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const targetTopic = selectedTopicForLevel;
+                  setSelectedTopicForLevel(null);
+                  void startSession(targetTopic, DEFAULT_SESSION, "all");
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-cream/70 p-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary-soft/40 active:scale-[0.99]"
+              >
+                <div>
+                  <p className="font-display text-sm font-extrabold text-ink">{t("common.allLevels")}</p>
+                  <p className="text-xs font-semibold text-muted">
+                    {counts[selectedTopicForLevel]
+                      ? t("learn.wordsAvailable", { count: counts[selectedTopicForLevel] })
+                      : t("learn.stageTopics", { count: 1, size: DEFAULT_SESSION })}
+                  </p>
+                </div>
+                <ArrowRight size={16} className="text-muted" />
+              </button>
+
+              <Link
+                href={`/vocabulary?topic=${selectedTopicForLevel}`}
+                className="flex items-center justify-center gap-2 rounded-2xl border border-line px-4 py-2.5 text-xs font-extrabold text-muted transition-colors hover:border-primary/40 hover:text-primary"
+              >
+                <BookOpen size={15} /> {t("nav.dictionary")}
+              </Link>
+            </div>
+          </Modal>
         )}
       </div>
     );
@@ -517,7 +704,7 @@ function LearnInner() {
                 <AudioButton word={current} label={t("learn.listenBeforeTyping")} />
                 <AudioButton word={current} slow label={t("common.slow")} />
                 <span className="text-xs font-extrabold text-muted">
-                  {t("learn.charCount", { count: current.word.length })}
+                  {t("learn.charCount", { count: current.word.replace(/[\s,.]/g, "").length })}
                 </span>
               </div>
             </div>
@@ -526,10 +713,10 @@ function LearnInner() {
               <CharInput
                 value={typed}
                 onChange={(next) => {
-                  setTyped(next);
+                  setTyped(next.replace(/[\s,.]/g, ""));
                   if (result) setResult(null);
                 }}
-                length={current.word.length}
+                length={current.word.replace(/[\s,.]/g, "").length}
                 disabled={Boolean(result)}
                 state={result ? (result.correct ? "correct" : "wrong") : "idle"}
                 autoFocus

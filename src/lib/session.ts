@@ -5,10 +5,11 @@
  */
 export const DEFAULT_SESSION = 16;
 
-/** Builds the "/learn" deep link that starts a session for one topic. */
-export function sessionHref(topic: string) {
+/** Builds the "/learn" deep link that starts a session for one topic and optional level. */
+export function sessionHref(topic: string, level?: string, count = DEFAULT_SESSION) {
   const params = new URLSearchParams();
   params.set("topic", topic || "all");
-  params.set("count", String(DEFAULT_SESSION));
+  params.set("count", String(count));
+  if (level && level !== "all") params.set("level", level);
   return `/learn?${params.toString()}`;
 }

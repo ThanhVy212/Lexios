@@ -1,7 +1,7 @@
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { StudyLogModel } from "@/lib/models/StudyLog";
 import { UserProgressModel } from "@/lib/models/UserProgress";
-import { newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
+import { isOnTimeReview, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
 import {
   isProgressCollection,
   type ProgressCollection,
@@ -216,10 +216,9 @@ export async function reviewWordForUser(
     return;
   }
 
-  // A word counts as on time while its scheduled review was already due; the
-  // habit plates must not be farmable by re-answering words ahead of schedule.
-  const dueAt = existing.nextReviewAt ? new Date(existing.nextReviewAt).getTime() : Number.NaN;
-  const onTime = Number.isFinite(dueAt) && dueAt <= Date.now();
+  // A word counts as on-time only when its review was due and answered
+  // within the on-time window (not too early, and not overdue).
+  const onTime = isOnTimeReview(toWordProgress(existing));
 
   const updated = reviewWordProgress(toWordProgress(existing), correct, new Date(), meta);
   await UserProgressModel.updateOne(

@@ -22,7 +22,7 @@ import {
   signOut as signOutRequest,
 } from "@/lib/api";
 import { translate, type Language } from "@/lib/i18n";
-import { isDue, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
+import { isDue, isOnTimeReview, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
 import { longestStreak } from "@/lib/streak";
 import { configureAudio, preloadSfx } from "@/lib/audio";
 import {
@@ -323,10 +323,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             { newWords: 1, correct: correct ? 1 : 0, wrong: correct ? 0 : 1, ...hourPatch() }
           );
         }
-        // Mirrors the server: only an answer given while the word was already
-        // due counts as an on-time review.
-        const dueAt = existing.nextReviewAt ? new Date(existing.nextReviewAt).getTime() : Number.NaN;
-        const onTime = Number.isFinite(dueAt) && dueAt <= Date.now();
+        // Mirrors the server: only an answer given while the word is due
+        // and within its on-time grace window counts toward on-time achievements.
+        const onTime = isOnTimeReview(existing);
         const updated = reviewWordProgress(existing, correct, new Date(), meta);
         return touchLog(
           { ...current, wordProgress: { ...current.wordProgress, [wordId]: updated } },

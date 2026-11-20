@@ -129,3 +129,55 @@ export function sortForReview(records: WordProgress[], now = new Date()) {
       return difficultyScore(b) - difficultyScore(a);
     });
 }
+
+/**
+ * Grace period (in milliseconds) after `nextReviewAt` during which
+ * a review is considered "on time" (đúng hạn).
+ * Beyond this window, the review is considered "overdue" (quá hạn).
+ *
+ * - Vòng 1 (20 phút): Đúng hạn trong vòng 24 giờ kể từ lúc đến hạn (do người dùng thường ôn tập theo ngày). Ngoài 24 giờ là quá hạn.
+ * - Vòng 2 (1 ngày): Đúng hạn trong vòng 24 giờ tiếp theo kể từ lúc đến hạn. Ngoài 24 giờ là quá hạn.
+ * - Vòng 3 (3.5 ngày): Đúng hạn trong vòng 48 giờ (2 ngày) kể từ lúc đến hạn. Ngoài 48 giờ là quá hạn.
+ * - Vòng 4 (7 ngày): Đúng hạn trong vòng 96 giờ (4 ngày) kể từ lúc đến hạn. Ngoài 96 giờ là quá hạn.
+ * - Vòng 5 (30 ngày): Đúng hạn trong vòng 7 ngày (168 giờ) kể từ lúc đến hạn. Ngoài 7 ngày là quá hạn.
+ */
+export function reviewGracePeriodMs(step: number): number {
+  switch (step) {
+    case 1:
+      return 24 * 60 * 60 * 1000;
+    case 2:
+      return 24 * 60 * 60 * 1000;
+    case 3:
+      return 48 * 60 * 60 * 1000;
+    case 4:
+      return 96 * 60 * 60 * 1000;
+    case 5:
+      return 7 * 24 * 60 * 60 * 1000;
+    default:
+      return 24 * 60 * 60 * 1000;
+  }
+}
+
+export type ReviewTiming = "early" | "on-time" | "overdue" | "unknown";
+
+export function getReviewTiming(
+  progress: WordProgress | { nextReviewAt?: string; step?: number } | undefined,
+  now = new Date()
+): ReviewTiming {
+  if (!progress || !progress.nextReviewAt) return "unknown";
+  const dueAt = new Date(progress.nextReviewAt).getTime();
+  if (!Number.isFinite(dueAt)) return "unknown";
+  const nowMs = now.getTime();
+  if (nowMs < dueAt) return "early";
+  const step = progress.step ?? 1;
+  const grace = reviewGracePeriodMs(step);
+  if (nowMs <= dueAt + grace) return "on-time";
+  return "overdue";
+}
+
+export function isOnTimeReview(
+  progress: WordProgress | { nextReviewAt?: string; step?: number } | undefined,
+  now = new Date()
+): boolean {
+  return getReviewTiming(progress, now) === "on-time";
+}

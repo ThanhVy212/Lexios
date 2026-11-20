@@ -302,7 +302,7 @@ export default function HomePage() {
               <h2 className="font-display text-xl font-extrabold text-ink">{t("home.topics")}</h2>
               <p className="text-xs font-medium text-muted">{t("home.topicsDesc")}</p>
             </div>
-            <Link href="/topics" className="text-xs font-extrabold text-primary hover:underline">
+            <Link href="/learn" className="text-xs font-extrabold text-primary hover:underline">
               {t("topics.exploreAll")}
             </Link>
           </div>
@@ -348,7 +348,7 @@ export default function HomePage() {
               .map((key) => (
                 <Link
                   key={key}
-                  href={`/topics?topic=${key}`}
+                  href={`/learn?topic=${key}`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-xs font-bold text-muted transition-colors hover:bg-primary-soft hover:text-primary"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

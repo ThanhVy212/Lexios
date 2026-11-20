@@ -19,13 +19,26 @@ function matches(page: string, pathname: string) {
 }
 
 /**
+ * OAuth2 travels as a full-page navigation, never as a `fetch`, so a 429 JSON
+ * body would leave the user staring at raw text. These paths bounce back to
+ * the sign-in screen with a localized message instead.
+ */
+const BROWSER_AUTH_ROUTES = ["/api/auth/google", "/api/auth/callback/google"];
+
+function isBrowserAuthRoute(pathname: string) {
+  return BROWSER_AUTH_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+}
+
+/**
  * Applies the API rate limit and mirrors the counters as response headers so
  * clients can back off before they are rejected.
  */
 async function rateLimitApi(request: NextRequest) {
-  const tier = resolveRateLimitTier(request.nextUrl.pathname, request.method);
+  const { pathname } = request.nextUrl;
+  const tier = resolveRateLimitTier(pathname, request.method);
   const result = await limitRequest(tier, requestIdentifier(request.headers));
-
   const headers = {
     "X-RateLimit-Limit": String(result.limit),
     "X-RateLimit-Remaining": String(result.remaining),
@@ -33,6 +46,12 @@ async function rateLimitApi(request: NextRequest) {
   };
 
   if (!result.success) {
+    if (isBrowserAuthRoute(pathname)) {
+      const signin = new URL("/signin", request.url);
+      signin.searchParams.set("error", "rate_limited");
+      return NextResponse.redirect(signin);
+    }
+
     return NextResponse.json(
       { error: "rate_limited", retryAfter: result.retryAfter },
       {
