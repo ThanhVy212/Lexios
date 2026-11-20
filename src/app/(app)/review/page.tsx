@@ -21,6 +21,7 @@ import {
   Badge,
   Button,
   Card,
+  CharInput,
   LevelBadge,
   ProgressBar,
   Spinner,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui";
 import {
   GOLDEN_STEPS,
+  getReviewTiming,
   sortForReview,
   stepDelayLabel,
   stepDescription,
@@ -39,9 +41,9 @@ import type { Word } from "@/lib/types";
 import { pronounceWord } from "@/lib/audio";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedWords } from "@/lib/use-meanings";
-import { cn, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
+import { cn, isAnswerCorrect, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
 
-type Direction = "word-meaning" | "meaning-word" | "listen";
+type Direction = "word-meaning" | "meaning-word" | "listen" | "retype";
 
 interface Question {
   word: Word;
@@ -54,7 +56,21 @@ interface Question {
 function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string, { step: number }>): Question[] {
   return words.map((word) => {
     const step = progressMap[word.id]?.step ?? 1;
-    const direction: Direction = step <= 2 ? (Math.random() < 0.55 ? "word-meaning" : "meaning-word") : step === 3 ? "meaning-word" : Math.random() < 0.45 ? "listen" : "word-meaning";
+    let direction: Direction;
+    const rand = Math.random();
+    if (step <= 2) {
+      if (rand < 0.4) direction = "word-meaning";
+      else if (rand < 0.75) direction = "meaning-word";
+      else direction = "retype";
+    } else if (step === 3) {
+      if (rand < 0.35) direction = "meaning-word";
+      else if (rand < 0.7) direction = "retype";
+      else direction = "listen";
+    } else {
+      if (rand < 0.35) direction = "retype";
+      else if (rand < 0.7) direction = "listen";
+      else direction = "word-meaning";
+    }
     const answer = direction === "word-meaning" ? word.meaning : word.word;
     const candidates = uniqueBy(
       pool
@@ -79,6 +95,7 @@ export default function ReviewPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState("");
+  const [typed, setTyped] = useState("");
   const [result, setResult] = useState<"correct" | "wrong" | "">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [starting, setStarting] = useState(false);
@@ -163,6 +180,7 @@ export default function ReviewPage() {
     setQuestions(buildQuestions(localizedDue, pool, progress.wordProgress));
     setIndex(0);
     setSelected("");
+    setTyped("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
     setMode("quiz");
@@ -173,6 +191,7 @@ export default function ReviewPage() {
     if (index + 1 >= questions.length) setMode("done");
     else setIndex(index + 1);
     setSelected("");
+    setTyped("");
     setResult("");
   }, [index, questions.length]);
 
@@ -193,6 +212,28 @@ export default function ReviewPage() {
     },
     [reviewWord]
   );
+
+  const submitRetype = useCallback(() => {
+    const active = currentRef.current;
+    if (!active || resultRef.current) return;
+    const answerText = typed.trim();
+    if (!answerText) return;
+    const correct = isAnswerCorrect(answerText, active.word.word);
+    setSelected(answerText);
+    setResult(correct ? "correct" : "wrong");
+    resultRef.current = correct ? "correct" : "wrong";
+    setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    reviewWord(active.word.id, correct, {
+      level: active.word.level,
+      topic: active.word.topic,
+      word: active.word.word,
+    });
+    if (correct) {
+      playSfx("correct");
+    } else {
+      playSfx("incorrect");
+    }
+  }, [typed, reviewWord]);
 
   useEffect(() => {
     currentRef.current = current;
@@ -242,11 +283,16 @@ export default function ReviewPage() {
   useEffect(() => {
     if (mode !== "quiz") return;
     const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (event.key === "Enter" && resultRef.current) {
+        // CharInput submits its own Enter; letting the window handler run too
+        // would skip the next question whenever the field is still focused.
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
         event.preventDefault();
         nextQuestion();
         return;
       }
+      if (currentRef.current?.direction === "retype") return;
       const position = Number(event.key);
       if (position >= 1 && position <= 4) {
         const option = currentRef.current?.options[position - 1];
@@ -339,39 +385,91 @@ export default function ReviewPage() {
               </div>
             )}
 
-            <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
-              {current.options.map((option, position) => {
-                const isSelected = selected === option;
-                const isAnswer = option === current.answer;
-                const showCorrect = result && isAnswer;
-                const showWrong = result === "wrong" && isSelected && !isAnswer;
-                return (
-                  <button
-                    key={option}
-                    onClick={() => answer(option)}
+            {current.direction === "retype" && (
+              <div className="text-center">
+                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">{t("learn.stepRetype")}</p>
+                <h1 className="mt-2 font-display text-2xl font-extrabold leading-snug text-ink sm:text-3xl">
+                  {current.word.meaning}
+                </h1>
+                <p className="mt-1.5 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
+                <div className="mt-3 flex flex-wrap justify-center items-center gap-2">
+                  <AudioButton word={current.word} label={t("learn.listenBeforeTyping")} />
+                  <AudioButton word={current.word} slow label={t("common.slow")} />
+                  <span className="text-xs font-extrabold text-muted">
+                    {t("learn.charCount", { count: current.word.word.replace(/[\s,.]/g, "").length })}
+                  </span>
+                </div>
+                <div className="mt-5">
+                  <CharInput
+                    value={typed}
+                    onChange={(next) => {
+                      setTyped(next.replace(/[\s,.]/g, ""));
+                      if (result) setResult("");
+                    }}
+                    length={current.word.word.replace(/[\s,.]/g, "").length}
                     disabled={Boolean(result)}
-                    className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition-all active:scale-[0.99] sm:min-h-14 ${
-                      showCorrect
-                        ? "border-mint bg-mint-soft text-[#0f766e]"
-                        : showWrong
-                          ? "animate-shake border-coral bg-coral-soft text-[#b4442a]"
-                          : isSelected
-                            ? "border-primary bg-primary-soft text-primary"
-                            : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-primary-soft/40"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-black/5 text-2xs font-extrabold">
-                        {position + 1}
+                    state={result ? (result === "correct" ? "correct" : "wrong") : "idle"}
+                    autoFocus
+                    onSubmit={() => {
+                      if (result) nextQuestion();
+                      else submitRetype();
+                    }}
+                    label={t("learn.retypePlaceholder")}
+                  />
+                  <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                    <Button
+                      type="button"
+                      disabled={!typed.trim() && !result}
+                      size="lg"
+                      onClick={() => {
+                        if (result) nextQuestion();
+                        else submitRetype();
+                      }}
+                      className="w-full sm:w-auto"
+                    >
+                      {result ? <ArrowRight size={16} /> : <Check size={16} />}
+                      {result ? t("learn.continueNext") : t("learn.submit")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {current.direction !== "retype" && (
+              <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
+                {current.options.map((option, position) => {
+                  const isSelected = selected === option;
+                  const isAnswer = option === current.answer;
+                  const showCorrect = result && isAnswer;
+                  const showWrong = result === "wrong" && isSelected && !isAnswer;
+                  return (
+                    <button
+                      key={option}
+                      onClick={() => answer(option)}
+                      disabled={Boolean(result)}
+                      className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition-all active:scale-[0.99] sm:min-h-14 ${
+                        showCorrect
+                          ? "border-mint bg-mint-soft text-[#0f766e]"
+                          : showWrong
+                            ? "animate-shake border-coral bg-coral-soft text-[#b4442a]"
+                            : isSelected
+                              ? "border-primary bg-primary-soft text-primary"
+                              : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-primary-soft/40"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-black/5 text-2xs font-extrabold">
+                          {position + 1}
+                        </span>
+                        <span className="break-words">{option}</span>
                       </span>
-                      <span className="break-words">{option}</span>
-                    </span>
-                    {showCorrect && <CheckCircle2 size={18} className="shrink-0" />}
-                    {showWrong && <XCircle size={18} className="shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
+                      {showCorrect && <CheckCircle2 size={18} className="shrink-0" />}
+                      {showWrong && <XCircle size={18} className="shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </Card>
 
@@ -383,7 +481,9 @@ export default function ReviewPage() {
             <span className="leading-relaxed">
               {result === "correct"
                 ? t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
-                : t("review.answerWrong", { answer: current.answer })}
+                : current.direction === "retype"
+                  ? t("learn.retypeWrong", { answer: selected || typed, word: current.word.word })
+                  : t("review.answerWrong", { answer: current.answer })}
             </span>
             <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
               {t("learn.continueNext")} <ArrowRight size={14} />
@@ -521,7 +621,14 @@ export default function ReviewPage() {
                       <img src={stepIcon} alt="" loading="lazy" className="h-9 w-9" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold text-ink">{word.word}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-extrabold text-ink">{word.word}</p>
+                        {getReviewTiming(record, now) === "overdue" && (
+                          <span className="rounded-md bg-coral-soft px-1.5 py-0.5 text-2xs font-extrabold text-[#b4442a]">
+                            {t("review.overdue")}
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-xs font-semibold text-muted">{word.meaning}</p>
                     </div>
                     <AudioButton word={word} />

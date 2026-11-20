@@ -61,6 +61,12 @@ const GOAL_OPTIONS = [20, 30, 50, 100];
  */
 const VOICE_TEST_LINE = "Hello! Let's learn vocabulary with Lexio.";
 
+/**
+ * Every cache miss spends an ElevenLabs credit, so the sample button only
+ * fires once per few seconds instead of on every stray tap.
+ */
+const VOICE_TEST_COOLDOWN_SECONDS = 3;
+
 /** One of the three independent volume channels under the daily goal. */
 function VolumeSlider({
   icon: Icon,
@@ -131,6 +137,7 @@ export default function SettingsPage() {
   const [name, setName] = useState(user?.name ?? "");
   const [savingName, setSavingName] = useState(false);
   const [nameSaved, setNameSaved] = useState(false);
+  const [voiceTestCooldown, setVoiceTestCooldown] = useState(0);
 
   useEffect(() => {
     // Adopt the account name once the session probe resolves.
@@ -155,6 +162,14 @@ export default function SettingsPage() {
     document.getElementById("collections")?.scrollIntoView({ block: "start" });
   }, [user]);
 
+  // Countdown for the voice-preview cooldown. One timeout per second keeps the
+  // button label in sync without a permanent interval.
+  useEffect(() => {
+    if (voiceTestCooldown <= 0) return;
+    const timer = window.setTimeout(() => setVoiceTestCooldown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [voiceTestCooldown]);
+
   const saveName = async (event: React.FormEvent) => {
     event.preventDefault();
     const next = name.trim();
@@ -168,6 +183,8 @@ export default function SettingsPage() {
   };
 
   const testVoice = () => {
+    if (voiceTestCooldown > 0) return;
+    setVoiceTestCooldown(VOICE_TEST_COOLDOWN_SECONDS);
     pronounceWord(VOICE_TEST_LINE, {
       settings: {
         accent: settings.accent,
@@ -699,8 +716,17 @@ export default function SettingsPage() {
               <span>{t("settings.speedFast")}</span>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={testVoice} className="mt-4">
-            <Volume2 size={14} /> {t("settings.testVoice")}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={testVoice}
+            disabled={voiceTestCooldown > 0}
+            className="mt-4"
+          >
+            <Volume2 size={14} />{" "}
+            {voiceTestCooldown > 0
+              ? t("settings.testVoiceWait", { seconds: voiceTestCooldown })
+              : t("settings.testVoice")}
           </Button>
         </Card>
 

@@ -8,7 +8,6 @@ import {
   BookOpenText,
   ChevronRight,
   ChevronsLeft,
-  Compass,
   Gamepad2,
   Home,
   Languages,
@@ -44,7 +43,6 @@ const NAV: Array<{
   { href: "/", key: "nav.home", icon: Home },
   { href: "/learn", key: "nav.learn", icon: BookOpenText },
   { href: "/review", key: "nav.review", icon: RotateCcw },
-  { href: "/topics", key: "nav.topics", icon: Compass },
   { href: "/games", key: "nav.games", icon: Gamepad2 },
   { href: "/vocabulary", key: "nav.dictionary", icon: LibraryBig },
   { href: "/progress", key: "nav.progress", icon: BarChart3 },
@@ -70,16 +68,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-
-  // The app is scaled to 95%; the learning screen keeps the full 100% scale.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (pathname === "/learn" || pathname.startsWith("/learn/")) root.dataset.learn = "1";
-    else delete root.dataset.learn;
-    return () => {
-      delete root.dataset.learn;
-    };
-  }, [pathname]);
 
   // Reading storage inside the state initializer would make the first client
   // render disagree with the server HTML, so the saved layout is restored

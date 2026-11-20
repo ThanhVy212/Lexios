@@ -27,11 +27,21 @@ import { Badge, Button, Card, CharInput, ProgressBar, SpeakButton, Spinner } fro
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
-import { cn, normalizeAnswer, posLabel, sample, shuffle } from "@/lib/utils";
+import { cn, normalizeAnswer, posLabel, shuffle } from "@/lib/utils";
 
 export interface GameProps {
   words: Word[];
+  /**
+   * The whole word bank the round was drawn from. Multiple-choice games pull
+   * their wrong options from here — not only from the 20 round words — so a
+   * replay cannot be solved by remembering which options were already shown.
+   */
+  distractorWords?: Word[];
   onExit: () => void;
+  /** Asks the launcher to draw a brand-new set of words for the next round. */
+  onReplay?: () => void;
+  /** True when "play again" launched this round, so timed games can start at once. */
+  autoStart?: boolean;
   /** Which of the nine games is playing — the key of its achievement record. */
   mode: GameMode;
   /** SVG thumbnail for the completion screen hero banner. */
@@ -46,9 +56,41 @@ function shuffleTokens(tokens: string[]) {
   return shuffle(tokens.map((token, index) => ({ id: `${index}-${token}`, token })));
 }
 
-function makeOptions(answer: string, values: string[], count = 4) {
-  const pool = Array.from(new Set(values.filter((value) => value && value !== answer)));
-  return shuffle([answer, ...sample(pool, Math.max(0, count - 1))]);
+/**
+ * Builds the four options of a multiple-choice question. Up to two of the
+ * answer's synonyms lead the distractor list, and the remaining slots are drawn
+ * from the whole word bank instead of this round's 20 questions. Replaying a
+ * game therefore never shows the exact same answer set to eliminate from.
+ */
+function makeChoices(
+  answer: string,
+  bank: string[],
+  synonyms: string[] = [],
+  count = 4
+) {
+  const seen = new Set<string>([answer]);
+  const distractors: string[] = [];
+  const limit = Math.max(0, count - 1);
+
+  // Close synonyms make the question harder without turning every wrong option
+  // into a second correct answer.
+  for (const synonym of shuffle(synonyms)) {
+    if (distractors.length >= Math.min(2, limit)) break;
+    const value = synonym.trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    distractors.push(value);
+  }
+
+  for (const candidate of shuffle(bank)) {
+    if (distractors.length >= limit) break;
+    const value = candidate.trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    distractors.push(value);
+  }
+
+  return shuffle([answer, ...distractors]);
 }
 
 function useQuestionPool(words: Word[]) {
@@ -395,7 +437,7 @@ function buildMemoryCards(words: Word[]): MemoryCard[] {
   );
 }
 
-export function MemoryGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function MemoryGame({ words, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, settings } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -415,6 +457,10 @@ export function MemoryGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
     setMisses(0);
     setLock(false);
   }, [pool, beginRound]);
+
+  // The launcher redraws the words on replay; fall back to the local reset when
+  // the game is rendered on its own.
+  const replay = onReplay ?? reset;
 
   const complete = cards.length > 0 && matched.length === cards.length / 2;
 
@@ -522,7 +568,7 @@ export function MemoryGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
           tone: rankInfo.tone,
           targetHint: t("games.memoryTargetHint"),
         }}
-        onReplay={reset}
+        onReplay={replay}
         onExit={onExit}
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
@@ -577,7 +623,7 @@ export function MemoryGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
 
 /* --------------------------------- Scramble -------------------------------- */
 
-export function ScrambleGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -614,6 +660,8 @@ export function ScrambleGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
     setScore({ correct: 0, wrong: 0 });
     setRemoving(null);
   };
+
+  const replay = onReplay ?? restartRound;
 
   const check = useCallback(
     (selection: number[]) => {
@@ -661,7 +709,7 @@ export function ScrambleGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restartRound}
+        onReplay={replay}
         onExit={onExit}
         emoji="🧩"
         thumbSvg={thumbSvg}
@@ -772,7 +820,7 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function SentenceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -812,6 +860,8 @@ export function SentenceGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
     setScore({ correct: 0, wrong: 0 });
     clear();
   };
+
+  const replay = onReplay ?? restart;
 
   const next = () => {
     clear();
@@ -863,7 +913,7 @@ export function SentenceGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restart}
+        onReplay={replay}
         onExit={onExit}
         emoji="🧱"
         thumbSvg={thumbSvg}
@@ -980,7 +1030,7 @@ export function SentenceGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
 
 /* -------------------------------- Listening -------------------------------- */
 
-export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -991,9 +1041,13 @@ export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gra
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
   const current = pool.length ? pool[round] ?? null : null;
+  const bank = useMemo(
+    () => (distractorWords ?? words).map((word) => word.word),
+    [distractorWords, words]
+  );
   const options = useMemo(
-    () => (current ? makeOptions(current.word, pool.map((word) => word.word)) : []),
-    [current, pool]
+    () => (current ? makeChoices(current.word, bank, current.synonyms) : []),
+    [current, bank]
   );
 
   // Read the word the moment the round appears — no waiting on the audio file.
@@ -1022,6 +1076,8 @@ export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gra
     setScore({ correct: 0, wrong: 0 });
   };
 
+  const replay = onReplay ?? restartRound;
+
   const choose = (option: string) => {
     if (!current || result) return;
     const correct = option === current.word;
@@ -1043,7 +1099,7 @@ export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gra
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restartRound}
+        onReplay={replay}
         onExit={onExit}
         emoji="🎧"
         thumbSvg={thumbSvg}
@@ -1121,7 +1177,7 @@ export function ListeningGame({ words, onExit, mode, thumbSvg, gradientFrom, gra
 
 /* ---------------------------------- Fill ----------------------------------- */
 
-export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -1139,9 +1195,13 @@ export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradient
     if (!current) return "";
     return current.example.replace(new RegExp(escapeRegExp(current.word), "i"), "_____");
   }, [current]);
+  const bank = useMemo(
+    () => (distractorWords ?? words).map((word) => word.word),
+    [distractorWords, words]
+  );
   const options = useMemo(
-    () => (current ? makeOptions(current.word, pool.map((word) => word.word)) : []),
-    [current, pool]
+    () => (current ? makeChoices(current.word, bank, current.synonyms) : []),
+    [current, bank]
   );
 
   const next = () => {
@@ -1159,6 +1219,8 @@ export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradient
     setResult("");
     setScore({ correct: 0, wrong: 0 });
   };
+
+  const replay = onReplay ?? restartRound;
 
   const choose = (option: string) => {
     if (!current || result) return;
@@ -1183,7 +1245,7 @@ export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradient
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restartRound}
+        onReplay={replay}
         onExit={onExit}
         emoji="✏️"
         thumbSvg={thumbSvg}
@@ -1264,7 +1326,7 @@ export function FillGame({ words, onExit, mode, thumbSvg, gradientFrom, gradient
 
 /* ---------------------------------- Speed ---------------------------------- */
 
-export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function SpeedGame({ words, distractorWords, onExit, onReplay, autoStart, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -1275,9 +1337,13 @@ export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradien
   const [flash, setFlash] = useState<"" | "correct" | "wrong">("");
 
   const current = pool.length ? pool[round % pool.length] : null;
+  const bank = useMemo(
+    () => (distractorWords ?? words).map((word) => word.meaning),
+    [distractorWords, words]
+  );
   const options = useMemo(
-    () => (current ? makeOptions(current.meaning, pool.map((word) => word.meaning)) : []),
-    [current, pool]
+    () => (current ? makeChoices(current.meaning, bank) : []),
+    [current, bank]
   );
 
   useEffect(() => {
@@ -1294,14 +1360,25 @@ export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradien
     return () => window.clearInterval(timer);
   }, [running]);
 
-  const start = () => {
+  const start = useCallback(() => {
     beginRound();
     setRunning(true);
     setTimeLeft(60);
     setScore({ correct: 0, wrong: 0 });
     setRound(0);
     setFlash("");
-  };
+  }, [beginRound]);
+
+  const replay = onReplay ?? start;
+
+  // "Play again" already fetched a fresh set, so a timed game can jump straight
+  // into the new round instead of showing the intro card once more.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || !pool.length) return;
+    autoStarted.current = true;
+    start();
+  }, [autoStart, pool.length, start]);
 
   const choose = (option: string) => {
     if (!running || !current) return;
@@ -1325,7 +1402,7 @@ export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradien
         title={t("games.timeUp")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={start}
+        onReplay={replay}
         onExit={onExit}
         emoji="⚡"
         thumbSvg={thumbSvg}
@@ -1398,7 +1475,7 @@ export function SpeedGame({ words, onExit, mode, thumbSvg, gradientFrom, gradien
 
 /* -------------------------------- Spelling --------------------------------- */
 
-export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { logSpelling } = useProgress();
   const { record, finish, restart: beginRound } = useGameSession(mode);
@@ -1444,6 +1521,8 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
     clearCard();
   };
 
+  const replay = onReplay ?? restart;
+
   const next = () => {
     clearCard();
     if (index + 1 < queue.length) setIndex(index + 1);
@@ -1467,16 +1546,21 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
     logSpelling(correct);
   };
 
+  const targetLetters = useMemo(
+    () => (current ? current.word.replace(/[\s,.]/g, "") : ""),
+    [current]
+  );
+
   const revealHint = () => {
     if (!current || result || hintsUsed >= maxHints) return;
     // Always open the leftmost hidden letter, so the first tap reveals the
     // first letter of the word as the hint promises.
-    const open = Array.from({ length: current.word.length }, (_, index) => index).filter(
-      (index) => !revealed[index] && current.word[index] !== " "
+    const open = Array.from({ length: targetLetters.length }, (_, index) => index).filter(
+      (index) => !revealed[index]
     );
     if (!open.length) return;
     const pick = open[0];
-    setRevealed((previous) => ({ ...previous, [pick]: current.word[pick] }));
+    setRevealed((previous) => ({ ...previous, [pick]: targetLetters[pick] }));
     setHintsUsed((previous) => previous + 1);
   };
 
@@ -1490,7 +1574,7 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restart}
+        onReplay={replay}
         onExit={onExit}
         emoji="✍️"
         thumbSvg={thumbSvg}
@@ -1524,7 +1608,7 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
           <div className="min-w-0 flex-1">
             <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("games.listenSpell")}</p>
             <p className="mt-1 font-display text-xl font-extrabold text-ink">
-              {t("games.spellCharCount", { count: current.word.length })}
+              {t("games.spellCharCount", { count: targetLetters.length })}
             </p>
             <p className="text-xs font-bold text-muted">{t("games.tapToHear")}</p>
           </div>
@@ -1534,8 +1618,8 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
         <div className="mt-6">
           <CharInput
             value={value}
-            onChange={setValue}
-            length={current.word.length}
+            onChange={(next) => setValue(next.replace(/[\s,.]/g, ""))}
+            length={targetLetters.length}
             disabled={Boolean(result)}
             state={result || "idle"}
             revealed={revealed}
@@ -1609,7 +1693,7 @@ export function SpellingGame({ words, onExit, mode, thumbSvg, gradientFrom, grad
 
 /* --------------------------------- Choice ---------------------------------- */
 
-export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useQuestionPool(words);
@@ -1620,9 +1704,13 @@ export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
 
   const current = pool.length ? pool[round] ?? null : null;
+  const bank = useMemo(
+    () => (distractorWords ?? words).map((word) => word.meaning),
+    [distractorWords, words]
+  );
   const options = useMemo(
-    () => (current ? makeOptions(current.meaning, pool.map((word) => word.meaning)) : []),
-    [current, pool]
+    () => (current ? makeChoices(current.meaning, bank) : []),
+    [current, bank]
   );
 
   // Read the word as soon as the game/round opens.
@@ -1651,6 +1739,8 @@ export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
     setScore({ correct: 0, wrong: 0 });
   };
 
+  const replay = onReplay ?? restartRound;
+
   const choose = (option: string) => {
     if (!current || result) return;
     const correct = option === current.meaning;
@@ -1675,7 +1765,7 @@ export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restartRound}
+        onReplay={replay}
         onExit={onExit}
         emoji="🧠"
         thumbSvg={thumbSvg}
@@ -1754,7 +1844,7 @@ export function ChoiceGame({ words, onExit, mode, thumbSvg, gradientFrom, gradie
 
 /* --------------------------------- Context --------------------------------- */
 
-export function ContextGame({ words, onExit, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function ContextGame({ words, distractorWords, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -1772,11 +1862,19 @@ export function ContextGame({ words, onExit, mode, thumbSvg, gradientFrom, gradi
     if (!current) return "";
     return current.example.replace(new RegExp(escapeRegExp(current.word), "i"), "_____");
   }, [current]);
-  const options = useMemo(() => {
+  const bank = useMemo(() => {
     if (!current) return [];
-    const sameKind = pool.filter((word) => word.partOfSpeech === current.partOfSpeech).map((word) => word.word);
-    return makeOptions(current.word, sameKind.length >= 4 ? sameKind : pool.map((word) => word.word));
-  }, [current, pool]);
+    const source = distractorWords ?? words;
+    // Same part of speech first, so the choices read like the gap they fill.
+    const sameKind = source
+      .filter((word) => word.partOfSpeech === current.partOfSpeech)
+      .map((word) => word.word);
+    return sameKind.length >= 4 ? sameKind : source.map((word) => word.word);
+  }, [current, distractorWords, words]);
+  const options = useMemo(
+    () => (current ? makeChoices(current.word, bank, current.synonyms) : []),
+    [current, bank]
+  );
 
   const next = () => {
     setSelected("");
@@ -1793,6 +1891,8 @@ export function ContextGame({ words, onExit, mode, thumbSvg, gradientFrom, gradi
     setResult("");
     setScore({ correct: 0, wrong: 0 });
   };
+
+  const replay = onReplay ?? restartRound;
 
   const choose = (option: string) => {
     if (!current || result) return;
@@ -1820,7 +1920,7 @@ export function ContextGame({ words, onExit, mode, thumbSvg, gradientFrom, gradi
         title={t("games.sessionComplete")}
         score={score.correct}
         total={score.correct + score.wrong}
-        onReplay={restartRound}
+        onReplay={replay}
         onExit={onExit}
         emoji="📖"
         thumbSvg={thumbSvg}

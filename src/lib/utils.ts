@@ -119,8 +119,8 @@ export function normalizeAnswer(value: string) {
     .trim()
     .toLowerCase()
     .replace(/[’']/g, "'")
-    .replace(/\s+/g, " ")
-    .replace(/[.!?]+$/g, "");
+    .replace(/[\s,.]+/g, "")
+    .replace(/[!?]+$/g, "");
 }
 
 export function isAnswerCorrect(input: string, expected: string) {

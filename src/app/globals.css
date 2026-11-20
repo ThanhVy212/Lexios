@@ -62,14 +62,11 @@ html {
   scroll-behavior: smooth;
 }
 
-/* One root size for every screen. The whole rem-based UI is scaled down 5% so
-   dense screens fit better, except the learning screen, which keeps the
-   original size (AppShell sets `data-learn` there). */
+/* One root size for every screen: the whole rem-based UI is scaled down 5% so
+   dense screens fit better. The learning screen uses the same scale, so moving
+   between pages never changes the apparent zoom level. */
 html {
   font-size: 95%;
-}
-html[data-learn="1"] {
-  font-size: 100%;
 }
 
 /* iOS zooms the page in when a focused field renders below 16px, and an
