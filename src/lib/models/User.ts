@@ -32,7 +32,7 @@ const SettingsSchema = new Schema(
 
 const UserSchema = new Schema(
   {
-    email: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     /** Empty for Google-only accounts; never selected unless explicitly requested. */
     passwordHash: { type: String, default: "", select: false },
     name: { type: String, default: "", trim: true },
@@ -46,8 +46,5 @@ const UserSchema = new Schema(
   },
   { timestamps: false, versionKey: false }
 );
-
-/** A Google account and a password account must never both own the same address. */
-UserSchema.index({ googleId: 1 }, { sparse: true });
 
 export const UserModel = models.User || model("User", UserSchema);

@@ -38,9 +38,9 @@ import {
 } from "@/lib/schedule";
 import { fetchWords, fetchWordsByIds } from "@/lib/api";
 import type { Word } from "@/lib/types";
-import { pronounceWord } from "@/lib/audio";
+import { pronounceWord, pronounceWordAsync } from "@/lib/audio";
 import { useFocusMode } from "@/lib/use-focus-mode";
-import { useLocalizedWords } from "@/lib/use-meanings";
+import { wordsInLanguage } from "@/lib/word-meaning";
 import { cn, isAnswerCorrect, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
 
 type Direction = "word-meaning" | "meaning-word" | "listen" | "retype";
@@ -142,9 +142,14 @@ export default function ReviewPage() {
     };
   }, [dueKey, dueIds]);
 
-  const dueWords = loadedDueKey === dueKey ? fetchedDueWords : [];
-  // Keep quiz prompts, options and list labels in the selected app language.
-  const localizedDue = useLocalizedWords(dueWords, language);
+  const dueWords = useMemo(
+    () => (loadedDueKey === dueKey ? fetchedDueWords : []),
+    [dueKey, fetchedDueWords, loadedDueKey]
+  );
+  // Quiz prompts, options and list labels come from the language fields stored
+  // on the word record; no translation request is made when the app language
+  // changes.
+  const localizedDue = useMemo(() => wordsInLanguage(dueWords, language), [dueWords, language]);
   const loading = Boolean(dueKey) && loadedDueKey !== dueKey;
 
   const stepCounts = useMemo(() => {
@@ -169,13 +174,13 @@ export default function ReviewPage() {
   const startQuiz = async () => {
     if (!localizedDue.length) return;
     let pool = localizedDue;
-    if (language === "vi") {
-      try {
-        const extra = await fetchWords({ random: true, count: 40, collection: settings.studyCollection });
-        pool = uniqueBy([...localizedDue, ...extra.words], (word) => word.id);
-      } catch {
-        // Offline is fine: the due words alone still make a quiz.
-      }
+    try {
+      const extra = await fetchWords({ random: true, count: 40, collection: settings.studyCollection });
+      // Extra words are only distractors, but they still have to be read in the
+      // same language as the due words.
+      pool = uniqueBy([...localizedDue, ...wordsInLanguage(extra.words, language)], (word) => word.id);
+    } catch {
+      // Offline is fine: the due words alone still make a quiz.
     }
     setQuestions(buildQuestions(localizedDue, pool, progress.wordProgress));
     setIndex(0);
@@ -255,11 +260,34 @@ export default function ReviewPage() {
     });
   }, [mode, current, settings.accent, settings.rate]);
 
-  // After the reverse card is answered, pronounce it so every review round
-  // still finishes with the word being spoken.
+  // After answering, pronounce the word:
+  // - If correct: wait until pronunciation finishes (plus a buffer) before auto-advancing.
+  // - If wrong: pronounce the word so the user hears it, but keep the card open for review.
   useEffect(() => {
-    if (mode !== "quiz" || !current || current.direction !== "meaning-word" || !result) return;
-    pronounceWord(current.word.word, {
+    if (mode !== "quiz" || !current || result !== "correct") return;
+
+    let cancelled = false;
+
+    void pronounceWordAsync(current.word.word, {
+      audioUs: current.word.audioUs,
+      audioUk: current.word.audioUk,
+      settings: { accent: settings.accent, rate: settings.rate },
+      postDelayMs: 500,
+      maxTimeoutMs: 3500,
+    }).then(() => {
+      if (!cancelled) {
+        nextQuestion();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, current, result, settings.accent, settings.rate, nextQuestion]);
+
+  useEffect(() => {
+    if (mode !== "quiz" || !current || result !== "wrong") return;
+    void pronounceWord(current.word.word, {
       audioUs: current.word.audioUs,
       audioUk: current.word.audioUk,
       settings: { accent: settings.accent, rate: settings.rate },
@@ -271,13 +299,6 @@ export default function ReviewPage() {
     if (mode !== "quiz") return;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [index, mode]);
-
-  // A correct answer keeps the flow moving without an extra tap.
-  useEffect(() => {
-    if (mode !== "quiz" || result !== "correct") return;
-    const timer = window.setTimeout(() => nextQuestion(), 900);
-    return () => window.clearTimeout(timer);
-  }, [mode, result, nextQuestion]);
 
   // Keyboard: 1-4 pick an answer, Enter continues after the feedback.
   useEffect(() => {

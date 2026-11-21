@@ -440,6 +440,49 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("animate-spin text-primary", className)} size={20} />;
 }
 
+/**
+ * A full loading panel with a message. Used when a screen swaps its content
+ * for a network request, so the user sees what is being prepared instead of an
+ * empty area or a bare spinner.
+ */
+export function LoadingScreen({
+  title,
+  description,
+  className,
+}: {
+  title: string;
+  description?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "flex min-h-[260px] flex-col items-center justify-center rounded-[26px] border border-line/70 bg-paper/80 px-6 py-12 text-center shadow-soft",
+        className
+      )}
+    >
+      <span className="flex h-16 w-16 items-center justify-center rounded-[24px] bg-primary-soft text-primary">
+        <Spinner className="h-7 w-7" />
+      </span>
+      <p className="mt-4 font-display text-lg font-extrabold text-ink">{title}</p>
+      {description && (
+        <p className="mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-muted">{description}</p>
+      )}
+      <span className="mt-5 flex items-center gap-1.5" aria-hidden="true">
+        {[0, 1, 2].map((index) => (
+          <span
+            key={index}
+            className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/50"
+            style={{ animationDelay: `${index * 140}ms` }}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
 export function Segmented<T extends string>({
   options,
   value,

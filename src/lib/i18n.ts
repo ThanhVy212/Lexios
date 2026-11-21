@@ -855,6 +855,11 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["learn.sessionSize", "{count} từ/phiên", "{count} words/session", "每节 {count} 词"],
   ["learn.nextWord", "Từ tiếp theo", "Next word", "下一个单词"],
   ["games.retry", "Thử lại", "Try again", "重试"],
+  ["games.loadingQuestions", "Đang tải danh sách câu hỏi...", "Loading the question list...", "正在加载题目列表..."],
+  ["games.loadingQuestionsDesc", "Đang chuẩn bị bộ từ cho lượt chơi này.", "Preparing the word set for this round.", "正在为本轮准备单词。"],
+  ["games.loadingPool", "Đang tải bộ từ...", "Loading the word set...", "正在加载词库..."],
+  ["learn.loadingWords", "Đang tải danh sách từ...", "Loading the word list...", "正在加载单词列表..."],
+  ["learn.loadingWordsDesc", "Đang chuẩn bị phiên học của bạn.", "Preparing your study session.", "正在准备你的学习会话。"],
 
   // Accounts, sign-in and sign-up
   ["auth.signInTitle", "Chào mừng trở lại", "Welcome back", "欢迎回来"],

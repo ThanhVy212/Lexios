@@ -17,7 +17,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useSettings } from "@/components/providers";
-import { Badge, Button, Card, Segmented, Select } from "@/components/ui";
+import { Badge, Button, Card, Segmented, Select, Spinner } from "@/components/ui";
 import { GameGridSkeleton } from "@/components/skeletons";
 import {
   ChoiceGame,
@@ -36,7 +36,7 @@ import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { fetchWords } from "@/lib/api";
 import type { CollectionScope, Level, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
-import { useLocalizedWords } from "@/lib/use-meanings";
+import { wordsInLanguage } from "@/lib/word-meaning";
 
 /** Every round is a fresh draw of 20 words from the learner's collection. */
 const ROUND_SIZE = 20;
@@ -377,7 +377,9 @@ export default function GamesPage() {
     () => (levelPools ? Object.values(levelPools).flat() : sourceWords),
     [levelPools, sourceWords]
   );
-  const localized = useLocalizedWords(rawWords, language);
+  // Quiz prompts and options read the language fields already stored on each
+  // word record. Nothing is translated or fetched from an outside dictionary.
+  const localized = useMemo(() => wordsInLanguage(rawWords, language), [rawWords, language]);
   const localizedById = useMemo(
     () => new Map(localized.map((word) => [word.id, word])),
     [localized]
@@ -572,7 +574,12 @@ export default function GamesPage() {
       </Card>
 
       {loading ? (
-        <GameGridSkeleton count={6} />
+        <div className="space-y-3">
+          <p role="status" className="flex items-center justify-center gap-2 text-sm font-bold text-muted">
+            <Spinner className="h-4 w-4" /> {t("games.loadingPool")}
+          </p>
+          <GameGridSkeleton count={6} />
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GAMES.map((game) => {

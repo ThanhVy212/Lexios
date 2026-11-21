@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useAchievements } from "@/components/achievements";
 import { useProgress, useSettings } from "@/components/providers";
-import { Badge, Button, Card, CharInput, ProgressBar, SpeakButton, Spinner } from "@/components/ui";
+import { Badge, Button, Card, CharInput, LoadingScreen, ProgressBar, SpeakButton } from "@/components/ui";
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
@@ -1085,6 +1085,11 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
     setResult(correct ? "correct" : "wrong");
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
     record(correct);
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+    });
   };
 
   useNextOnEnter(Boolean(result), next);
@@ -1553,13 +1558,13 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
 
   const revealHint = () => {
     if (!current || result || hintsUsed >= maxHints) return;
-    // Always open the leftmost hidden letter, so the first tap reveals the
-    // first letter of the word as the hint promises.
+    // Reveal a random hidden position, so repeated hints open different
+    // letters instead of always starting at the front of the word.
     const open = Array.from({ length: targetLetters.length }, (_, index) => index).filter(
       (index) => !revealed[index]
     );
     if (!open.length) return;
-    const pick = open[0];
+    const pick = open[Math.floor(Math.random() * open.length)];
     setRevealed((previous) => ({ ...previous, [pick]: targetLetters[pick] }));
     setHintsUsed((previous) => previous + 1);
   };
@@ -1751,6 +1756,11 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
     record(correct);
+    pronounceWord(current.word, {
+      audioUs: current.audioUs,
+      audioUk: current.audioUk,
+      preferTts: true,
+    });
   };
 
   useNextOnEnter(Boolean(result), next);
@@ -2003,9 +2013,11 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
 /* --------------------------------- Helpers --------------------------------- */
 
 export function GameLoading() {
+  const { t } = useSettings();
   return (
-    <div className="flex justify-center py-16">
-      <Spinner />
-    </div>
+    <LoadingScreen
+      title={t("games.loadingQuestions")}
+      description={t("games.loadingQuestionsDesc")}
+    />
   );
 }

@@ -27,9 +27,9 @@ import {
   CharInput,
   EmptyState,
   LevelBadge,
+  LoadingScreen,
   Modal,
   ProgressBar,
-  Spinner,
   SpeakButton,
   TopicBadge,
   WordImage,
@@ -382,6 +382,18 @@ function LearnInner() {
       </button>
     );
   };
+
+  // Choosing a level closes the picker and starts fetching immediately. Keep a
+  // clear loading screen on top of the path so the choice visibly took effect.
+  if (loading) {
+    return (
+      <LoadingScreen
+        className="mx-auto w-full max-w-3xl"
+        title={t("learn.loadingWords")}
+        description={t("learn.loadingWordsDesc")}
+      />
+    );
+  }
 
   if (phase === "path") {
     return (
@@ -870,14 +882,6 @@ function LearnInner() {
         {t("common.pressEnter")} ·{" "}
         <kbd className="rounded-md bg-paper px-1.5 py-0.5 font-mono text-2xs shadow-sm">Enter</kbd>
       </p>
-
-      {loading && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#1d1530]/30 backdrop-blur-sm">
-          <div className="rounded-3xl bg-paper px-8 py-6 shadow-soft">
-            <Spinner />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

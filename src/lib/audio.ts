@@ -149,7 +149,7 @@ function pickVoice(accent: "us" | "uk") {
 
 export function speak(
   text: string,
-  options: { accent?: "us" | "uk"; rate?: number } = {}
+  options: { accent?: "us" | "uk"; rate?: number; onEnded?: () => void } = {}
 ) {
   if (typeof window === "undefined" || !window.speechSynthesis) return false;
   stopAudio();
@@ -161,18 +161,37 @@ export function speak(
   utterance.volume = voiceGain();
   const voice = pickVoice(accent);
   if (voice) utterance.voice = voice;
+  if (options.onEnded) {
+    utterance.onend = () => options.onEnded?.();
+    utterance.onerror = () => options.onEnded?.();
+  }
   window.speechSynthesis.speak(utterance);
   return true;
 }
 
-export function playAudioUrl(url: string) {
+export function playAudioUrl(
+  url: string,
+  options: { onEnded?: () => void } = {}
+) {
   if (typeof window === "undefined") return;
   stopAudio();
   const audio = new Audio(url);
   audio.volume = voiceGain();
   currentAudio = audio;
+
+  if (options.onEnded) {
+    const handleEnd = () => {
+      audio.removeEventListener("ended", handleEnd);
+      audio.removeEventListener("error", handleEnd);
+      options.onEnded?.();
+    };
+    audio.addEventListener("ended", handleEnd, { once: true });
+    audio.addEventListener("error", handleEnd, { once: true });
+  }
+
   audio.play().catch(() => {
     currentAudio = null;
+    options.onEnded?.();
   });
 }
 
@@ -182,7 +201,7 @@ export function playAudioUrl(url: string) {
  */
 export async function playTTS(
   text: string,
-  options: { accent?: "us" | "uk"; rate?: number; voice?: VoiceId } = {}
+  options: { accent?: "us" | "uk"; rate?: number; voice?: VoiceId; onEnded?: () => void } = {}
 ) {
   if (typeof window === "undefined") return false;
   stopAudio();
@@ -212,6 +231,17 @@ export async function playTTS(
   audio.volume = voiceGain();
   audio.playbackRate = rate;
   currentAudio = audio;
+
+  if (options.onEnded) {
+    const handleEnd = () => {
+      audio.removeEventListener("ended", handleEnd);
+      audio.removeEventListener("error", handleEnd);
+      options.onEnded?.();
+    };
+    audio.addEventListener("ended", handleEnd, { once: true });
+    audio.addEventListener("error", handleEnd, { once: true });
+  }
+
   try {
     await audio.play();
     return true;
@@ -229,23 +259,87 @@ export async function pronounceWord(
     settings?: Pick<AppSettings, "accent" | "rate"> & { voice?: VoiceId };
     /** Kept for call-site compatibility; TTS is always preferred now. */
     preferTts?: boolean;
+    onEnded?: () => void;
   } = {}
 ) {
   const accent = options.settings?.accent ?? "us";
   const rate = clampRate(options.settings?.rate ?? 1);
   const voice = options.settings?.voice ?? preferences.voice;
 
+  let endedFired = false;
+  const onEndedOnce = options.onEnded
+    ? () => {
+        if (endedFired) return;
+        endedFired = true;
+        options.onEnded?.();
+      }
+    : undefined;
+
   // Every word goes through the chosen ElevenLabs voice, so the account hears
   // the same speaker everywhere. If the request fails, try the bundled
   // dictionary recording and finally the browser voice.
-  if (await playTTS(word, { accent, voice, rate })) return;
+  if (await playTTS(word, { accent, voice, rate, onEnded: onEndedOnce })) return true;
 
   const audioUrl = accent === "uk" ? options.audioUk : options.audioUs;
   if (audioUrl) {
-    playAudioUrl(audioUrl);
-    return;
+    playAudioUrl(audioUrl, { onEnded: onEndedOnce });
+    return true;
   }
-  speak(word, { accent, rate });
+  return speak(word, { accent, rate, onEnded: onEndedOnce });
+}
+
+/**
+ * Pronounces a word and waits until playback finishes, then waits an additional
+ * postDelayMs (default 450ms) before resolving.
+ * Includes a safety fallback timeout (default 3200ms) so caller flow never hangs
+ * if audio is muted, blocked, or unavailable.
+ */
+export function pronounceWordAsync(
+  word: string,
+  options: {
+    audioUs?: string;
+    audioUk?: string;
+    settings?: Pick<AppSettings, "accent" | "rate"> & { voice?: VoiceId };
+    preferTts?: boolean;
+    postDelayMs?: number;
+    maxTimeoutMs?: number;
+  } = {}
+): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+
+  const postDelayMs = options.postDelayMs ?? 450;
+  const maxTimeoutMs = options.maxTimeoutMs ?? 3200;
+
+  return new Promise((resolve) => {
+    let completed = false;
+    let postTimer: ReturnType<typeof setTimeout> | null = null;
+    let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanupAndResolve = () => {
+      if (completed) return;
+      completed = true;
+      if (postTimer !== null) clearTimeout(postTimer);
+      if (safetyTimer !== null) clearTimeout(safetyTimer);
+      resolve();
+    };
+
+    safetyTimer = setTimeout(cleanupAndResolve, maxTimeoutMs);
+
+    void pronounceWord(word, {
+      audioUs: options.audioUs,
+      audioUk: options.audioUk,
+      settings: options.settings,
+      preferTts: options.preferTts,
+      onEnded: () => {
+        if (completed) return;
+        postTimer = setTimeout(cleanupAndResolve, postDelayMs);
+      },
+    }).then((started) => {
+      if (!started && !completed) {
+        postTimer = setTimeout(cleanupAndResolve, Math.max(800, postDelayMs));
+      }
+    });
+  });
 }
 
 /* ------------------------------------------------------------ sound effects */
