@@ -497,7 +497,10 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["learn.noMisspelled", "Bạn không viết sai từ nào. Tuyệt vời!", "No misspellings. Excellent!", "没有拼写错误，太棒了！"],
   ["learn.newSession", "Phiên học mới", "New session", "新学习阶段"],
   ["learn.pickTopic", "Chọn chủ đề", "Choose a topic", "选择主题"],
-  ["learn.pickLevel", "Chọn cấp độ", "Choose a level", "选择等级"],
+  ["learn.pickLevel", "Chọn gói học", "Choose a study package", "选择学习包"],
+  ["learn.pickLevelsHint", "Chọn một hoặc nhiều cấp độ để tạo gói học vừa sức với bạn.", "Pick one or more levels to build a study package that fits you.", "选择一个或多个级别，组成适合你的学习包。"],
+  ["learn.selectedLevels", "Đã chọn {count} cấp độ · {words} từ", "{count} levels selected · {words} words", "已选 {count} 个级别 · {words} 个单词"],
+  ["learn.startSelected", "Bắt đầu học", "Start studying", "开始学习"],
   ["learn.sessionSize", "Số từ mỗi phiên", "Words per session", "每阶段单词数"],
   ["learn.wordsAvailable", "{count} từ có sẵn", "{count} words available", "可用 {count} 个词"],
   ["learn.noWords", "Không có từ mới phù hợp. Hãy đổi chủ đề hoặc cấp độ.", "No new words match. Try another topic or level.", "没有匹配的新词，请更换主题或等级。"],
@@ -815,7 +818,6 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["games.roundNote", "Mỗi lượt bốc ngẫu nhiên {count} từ", "Each round draws {count} random words", "每局随机抽取 {count} 个单词"],
 
   // Character counting, error review and the redesigned topic rows
-  ["common.spacesNote", "Mỗi lần nhấn phím Space cũng được tính là 1 ký tự.", "Each Space key press also counts as one character.", "每次按空格也计为 1 个字符。"],
   ["learn.reviewActive", "Ôn từ viết sai · Vòng {round}", "Error review · Round {round}", "错词复习 · 第 {round} 轮"],
   ["learn.reviewIntro", "Viết đúng cả {count} từ để kết thúc. Từ còn sai sẽ quay lại vòng sau.", "Spell all {count} words correctly to finish. Anything still wrong returns next round.", "正确拼写全部 {count} 个单词即可结束，仍错误的将进入下一轮。"],
   ["learn.reviewDone", "Đã ôn xong các từ viết sai", "Error review finished", "错词复习已完成"],

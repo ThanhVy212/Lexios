@@ -6,9 +6,15 @@ import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const level = searchParams.get("level") as Level | null;
+  const levels = searchParams
+    .get("levels")
+    ?.split(",")
+    .filter((value): value is Level => LEVELS.includes(value as Level));
   const type = searchParams.get("type") as WordType | null;
   const source = searchParams.get("source") as Source | null;
   const pos = searchParams.get("pos") as PosClass | null;
@@ -20,6 +26,7 @@ export async function GET(request: NextRequest) {
     {
       q: searchParams.get("q") ?? undefined,
       level: level ?? undefined,
+      levels: levels?.length ? levels : undefined,
       topic: searchParams.get("topic") ?? undefined,
       type: type ?? undefined,
       pos: pos ?? undefined,

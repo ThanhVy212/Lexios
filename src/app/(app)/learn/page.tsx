@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Keyboard,
   Layers,
+  Plus,
   RotateCcw,
   Search,
   Target,
@@ -71,15 +72,21 @@ function LearnInner() {
   const [phase, setPhase] = useState<Phase>("path");
 
   const [session, setSession] = useState<Word[]>([]);
+  /** Size of the main pass, kept separate because retry passes replace `session`. */
+  const [sessionSize, setSessionSize] = useState(0);
   const [index, setIndex] = useState(0);
   const [stage, setStage] = useState<Stage>("front");
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<{ correct: boolean; answer: string } | null>(null);
   const [misspelled, setMisspelled] = useState<Misspelled[]>([]);
+  /** 0 is the main pass; every later number is a retry pass of missed words. */
+  const [reviewRound, setReviewRound] = useState(0);
   const [sessionScore, setSessionScore] = useState({ correct: 0, wrong: 0 });
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedTopicForLevel, setSelectedTopicForLevel] = useState<string | null>(null);
+  /** Levels ticked in the level picker, so a session can span a custom package. */
+  const [selectedLevels, setSelectedLevels] = useState<Level[]>([]);
   const [topicLevelCounts, setTopicLevelCounts] = useState<Record<string, number> | null>(null);
   const [loadingLevels, setLoadingLevels] = useState(false);
   const [query, setQuery] = useState("");
@@ -103,6 +110,11 @@ function LearnInner() {
   const linkKey = searchParams.toString();
 
   const counts = wordStats?.byTopic ?? {};
+  const allLevelsSelected = selectedLevels.length === LEVEL_ORDER.length;
+  const selectedWordCount = selectedLevels.reduce(
+    (sum, level) => sum + (topicLevelCounts?.[level] ?? 0),
+    0
+  );
   const current = session[index];
   const learnedCount = Object.keys(progress.wordProgress).length;
   const { meaningOf, ready } = useLocalizedMeanings(session, language);
@@ -114,18 +126,23 @@ function LearnInner() {
   }, []);
 
   const startSession = useCallback(
-    async (topic: string, requested: number, level?: Level | "all") => {
+    async (topic: string, requested: number, levels?: Level[]) => {
       setLoading(true);
       setNotice("");
       setPhase("path");
       try {
+        const selected = levels?.filter(Boolean) ?? [];
+        // A custom package should mix its levels instead of filling the whole
+        // session from the easiest one, so sample across the union. A single
+        // level (or the whole topic) keeps the easiest-first ramp.
+        const mixLevels = selected.length > 1;
         const response = await fetchWords({
           topic,
-          level: level && level !== "all" ? level : undefined,
+          levels: selected.length ? selected : undefined,
           collection: settings.studyCollection,
-          // Easiest levels first so every topic ramps up gradually.
-          sort: "level",
-          count: Math.min(200, Math.max(requested * 6, 80)),
+          sort: mixLevels ? undefined : "level",
+          random: mixLevels,
+          count: mixLevels ? Math.min(200, Math.max(requested * 10, 120)) : undefined,
           limit: 200,
         });
         const fresh = response.words
@@ -137,8 +154,10 @@ function LearnInner() {
           return;
         }
         setSession(fresh);
+        setSessionSize(fresh.length);
         setIndex(0);
         setMisspelled([]);
+        setReviewRound(0);
         setSessionScore({ correct: 0, wrong: 0 });
         resetCard("front");
         setPhase("study");
@@ -157,8 +176,13 @@ function LearnInner() {
     startedKey.current = linkKey;
     if (linkLevel) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      void startSession(linkTopic, linkCount > 0 ? Math.min(200, linkCount) : DEFAULT_SESSION, linkLevel);
+      void startSession(
+        linkTopic,
+        linkCount > 0 ? Math.min(200, linkCount) : DEFAULT_SESSION,
+        linkLevel && linkLevel !== "all" ? [linkLevel] : undefined
+      );
     } else {
+      setSelectedLevels([]);
       setSelectedTopicForLevel(linkTopic);
     }
   }, [linkCount, linkKey, linkLevel, linkTopic, startSession]);
@@ -198,17 +222,29 @@ function LearnInner() {
   }, [selectedTopicForLevel, settings.studyCollection]);
 
   /**
-   * One pass, one count. A word is shown once, answered once, and the session
-   * ends; there is no error round to replay and no way to farm the counters.
+   * Finishes the current pass. If any word was misspelled, the words from that
+   * pass are queued again as a retry pass; the session only ends once a whole
+   * pass finishes without a single misspelling.
+   *
+   * The main pass keeps the normal card → meaning → spelling flow. Retry
+   * passes jump straight to spelling so every queued word must be typed again.
    */
   const goNext = useCallback(() => {
     if (index + 1 < session.length) {
       setIndex(index + 1);
-      resetCard("front");
+      resetCard(reviewRound > 0 ? "retype" : "front");
+      return;
+    }
+    if (misspelled.length > 0) {
+      setSession(misspelled.map((entry) => entry.word));
+      setIndex(0);
+      setMisspelled([]);
+      setReviewRound((round) => round + 1);
+      resetCard("retype");
       return;
     }
     setPhase("done");
-  }, [index, resetCard, session.length]);
+  }, [index, misspelled, resetCard, reviewRound, session.length]);
 
   const submitTyped = useCallback(() => {
     if (!current || !typed.trim() || result) return;
@@ -267,6 +303,8 @@ function LearnInner() {
     setPhase("path");
     setSession([]);
     setIndex(0);
+    setMisspelled([]);
+    setReviewRound(0);
     resetCard("front");
     startedKey.current = "";
     if (typeof window !== "undefined" && window.location.search) {
@@ -274,8 +312,26 @@ function LearnInner() {
     }
   }, [resetCard, router]);
 
-  /** Tapping a topic lets the user pick which word level to study. */
-  const pickTopic = (key: string) => setSelectedTopicForLevel(key);
+  /** Tapping a topic opens the level picker with a clean package selection. */
+  const pickTopic = (key: string) => {
+    setSelectedLevels([]);
+    setSelectedTopicForLevel(key);
+  };
+
+  const toggleLevel = (level: Level) => {
+    setSelectedLevels((current) =>
+      current.includes(level) ? current.filter((item) => item !== level) : [...current, level]
+    );
+  };
+
+  /** Starts the session with the ticked levels; none ticked means the topic picker. */
+  const startSelectedLevels = () => {
+    const targetTopic = selectedTopicForLevel;
+    if (!targetTopic || !selectedLevels.length) return;
+    const levels = [...selectedLevels];
+    setSelectedTopicForLevel(null);
+    void startSession(targetTopic, DEFAULT_SESSION, levels);
+  };
 
   // Pronounce the word the moment a new card appears, synchronized with
   // the exact same voice and audio settings used after typing/replaying.
@@ -503,7 +559,7 @@ function LearnInner() {
                   {t("learn.pickLevel")}
                 </h3>
                 <p className="mt-1 text-xs font-semibold text-muted">
-                  {topicDescription(selectedTopicForLevel, language)}
+                  {t("learn.pickLevelsHint")}
                 </p>
               </div>
 
@@ -512,16 +568,19 @@ function LearnInner() {
                   const levelInfo = LEVELS[lvl];
                   const wordCount = topicLevelCounts ? topicLevelCounts[lvl] ?? 0 : null;
                   const label = language === "en" ? levelInfo.en : language === "zh" ? levelInfo.zh : levelInfo.vi;
+                  const active = selectedLevels.includes(lvl);
                   return (
                     <button
                       key={lvl}
                       type="button"
-                      onClick={() => {
-                        const targetTopic = selectedTopicForLevel;
-                        setSelectedTopicForLevel(null);
-                        void startSession(targetTopic, DEFAULT_SESSION, lvl);
-                      }}
-                      className="card-surface group flex items-center justify-between gap-3 rounded-2xl border border-line p-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary-soft/30 active:scale-[0.99]"
+                      aria-pressed={active}
+                      onClick={() => toggleLevel(lvl)}
+                      className={cn(
+                        "card-surface group flex items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99]",
+                        active
+                          ? "border-primary bg-primary-soft/60 shadow-sm"
+                          : "border-line hover:border-primary/40 hover:bg-primary-soft/30"
+                      )}
                     >
                       <div className="flex items-center gap-3">
                         <LevelBadge level={lvl} />
@@ -538,7 +597,16 @@ function LearnInner() {
                           </p>
                         </div>
                       </div>
-                      <ArrowRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                      <span
+                        className={cn(
+                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          active
+                            ? "border-primary bg-primary text-white"
+                            : "border-line text-muted group-hover:border-primary/40"
+                        )}
+                      >
+                        {active ? <Check size={13} /> : <Plus size={13} />}
+                      </span>
                     </button>
                   );
                 })}
@@ -546,12 +614,14 @@ function LearnInner() {
 
               <button
                 type="button"
-                onClick={() => {
-                  const targetTopic = selectedTopicForLevel;
-                  setSelectedTopicForLevel(null);
-                  void startSession(targetTopic, DEFAULT_SESSION, "all");
-                }}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-cream/70 p-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary-soft/40 active:scale-[0.99]"
+                aria-pressed={allLevelsSelected}
+                onClick={() => setSelectedLevels(allLevelsSelected ? [] : [...LEVEL_ORDER])}
+                className={cn(
+                  "flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99]",
+                  allLevelsSelected
+                    ? "border-primary bg-primary-soft/60"
+                    : "border-line bg-cream/70 hover:border-primary/40 hover:bg-primary-soft/40"
+                )}
               >
                 <div>
                   <p className="font-display text-sm font-extrabold text-ink">{t("common.allLevels")}</p>
@@ -561,8 +631,35 @@ function LearnInner() {
                       : t("learn.stageTopics", { count: 1, size: DEFAULT_SESSION })}
                   </p>
                 </div>
-                <ArrowRight size={16} className="text-muted" />
+                <span
+                  className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                    allLevelsSelected ? "border-primary bg-primary text-white" : "border-line text-muted"
+                  )}
+                >
+                  {allLevelsSelected ? <Check size={13} /> : <Plus size={13} />}
+                </span>
               </button>
+
+              <div className="rounded-2xl bg-cream/70 px-3.5 py-3">
+                {selectedLevels.length > 0 && (
+                  <p className="mb-2 text-xs font-bold text-muted">
+                    {loadingLevels
+                      ? t("common.loading")
+                      : t("learn.selectedLevels", {
+                          count: selectedLevels.length,
+                          words: selectedWordCount,
+                        })}
+                  </p>
+                )}
+                <Button
+                  className="w-full"
+                  disabled={!selectedLevels.length}
+                  onClick={startSelectedLevels}
+                >
+                  <ArrowRight size={16} /> {t("learn.startSelected")}
+                </Button>
+              </div>
 
               <Link
                 href={`/vocabulary?topic=${selectedTopicForLevel}`}
@@ -589,7 +686,7 @@ function LearnInner() {
             </div>
             <h1 className="font-display text-3xl font-extrabold">{t("learn.sessionDone")}</h1>
             <p className="mx-auto mt-2 max-w-md text-sm font-medium text-white/80">
-              {t("learn.sessionDoneDesc", { count: total })}
+              {t("learn.sessionDoneDesc", { count: sessionSize })}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3 p-5">
@@ -625,31 +722,6 @@ function LearnInner() {
             </Link>
           </div>
         </Card>
-
-        {/* A recap only: the missed words are listed, never replayed. */}
-        {misspelled.length > 0 ? (
-          <Card className="p-5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-coral-soft text-[#d95736]">
-                <Keyboard size={17} />
-              </span>
-              <h2 className="font-display text-base font-extrabold text-ink">{t("learn.misspelledSaved")}</h2>
-            </div>
-            <ul className="mt-3 space-y-1.5">
-              {misspelled.map((entry) => (
-                <li
-                  key={entry.word.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream px-3 py-2"
-                >
-                  <span className="font-display text-sm font-extrabold text-ink">{entry.word.word}</span>
-                  <span className="text-2xs font-bold text-[#d95736]">{entry.answer}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : (
-          <p className="text-center text-xs font-bold text-[#178f86]">{t("learn.noMisspelled")}</p>
-        )}
       </div>
     );
   }
@@ -682,6 +754,12 @@ function LearnInner() {
           </span>
         </div>
       </div>
+
+      {reviewRound > 0 && (
+        <p className="flex items-center justify-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.16em] text-primary">
+          <RotateCcw size={12} /> {t("learn.reviewActive", { round: reviewRound })}
+        </p>
+      )}
 
       <ProgressBar value={progressPct} total={100} barClassName="from-mint to-primary" />
 
@@ -738,9 +816,6 @@ function LearnInner() {
                 }}
                 label={t("learn.retypePlaceholder")}
               />
-              <p className="mt-2 hidden items-center gap-1.5 text-2xs font-semibold text-muted sm:flex">
-                <Keyboard size={13} className="shrink-0" /> {t("common.spacesNote")}
-              </p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
                   type="submit"

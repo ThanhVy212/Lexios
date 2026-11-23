@@ -8,8 +8,8 @@ import {
   Check,
   CheckCircle2,
   Flame,
-  Play,
   RotateCcw,
+  Volume2,
   X,
   XCircle,
 } from "lucide-react";
@@ -399,8 +399,8 @@ export default function ReviewPage() {
                   }
                   className="mx-auto mt-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-primary text-white shadow-[0_18px_36px_-18px_rgba(108,76,241,0.9)] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 sm:rounded-[32px]"
                 >
-                  <Play size={30} className="ml-1 sm:hidden" />
-                  <Play size={34} className="ml-1 hidden sm:block" />
+                  <Volume2 size={30} className="sm:hidden" />
+                  <Volume2 size={34} className="hidden sm:block" />
                 </button>
                 <p className="mt-3 text-xs font-semibold text-muted">{t("review.tapToHear")}</p>
               </div>

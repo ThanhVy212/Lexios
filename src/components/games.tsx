@@ -1636,9 +1636,6 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
               else submit();
             }}
           />
-          <p className="mt-2 hidden items-center justify-center gap-1.5 text-2xs font-semibold text-muted sm:flex">
-            <Keyboard size={13} className="shrink-0" /> {t("common.spacesNote")}
-          </p>
         </div>
 
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">

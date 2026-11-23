@@ -150,6 +150,8 @@ export const EMPTY_PROGRESS: ProgressState = { wordProgress: {}, logs: {} };
 export interface WordFilters {
   q?: string;
   level?: Level | "all";
+  /** A custom set of levels, e.g. a study package of A1 + A2 + B1. */
+  levels?: Level[];
   topic?: string;
   type?: WordType | "all";
   pos?: PosClass | "all";

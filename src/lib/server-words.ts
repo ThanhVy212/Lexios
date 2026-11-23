@@ -129,7 +129,8 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
     }
 
     const filter: Record<string, unknown> = {};
-    if (query.level && query.level !== "all") filter.level = query.level;
+    if (query.levels?.length) filter.level = { $in: query.levels };
+    else if (query.level && query.level !== "all") filter.level = query.level;
     if (query.topic && query.topic !== "all") filter.topic = query.topic;
     if (query.type && query.type !== "all") filter.type = query.type;
     if (query.pos && query.pos !== "all") filter.posClass = query.pos;

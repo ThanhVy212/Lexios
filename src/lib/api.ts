@@ -52,6 +52,7 @@ export async function fetchWords(
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.level && params.level !== "all") search.set("level", params.level);
+  if (params.levels?.length) search.set("levels", params.levels.join(","));
   if (params.topic && params.topic !== "all") search.set("topic", params.topic);
   if (params.type && params.type !== "all") search.set("type", params.type);
   if (params.pos && params.pos !== "all") search.set("pos", params.pos);
