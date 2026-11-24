@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Folder, FolderPlus, Loader2, Plus } from "lucide-react";
+import { Check, Folder, Loader2, Plus } from "lucide-react";
+import Link from "next/link";
 import { useAuth, useSettings } from "@/components/providers";
 import { Button, Modal } from "@/components/ui";
-import { createDeck, fetchDecks, updateDeckWords } from "@/lib/api";
+import { fetchDecks, updateDeckWords } from "@/lib/api";
 import type { UserDeck, Word } from "@/lib/types";
 
 interface AddToDeckModalProps {
@@ -22,9 +23,6 @@ export default function AddToDeckModal({ word, isOpen, open, onClose }: AddToDec
   const [loading, setLoading] = useState(true);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
-  const [newDeckName, setNewDeckName] = useState("");
-  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!isVisible || !user) return;
@@ -67,28 +65,6 @@ export default function AddToDeckModal({ word, isOpen, open, onClose }: AddToDec
     }
   };
 
-  const handleCreateAndAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newDeckName.trim() || !word) return;
-
-    setCreating(true);
-    try {
-      const created = await createDeck({
-        name: newDeckName.trim(),
-        wordIds: [word.id],
-      });
-      setDecks((prev) => [created, ...prev]);
-      setNewDeckName("");
-      setIsCreating(false);
-      setNotice(t("decks.addedToDeck", { name: created.name }));
-      setTimeout(() => setNotice(""), 2000);
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Could not create deck");
-    } finally {
-      setCreating(false);
-    }
-  };
-
   return (
     <Modal open={isVisible} onClose={onClose} title={t("decks.addToDeck")}>
       <div className="space-y-4">
@@ -108,92 +84,64 @@ export default function AddToDeckModal({ word, isOpen, open, onClose }: AddToDec
           <div className="flex items-center justify-center py-8">
             <Loader2 size={24} className="animate-spin text-primary" />
           </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
-              {decks.length === 0 && !isCreating ? (
-                <p className="py-4 text-center text-xs font-medium text-muted">
-                  {t("decks.empty")}
-                </p>
-              ) : (
-                decks.map((deck) => {
-                  const hasWord = deck.wordIds?.includes(word.id);
-                  const isOperating = addingId === deck.id;
-
-                  return (
-                    <button
-                      key={deck.id}
-                      type="button"
-                      onClick={() => void handleToggleWord(deck)}
-                      disabled={isOperating}
-                      className={`flex w-full items-center justify-between rounded-xl border p-2.5 text-left transition-all ${
-                        hasWord
-                          ? "border-primary/40 bg-primary-soft/50 text-ink"
-                          : "border-line bg-paper text-muted hover:border-line-hard hover:text-ink"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="h-3 w-3 shrink-0 rounded-full"
-                          style={{ backgroundColor: deck.color || "#6C4CF1" }}
-                        />
-                        <div className="min-w-0 truncate">
-                          <p className="truncate text-xs font-extrabold text-ink">{deck.name}</p>
-                          <p className="text-2xs font-semibold text-muted">
-                            {t("decks.wordsCount", { count: deck.wordIds?.length ?? 0 })}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        {isOperating ? (
-                          <Loader2 size={16} className="animate-spin text-primary" />
-                        ) : hasWord ? (
-                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary text-white">
-                            <Check size={14} />
-                          </span>
-                        ) : (
-                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-line bg-cream text-muted hover:text-ink">
-                            <Plus size={14} />
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {isCreating ? (
-              <form onSubmit={handleCreateAndAdd} className="pt-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    autoFocus
-                    value={newDeckName}
-                    onChange={(e) => setNewDeckName(e.target.value)}
-                    placeholder={t("decks.namePlaceholder")}
-                    className="h-10 flex-1 rounded-xl border border-line bg-paper px-3 text-xs font-semibold text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                  />
-                  <Button type="submit" disabled={creating || !newDeckName.trim()}>
-                    {creating ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                    {t("common.save")}
-                  </Button>
-                  <Button variant="ghost" type="button" onClick={() => setIsCreating(false)}>
-                    {t("common.cancel")}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <Button
-                variant="outline"
-                className="w-full mt-2"
-                onClick={() => setIsCreating(true)}
-              >
-                <FolderPlus size={15} />
-                {t("decks.createAndAdd")}
+        ) : decks.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-6 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/icons/empty-folder.svg" alt="" className="w-32 h-auto" />
+            <p className="text-xs font-medium text-muted">{t("decks.empty")}</p>
+            <Link href="/decks" onClick={onClose}>
+              <Button variant="primary">
+                {t("decks.create")}
               </Button>
-            )}
+            </Link>
+          </div>
+        ) : (
+          <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+            {decks.map((deck) => {
+              const hasWord = deck.wordIds?.includes(word.id);
+              const isOperating = addingId === deck.id;
+
+              return (
+                <button
+                  key={deck.id}
+                  type="button"
+                  onClick={() => void handleToggleWord(deck)}
+                  disabled={isOperating}
+                  className={`flex w-full items-center justify-between rounded-xl border p-2.5 text-left transition-all ${
+                    hasWord
+                      ? "border-primary/40 bg-primary-soft/50 text-ink"
+                      : "border-line bg-paper text-muted hover:border-line-hard hover:text-ink"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: deck.color || "#6C4CF1" }}
+                    />
+                    <div className="min-w-0 truncate">
+                      <p className="truncate text-xs font-extrabold text-ink">{deck.name}</p>
+                      <p className="text-2xs font-semibold text-muted">
+                        {t("decks.wordsCount", { count: deck.wordIds?.length ?? 0 })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isOperating ? (
+                      <Loader2 size={16} className="animate-spin text-primary" />
+                    ) : hasWord ? (
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary text-white">
+                        <Check size={14} />
+                      </span>
+                    ) : (
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-line bg-cream text-muted hover:text-ink">
+                        <Plus size={14} />
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

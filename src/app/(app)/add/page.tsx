@@ -260,45 +260,22 @@ export default function AddWordPage() {
         </header>
 
         <Card className="mx-auto max-w-xl p-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <FolderPlus size={36} />
-          </div>
+          {/* icon */}
+          <img src="/assets/icons/empty-folder.svg" alt="" className="mx-auto w-36 h-auto" />
+
           <h2 className="mt-4 font-display text-xl font-extrabold text-ink">
-            Bạn cần tạo bộ sưu tập trước khi thêm từ
+            {t("add.needDeckTitle")}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-relaxed text-muted">
-            Mỗi từ vựng cá nhân bạn thêm cần thuộc một bộ sưu tập (Deck) để hệ thống có thể lên lịch ôn tập, học ngắt quãng và áp dụng vào trò chơi.
+            {t("add.needDeckDesc")}
           </p>
 
           <div className="mt-6 flex flex-col items-center gap-3">
             <Link href="/decks">
               <Button size="lg">
-                <FolderPlus size={18} /> Đi tới Quản lý bộ sưu tập để tạo deck
+                <FolderPlus size={18} /> {t("add.goToDecks")}
               </Button>
             </Link>
-            <span className="text-2xs font-bold text-muted">hoặc tạo nhanh một bộ sưu tập ngay tại đây</span>
-            <div className="flex w-full max-w-sm items-center gap-2">
-              <input
-                type="text"
-                value={quickDeckName}
-                onChange={(e) => setQuickDeckName(e.target.value)}
-                placeholder="Tên bộ sưu tập (VD: Từ vựng giao tiếp)..."
-                className="h-10 flex-1 rounded-xl border border-line bg-cream px-3 text-xs font-bold text-ink outline-none focus:border-primary"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleQuickCreateDeck();
-                  }
-                }}
-              />
-              <Button
-                type="button"
-                disabled={creatingDeck || !quickDeckName.trim()}
-                onClick={handleQuickCreateDeck}
-              >
-                {creatingDeck ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Tạo
-              </Button>
-            </div>
           </div>
         </Card>
       </div>

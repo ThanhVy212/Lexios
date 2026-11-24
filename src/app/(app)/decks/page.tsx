@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  Download,
   Edit2,
   FileSpreadsheet,
   FileText,
@@ -22,12 +21,9 @@ import {
   Loader2,
   Play,
   Plus,
-  RotateCcw,
   Search,
-  Tag,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import AddToDeckModal from "@/components/AddToDeckModal";
 import EditWordModal from "@/components/EditWordModal";
@@ -734,9 +730,12 @@ export default function DecksPage() {
           ) : filteredDecks.length === 0 ? (
             <Card className="p-12 text-center">
               <EmptyState
-                emoji="📁"
+                icon={
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/assets/icons/empty-folder.svg" alt="" className="mx-auto w-36 h-auto" />
+                }
                 title={t("decks.empty")}
-                description="Tạo bộ sưu tập đầu tiên để gom từ vựng theo chủ đề bạn yêu thích."
+                description={t("decks.emptyDesc")}
                 action={
                   <Button onClick={handleOpenCreate}>
                     <FolderPlus size={16} /> {t("decks.create")}

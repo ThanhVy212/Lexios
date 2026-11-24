@@ -44,6 +44,8 @@ import { pronounceWord, pronounceWordAsync } from "@/lib/audio";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { wordsInLanguage } from "@/lib/word-meaning";
 import { cn, isAnswerCorrect, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
+import CompletionScreen from "@/components/CompletionScreen";
+import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 
 type Direction = "word-meaning" | "meaning-word" | "listen" | "retype";
 
@@ -106,9 +108,11 @@ function ReviewInner() {
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<"correct" | "wrong" | "">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewHistory, setReviewHistory] = useState<GameQuestionReviewItem[]>([]);
   const [starting, setStarting] = useState(false);
   const currentRef = useRef<Question | undefined>(undefined);
   const resultRef = useRef<"" | "correct" | "wrong">("");
+  const sessionStartRef = useRef<number>(Date.now());
 
   // The quiz owns the phone screen; the schedule below keeps the app chrome.
   useFocusMode(mode === "quiz");
@@ -223,6 +227,8 @@ function ReviewInner() {
     setTyped("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
+    setReviewHistory([]);
+    sessionStartRef.current = Date.now();
     setMode("quiz");
     setStarting(false);
   };
@@ -244,6 +250,26 @@ function ReviewInner() {
       setResult(correct ? "correct" : "wrong");
       resultRef.current = correct ? "correct" : "wrong";
       setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+      setReviewHistory((prev) => [
+        ...prev,
+        {
+          id: `${active.word.id}-${Date.now()}`,
+          promptType: active.direction === "listen" ? "audio" : "text",
+          promptText:
+            active.direction === "listen"
+              ? undefined
+              : active.direction === "word-meaning"
+              ? active.word.word
+              : active.word.meaning,
+          audioWord: active.word.word,
+          audioUs: active.word.audioUs,
+          audioUk: active.word.audioUk,
+          userAnswer: option,
+          correctAnswer: active.answer,
+          isCorrect: correct,
+          meaning: active.word.meaning,
+        },
+      ]);
       reviewWord(active.word.id, correct, {
         level: active.word.level,
         topic: active.word.topic,
@@ -263,6 +289,21 @@ function ReviewInner() {
     setResult(correct ? "correct" : "wrong");
     resultRef.current = correct ? "correct" : "wrong";
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    setReviewHistory((prev) => [
+      ...prev,
+      {
+        id: `${active.word.id}-${Date.now()}`,
+        promptType: "audio",
+        promptText: active.word.meaning,
+        audioWord: active.word.word,
+        audioUs: active.word.audioUs,
+        audioUk: active.word.audioUk,
+        userAnswer: answerText,
+        correctAnswer: active.word.word,
+        isCorrect: correct,
+        meaning: active.word.meaning,
+      },
+    ]);
     reviewWord(active.word.id, correct, {
       level: active.word.level,
       topic: active.word.topic,
@@ -551,52 +592,49 @@ function ReviewInner() {
   }
 
   if (mode === "done") {
+    const matchedDeck = userDecks.find((d) => d.id === selectedDeckId);
+    const elapsedMs = Math.max(1000, Date.now() - sessionStartRef.current);
+    const elapsedSec = Math.round(elapsedMs / 1000);
+    const elapsedMinutes = Math.floor(elapsedSec / 60);
+    const remainSec = elapsedSec % 60;
+    const durationLabel =
+      elapsedSec < 60
+        ? `${elapsedSec} giây`
+        : remainSec > 0
+        ? `${elapsedMinutes}p ${remainSec}s`
+        : `${elapsedMinutes} phút`;
+
     return (
-      <div className="mx-auto max-w-2xl py-6">
-        <Card className="overflow-hidden p-0 text-center">
-          <div className="mesh-hero px-6 py-9 text-white">
-            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] bg-white/15 text-5xl backdrop-blur">
-              {accuracy >= 85 ? "🏆" : accuracy >= 60 ? "⭐" : "💪"}
-            </div>
-            <h1 className="font-display text-3xl font-extrabold">{t("review.summary")}</h1>
-            <p className="mx-auto mt-2 max-w-md text-sm font-medium text-white/80">
-              {t("review.doneDesc", { count: score.correct + score.wrong })}
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-3 p-5">
-            <div className="rounded-2xl bg-mint-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-[#178f86]">{score.correct}</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("common.correct")}</p>
-            </div>
-            <div className="rounded-2xl bg-coral-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-[#d95736]">{score.wrong}</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("common.wrong")}</p>
-            </div>
-            <div className="rounded-2xl bg-primary-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-primary">{accuracy}%</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("review.accuracy")}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">
-            <Button
-              onClick={() => {
+      <CompletionScreen
+        type="review"
+        categoryLabel={matchedDeck ? `BỘ TỪ: ${matchedDeck.name.toUpperCase()}` : "ÔN TẬP ĐẾN HẠN"}
+        breadcrumbText={matchedDeck?.name || "Ôn tập"}
+        score={score.correct}
+        total={score.correct + score.wrong}
+        accuracy={accuracy}
+        durationLabel={durationLabel}
+        durationMinutes={Math.max(1, Math.round(elapsedSec / 60))}
+        gameReviewItems={reviewHistory}
+        onPrimaryAction={() => {
+          playSfx("button");
+          setMode("overview");
+        }}
+        primaryActionLabel="Tiếp tục ôn tập"
+        onSecondaryAction={
+          dueWords.length > 0
+            ? () => {
                 playSfx("button");
-                setMode("overview");
-              }}
-            >
-              <RotateCcw size={16} /> {t("review.backToSchedule")}
-            </Button>
-            <Link href="/learn" onClick={() => playSfx("button")}>
-              <Button variant="outline">
-                <BookOpen size={16} /> {t("nav.learn")}
-              </Button>
-            </Link>
-            <Link href="/" onClick={() => playSfx("button")}>
-              <Button variant="outline">{t("nav.home")}</Button>
-            </Link>
-          </div>
-        </Card>
-      </div>
+                void startQuiz();
+              }
+            : undefined
+        }
+        secondaryActionLabel={dueWords.length > 0 ? "Ôn lại lượt này" : undefined}
+        onExit={() => {
+          playSfx("button");
+          setMode("overview");
+        }}
+        exitLabel="Về lịch ôn tập"
+      />
     );
   }
 

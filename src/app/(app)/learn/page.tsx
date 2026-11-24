@@ -47,6 +47,8 @@ import {
   topicInfo,
   topicName,
 } from "@/data/topics";
+import CompletionScreen from "@/components/CompletionScreen";
+import type { LearnedWordReviewItem } from "@/components/ResultReviewView";
 import { fetchDecks, fetchWords } from "@/lib/api";
 import { playSfx, prefetchTTS, pronounceWord } from "@/lib/audio";
 import { DEFAULT_SESSION } from "@/lib/session";
@@ -77,6 +79,8 @@ function LearnInner() {
   const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
   const [activeDeckTitle, setActiveDeckTitle] = useState("");
   const [session, setSession] = useState<Word[]>([]);
+  const [originalSessionWords, setOriginalSessionWords] = useState<Word[]>([]);
+  const [userAnswers, setUserAnswers] = useState<Record<string, { answer: string; isCorrect: boolean }>>({});
   /** Size of the main pass, kept separate because retry passes replace `session`. */
   const [sessionSize, setSessionSize] = useState(0);
   const [index, setIndex] = useState(0);
@@ -93,8 +97,10 @@ function LearnInner() {
   /** Levels ticked in the level picker, so a session can span a custom package. */
   const [selectedLevels, setSelectedLevels] = useState<Level[]>([]);
   const [topicLevelCounts, setTopicLevelCounts] = useState<Record<string, number> | null>(null);
+  const [topicLevelStats, setTopicLevelStats] = useState<Record<string, { total: number; learned: number; completed: boolean }> | null>(null);
   const [loadingLevels, setLoadingLevels] = useState(false);
   const [query, setQuery] = useState("");
+  const sessionStartRef = useRef<number>(Date.now());
 
   // An active card owns the phone screen; the topic picker keeps the app chrome.
   useFocusMode(phase === "study");
@@ -160,12 +166,15 @@ function LearnInner() {
           return;
         }
         setSession(fresh);
+        setOriginalSessionWords(fresh);
+        setUserAnswers({});
         setSessionSize(fresh.length);
         setIndex(0);
         setMisspelled([]);
         setReviewRound(0);
         setSessionScore({ correct: 0, wrong: 0 });
         resetCard("front");
+        sessionStartRef.current = Date.now();
         setPhase("study");
       } catch {
         setNotice(t("error.network"));
@@ -200,12 +209,15 @@ function LearnInner() {
 
         setActiveDeckTitle(deckName || t("nav.decks"));
         setSession(fresh);
+        setOriginalSessionWords(fresh);
+        setUserAnswers({});
         setSessionSize(fresh.length);
         setIndex(0);
         setMisspelled([]);
         setReviewRound(0);
         setSessionScore({ correct: 0, wrong: 0 });
         resetCard("front");
+        sessionStartRef.current = Date.now();
         setPhase("study");
       } catch {
         setNotice(t("error.network"));
@@ -255,30 +267,38 @@ function LearnInner() {
     }
   }, [linkCount, linkKey, linkLevel, linkTopic, startSession]);
 
-  // Load exact word counts per level when a topic's level modal is open. One
-  // one-row query per level reads the filtered `total`, so a large topic can
-  // never hide its C1/C2 words behind a 200-row page.
+  // Load exact word counts and learned status per level when a topic's level modal is open.
   useEffect(() => {
     if (!selectedTopicForLevel) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTopicLevelCounts(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTopicLevelStats(null);
       return;
     }
     let alive = true;
     setLoadingLevels(true);
-    Promise.all(
-      LEVEL_ORDER.map((lvl) =>
-        fetchWords({
-          topic: selectedTopicForLevel,
-          level: lvl,
-          collection: settings.studyCollection,
-          limit: 1,
-        }).then((res) => [lvl, res.total] as const)
-      )
-    )
-      .then((entries) => {
+    fetchWords({
+      topic: selectedTopicForLevel,
+      collection: settings.studyCollection,
+      limit: 500,
+    })
+      .then((res) => {
         if (!alive) return;
-        setTopicLevelCounts(Object.fromEntries(entries));
+        const stats: Record<string, { total: number; learned: number; completed: boolean }> = {};
+        for (const lvl of LEVEL_ORDER) {
+          const lvlWords = res.words.filter((w) => w.level === lvl);
+          const learned = lvlWords.filter((w) => Boolean(progress.wordProgress[w.id])).length;
+          stats[lvl] = {
+            total: lvlWords.length,
+            learned,
+            completed: lvlWords.length > 0 && learned >= lvlWords.length,
+          };
+        }
+        setTopicLevelCounts(
+          Object.fromEntries(LEVEL_ORDER.map((lvl) => [lvl, stats[lvl]?.total ?? 0]))
+        );
+        setTopicLevelStats(stats);
         setLoadingLevels(false);
       })
       .catch(() => {
@@ -287,7 +307,7 @@ function LearnInner() {
     return () => {
       alive = false;
     };
-  }, [selectedTopicForLevel, settings.studyCollection]);
+  }, [progress.wordProgress, selectedTopicForLevel, settings.studyCollection]);
 
   /**
    * Finishes the current pass. If any word was misspelled, the words from that
@@ -323,6 +343,13 @@ function LearnInner() {
     const answer = typed.trim();
     const correct = isAnswerCorrect(answer, current.word);
     setResult({ correct, answer });
+
+    setUserAnswers((prev) => {
+      if (prev[current.id] && !prev[current.id].isCorrect) {
+        return prev;
+      }
+      return { ...prev, [current.id]: { answer, isCorrect: correct } };
+    });
 
     logSpelling(correct);
     setSessionScore((value) => ({
@@ -375,6 +402,8 @@ function LearnInner() {
     setPhase("path");
     setActiveDeckTitle("");
     setSession([]);
+    setOriginalSessionWords([]);
+    setUserAnswers({});
     setIndex(0);
     setMisspelled([]);
     setReviewRound(0);
@@ -401,6 +430,13 @@ function LearnInner() {
   const startSelectedLevels = () => {
     const targetTopic = selectedTopicForLevel;
     if (!targetTopic || !selectedLevels.length) return;
+    const hasUnlearned = selectedLevels.some(
+      (lvl) => !topicLevelStats?.[lvl]?.completed
+    );
+    if (!hasUnlearned) {
+      setNotice("Tất cả các cấp độ bạn chọn đều đã học hết! Vui lòng chọn thêm cấp độ khác chưa học.");
+      return;
+    }
     const levels = [...selectedLevels];
     setSelectedTopicForLevel(null);
     void startSession(targetTopic, DEFAULT_SESSION, levels);
@@ -688,7 +724,10 @@ function LearnInner() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {LEVEL_ORDER.map((lvl) => {
                   const levelInfo = LEVELS[lvl];
-                  const wordCount = topicLevelCounts ? topicLevelCounts[lvl] ?? 0 : null;
+                  const stat = topicLevelStats?.[lvl];
+                  const wordCount = stat ? stat.total : (topicLevelCounts ? topicLevelCounts[lvl] ?? 0 : null);
+                  const isCompleted = stat?.completed ?? false;
+                  const learnedCount = stat?.learned ?? 0;
                   const label = language === "en" ? levelInfo.en : language === "zh" ? levelInfo.zh : levelInfo.vi;
                   const active = selectedLevels.includes(lvl);
                   return (
@@ -696,25 +735,44 @@ function LearnInner() {
                       key={lvl}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => toggleLevel(lvl)}
+                      onClick={() => {
+                        if (isCompleted) {
+                          setNotice(`Cấp độ ${lvl} (${label}) đã học hết toàn bộ ${stat?.total} từ!`);
+                          return;
+                        }
+                        toggleLevel(lvl);
+                      }}
                       className={cn(
                         "card-surface group flex items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99]",
-                        active
+                        isCompleted
+                          ? "border-mint/50 bg-mint-soft/30 hover:bg-mint-soft/50"
+                          : active
                           ? "border-primary bg-primary-soft/60 shadow-sm"
                           : "border-line hover:border-primary/40 hover:bg-primary-soft/30"
                       )}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <LevelBadge level={lvl} />
-                        <div>
-                          <p className="font-display text-sm font-extrabold text-ink">
-                            {lvl} · {label}
-                          </p>
-                          <p className="text-xs font-semibold text-muted">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-display text-sm font-extrabold text-ink truncate">
+                              {lvl} · {label}
+                            </p>
+                            {isCompleted && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-mint-soft border border-mint/40 px-2 py-0.5 text-3xs font-extrabold text-[#178f86]">
+                                <Check size={10} strokeWidth={3} /> Đã học hết
+                              </span>
+                            )}
+                          </div>
+                          <p className={cn("text-xs font-semibold", isCompleted ? "text-[#178f86]" : "text-muted")}>
                             {loadingLevels
                               ? t("common.loading")
                               : wordCount !== null
-                                ? t("learn.wordsAvailable", { count: wordCount })
+                                ? isCompleted
+                                  ? `Đã học hết ${learnedCount}/${wordCount} từ`
+                                  : learnedCount > 0
+                                  ? `${wordCount} từ (đã học ${learnedCount})`
+                                  : t("learn.wordsAvailable", { count: wordCount })
                                 : ""}
                           </p>
                         </div>
@@ -722,46 +780,85 @@ function LearnInner() {
                       <span
                         className={cn(
                           "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                          active
+                          isCompleted
+                            ? "border-[#178f86] bg-mint-soft text-[#178f86]"
+                            : active
                             ? "border-primary bg-primary text-white"
                             : "border-line text-muted group-hover:border-primary/40"
                         )}
                       >
-                        {active ? <Check size={13} /> : <Plus size={13} />}
+                        {isCompleted ? <Check size={13} strokeWidth={3} /> : active ? <Check size={13} /> : <Plus size={13} />}
                       </span>
                     </button>
                   );
                 })}
               </div>
 
-              <button
-                type="button"
-                aria-pressed={allLevelsSelected}
-                onClick={() => setSelectedLevels(allLevelsSelected ? [] : [...LEVEL_ORDER])}
-                className={cn(
-                  "flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99]",
-                  allLevelsSelected
-                    ? "border-primary bg-primary-soft/60"
-                    : "border-line bg-cream/70 hover:border-primary/40 hover:bg-primary-soft/40"
-                )}
-              >
-                <div>
-                  <p className="font-display text-sm font-extrabold text-ink">{t("common.allLevels")}</p>
-                  <p className="text-xs font-semibold text-muted">
-                    {counts[selectedTopicForLevel]
-                      ? t("learn.wordsAvailable", { count: counts[selectedTopicForLevel] })
-                      : t("learn.stageTopics", { count: 1, size: DEFAULT_SESSION })}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
-                    allLevelsSelected ? "border-primary bg-primary text-white" : "border-line text-muted"
-                  )}
-                >
-                  {allLevelsSelected ? <Check size={13} /> : <Plus size={13} />}
-                </span>
-              </button>
+              {(() => {
+                const allWordsTotal = topicLevelStats
+                  ? Object.values(topicLevelStats).reduce((sum, s) => sum + s.total, 0)
+                  : (counts[selectedTopicForLevel] ?? 0);
+                const allWordsLearned = topicLevelStats
+                  ? Object.values(topicLevelStats).reduce((sum, s) => sum + s.learned, 0)
+                  : 0;
+                const isAllCompleted = allWordsTotal > 0 && allWordsLearned >= allWordsTotal;
+                return (
+                  <button
+                    type="button"
+                    aria-pressed={allLevelsSelected}
+                    onClick={() => {
+                      if (isAllCompleted) {
+                        setNotice("Chủ đề này bạn đã học hết toàn bộ từ vựng!");
+                        return;
+                      }
+                      const incompleteLevels = LEVEL_ORDER.filter(
+                        (lvl) => !topicLevelStats?.[lvl]?.completed
+                      );
+                      setSelectedLevels(allLevelsSelected ? [] : incompleteLevels.length > 0 ? incompleteLevels : [...LEVEL_ORDER]);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99]",
+                      isAllCompleted
+                        ? "border-mint/50 bg-mint-soft/30 hover:bg-mint-soft/50"
+                        : allLevelsSelected
+                        ? "border-primary bg-primary-soft/60"
+                        : "border-line bg-cream/70 hover:border-primary/40 hover:bg-primary-soft/40"
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="font-display text-sm font-extrabold text-ink">{t("common.allLevels")}</p>
+                        {isAllCompleted && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-mint-soft border border-mint/40 px-2 py-0.5 text-3xs font-extrabold text-[#178f86]">
+                            <Check size={10} strokeWidth={3} /> Đã học hết
+                          </span>
+                        )}
+                      </div>
+                      <p className={cn("text-xs font-semibold", isAllCompleted ? "text-[#178f86]" : "text-muted")}>
+                        {allWordsTotal
+                          ? isAllCompleted
+                            ? `Đã học hết ${allWordsLearned}/${allWordsTotal} từ`
+                            : allWordsLearned > 0
+                            ? `${allWordsTotal} từ (đã học ${allWordsLearned})`
+                            : t("learn.wordsAvailable", { count: allWordsTotal })
+                          : t("learn.stageTopics", { count: 1, size: DEFAULT_SESSION })}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                        isAllCompleted
+                          ? "border-[#178f86] bg-mint-soft text-[#178f86]"
+                          : allLevelsSelected
+                          ? "border-primary bg-primary text-white"
+                          : "border-line text-muted"
+                      )}
+                    >
+                      {isAllCompleted ? <Check size={13} strokeWidth={3} /> : allLevelsSelected ? <Check size={13} /> : <Plus size={13} />}
+                    </span>
+                  </button>
+                );
+              })()}
 
               <div className="rounded-2xl bg-cream/70 px-3.5 py-3">
                 {selectedLevels.length > 0 && (
@@ -799,63 +896,61 @@ function LearnInner() {
   if (phase === "done") {
     const total = sessionScore.correct + sessionScore.wrong;
     const accuracy = total ? Math.round((sessionScore.correct / total) * 100) : 100;
+    const elapsedMs = Math.max(1000, Date.now() - sessionStartRef.current);
+    const elapsedSec = Math.round(elapsedMs / 1000);
+    const elapsedMinutes = Math.floor(elapsedSec / 60);
+    const remainSec = elapsedSec % 60;
+    const durationLabel =
+      elapsedSec < 60
+        ? `${elapsedSec} giây`
+        : remainSec > 0
+        ? `${elapsedMinutes}p ${remainSec}s`
+        : `${elapsedMinutes} phút`;
+
+    const effectiveWords = originalSessionWords.length > 0 ? originalSessionWords : session;
+    const learnedReviewItems: LearnedWordReviewItem[] = effectiveWords.map((w) => {
+      const typedInfo = userAnswers[w.id];
+      return {
+        id: w.id,
+        word: w,
+        hasTyped: Boolean(typedInfo),
+        userTyped: typedInfo?.answer,
+        isCorrect: typedInfo ? typedInfo.isCorrect : true,
+      };
+    });
+
     return (
-      <div className="mx-auto max-w-2xl space-y-4 py-6">
-        <Card className="overflow-hidden p-0 text-center">
-          <div className="mesh-hero px-6 py-9 text-white">
-            <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-[28px] bg-white/15 text-5xl backdrop-blur">
-              {accuracy >= 90 ? "🏆" : accuracy >= 60 ? "⭐" : "💪"}
-            </div>
-            <h1 className="font-display text-3xl font-extrabold">{t("learn.sessionDone")}</h1>
-            <p className="mx-auto mt-2 max-w-md text-sm font-medium text-white/80">
-              {t("learn.sessionDoneDesc", { count: sessionSize })}
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-3 p-5">
-            <div className="rounded-2xl bg-mint-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-[#178f86]">{sessionScore.correct}</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.spelledRight")}</p>
-            </div>
-            <div className="rounded-2xl bg-coral-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-[#d95736]">{sessionScore.wrong}</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.spelledWrong")}</p>
-            </div>
-            <div className="rounded-2xl bg-primary-soft p-3">
-              <p className="font-display text-2xl font-extrabold text-primary">{accuracy}%</p>
-              <p className="text-2xs font-extrabold uppercase tracking-wider text-muted">{t("learn.spellingAccuracy")}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">
-            {(linkDeck || activeDeckTitle) && (
-              <Link href="/decks" onClick={() => playSfx("button")}>
-                <Button variant="primary">
-                  <Folder size={16} /> Quay lại bộ từ
-                </Button>
-              </Link>
-            )}
-            <Button
-              variant={(linkDeck || activeDeckTitle) ? "outline" : "primary"}
-              onClick={() => {
+      <CompletionScreen
+        type="study"
+        categoryLabel={activeDeckTitle ? `BỘ TỪ: ${activeDeckTitle.toUpperCase()}` : "PHIÊN HỌC 01"}
+        breadcrumbText={activeDeckTitle || "Phiên học 01"}
+        wordsLearned={effectiveWords}
+        learnedReviewItems={learnedReviewItems}
+        score={sessionScore.correct}
+        total={total}
+        accuracy={accuracy}
+        durationLabel={durationLabel}
+        durationMinutes={Math.max(1, Math.round(elapsedSec / 60))}
+        onPrimaryAction={() => {
+          playSfx("button");
+          backToPath();
+        }}
+        primaryActionLabel="Tiếp tục hành trình"
+        onSecondaryAction={
+          linkDeck || activeDeckTitle
+            ? () => {
                 playSfx("button");
-                backToPath();
-              }}
-            >
-              <RotateCcw size={16} /> {t("learn.newSession")}
-            </Button>
-            <Link
-              href={linkDeck ? `/review?deck=${linkDeck}` : "/review"}
-              onClick={() => playSfx("button")}
-            >
-              <Button variant="outline">
-                <CheckCircle2 size={16} /> {t("nav.review")}
-              </Button>
-            </Link>
-            <Link href="/" onClick={() => playSfx("button")}>
-              <Button variant="outline">{t("nav.home")}</Button>
-            </Link>
-          </div>
-        </Card>
-      </div>
+                router.push("/decks");
+              }
+            : undefined
+        }
+        secondaryActionLabel={linkDeck || activeDeckTitle ? "Quay lại bộ từ" : undefined}
+        onExit={() => {
+          playSfx("button");
+          router.push("/");
+        }}
+        exitHref="/"
+      />
     );
   }
 

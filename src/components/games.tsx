@@ -28,6 +28,8 @@ import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
 import { cn, normalizeAnswer, posLabel, shuffle } from "@/lib/utils";
+import CompletionScreen from "@/components/CompletionScreen";
+import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 
 export interface GameProps {
   words: Word[];
@@ -248,13 +250,10 @@ function GameComplete({
   total,
   onReplay,
   onExit,
-  emoji = "🏆",
-  thumbSvg,
-  gradientFrom = "#11131F",
-  gradientTo = "#2d1a6e",
-  rankBadge,
   subtitle,
-  movesStats,
+  gameCategory,
+  missedWords = [],
+  gameReviewItems,
 }: {
   title: string;
   score: number;
@@ -276,146 +275,49 @@ function GameComplete({
     tone?: "gold" | "mint" | "sky" | "coral";
     targetHint?: string;
   };
+  gameCategory?: string;
+  missedWords?: Array<Word | string>;
+  gameReviewItems?: GameQuestionReviewItem[];
 }) {
-  const { t } = useSettings();
-  const pct = total ? Math.round((score / total) * 100) : 0;
-  const isPerfect = pct === 100;
+  const pct = total ? Math.round((score / total) * 100) : 100;
   const isGood = pct >= 70;
 
+  const displayCategory = gameCategory || (title ? title.toUpperCase() : "GHÉP TỪ 02");
+
   return (
-    <div className="mx-auto max-w-lg overflow-hidden rounded-[28px] border border-line/70 bg-paper shadow-soft">
-      {/* Hero banner — dark gradient + illustration (no icon as requested) */}
-      <div
-        className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden p-6 text-center"
-        style={{ background: `linear-gradient(160deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
-      >
-        {/* Decorative stars */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute left-[10%] top-[15%] h-1.5 w-1.5 rounded-full bg-white/30" />
-          <div className="absolute left-[22%] top-[55%] h-1 w-1 rounded-full bg-white/20" />
-          <div className="absolute right-[8%] top-[20%] h-2 w-2 rounded-full bg-white/25" />
-          <div className="absolute right-[25%] top-[65%] h-1 w-1 rounded-full bg-white/15" />
-          <div className="absolute left-[50%] top-[12%] h-1 w-1 rounded-full bg-white/20" />
-        </div>
-
-        {/* SVG art — blurred backdrop */}
-        {thumbSvg && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbSvg} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-20 blur-2xl" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbSvg} alt="" aria-hidden className="absolute right-0 top-0 h-full w-auto max-w-[55%] object-contain opacity-50 drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]" />
-          </>
-        )}
-
-        {/* Optional rank badge */}
-        {rankBadge && (
-          <div className="relative z-10 mb-2">
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm backdrop-blur-md",
-                rankBadge.tone === "gold" && "border border-yellow-400/40 bg-yellow-400/20 text-yellow-300",
-                rankBadge.tone === "mint" && "border border-mint/40 bg-mint/20 text-mint",
-                rankBadge.tone === "sky" && "border border-sky-400/40 bg-sky-400/20 text-sky-300",
-                rankBadge.tone === "coral" && "border border-coral/40 bg-coral/20 text-coral"
-              )}
-            >
-              {rankBadge.label}
-            </span>
-          </div>
-        )}
-
-        <h2 className="relative z-10 font-display text-2xl font-black text-white drop-shadow-md sm:text-3xl">
-          {title}
-        </h2>
-        <p className="relative z-10 mt-1.5 text-sm font-semibold text-white/80 sm:text-base">
-          {subtitle || t("games.scoreLine", { score, total, pct })}
-        </p>
-      </div>
-
-      {/* Stats panel */}
-      <div className="p-5">
-        {movesStats ? (
-          <div className="mb-5 space-y-3">
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl bg-[#f4efe7] px-4 py-3 text-center">
-                <p className="text-2xl font-black text-ink">{movesStats.moves}</p>
-                <p className="mt-0.5 text-2xs font-extrabold uppercase tracking-wider text-muted">
-                  {t("games.movesCount", { count: movesStats.moves })}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  "rounded-2xl px-4 py-3 text-center",
-                  movesStats.tone === "gold" && "bg-yellow-100/70 text-yellow-800",
-                  movesStats.tone === "mint" && "bg-mint-soft text-[#0f766e]",
-                  movesStats.tone === "sky" && "bg-sky-100/80 text-sky-700",
-                  movesStats.tone === "coral" && "bg-coral-soft text-[#d95736]"
-                )}
-              >
-                <p className="text-2xl font-black">{movesStats.rankLabel}</p>
-                <p className="mt-0.5 text-2xs font-extrabold uppercase tracking-wider opacity-75">
-                  {t("games.resultRating")}
-                </p>
-              </div>
-            </div>
-            {movesStats.targetHint && (
-              <p className="rounded-xl bg-cream px-3 py-2 text-center text-xs font-bold text-muted">
-                {movesStats.targetHint}
-              </p>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* Accuracy bar */}
-            <div className="mb-4">
-              <div className="mb-1.5 flex items-center justify-between text-xs font-extrabold">
-                <span className="text-muted">{t("games.accuracy")}</span>
-                <span className={isPerfect ? "text-yellow-600" : isGood ? "text-[#178f86]" : "text-[#d95736]"}>
-                  {pct}%
-                </span>
-              </div>
-              <ProgressBar value={score} total={total || 1} barClassName={isPerfect ? "from-yellow-400 to-amber-500" : isGood ? "from-mint to-primary" : "from-coral to-[#ff4444]"} />
-            </div>
-
-            {/* Score breakdown */}
-            <div className="mb-5 grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl bg-mint-soft px-4 py-3 text-center">
-                <p className="text-2xl font-extrabold text-[#0f766e]">{score}</p>
-                <p className="mt-0.5 text-2xs font-bold text-[#0f766e]/70">{t("games.correctAnswers")}</p>
-              </div>
-              <div className="rounded-2xl bg-coral-soft px-4 py-3 text-center">
-                <p className="text-2xl font-extrabold text-[#d95736]">{Math.max(0, total - score)}</p>
-                <p className="mt-0.5 text-2xs font-bold text-[#d95736]/70">{t("games.wrongAnswers")}</p>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* CTA buttons */}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button
-            className="w-full sm:flex-1"
-            onClick={() => {
-              playSfx("button");
-              onReplay();
-            }}
-          >
-            <RotateCcw size={16} /> {t("games.replay")}
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full sm:flex-1"
-            onClick={() => {
-              playSfx("button");
-              onExit();
-            }}
-          >
-            <ArrowLeft size={16} /> {t("games.chooseOther")}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <CompletionScreen
+      type="game"
+      categoryLabel={displayCategory}
+      breadcrumbText={title || "Trò chơi"}
+      score={score}
+      total={total || 10}
+      accuracy={pct}
+      targetPct={80}
+      missedWords={missedWords}
+      gameReviewItems={gameReviewItems}
+      subtitle={subtitle}
+      onPrimaryAction={() => {
+        playSfx("button");
+        onReplay();
+      }}
+      primaryActionLabel={
+        isGood
+          ? "Chơi vòng tiếp theo"
+          : missedWords.length > 0
+          ? `Ôn lại ${missedWords.length} từ chưa nhớ`
+          : "Thử lại trò chơi"
+      }
+      onSecondaryAction={() => {
+        playSfx("button");
+        onExit();
+      }}
+      secondaryActionLabel={isGood || (gameReviewItems && gameReviewItems.length > 0) ? "Xem lại kết quả" : undefined}
+      onExit={() => {
+        playSfx("button");
+        onExit();
+      }}
+      exitLabel="Về danh sách trò chơi"
+    />
   );
 }
 
@@ -445,7 +347,7 @@ export function MemoryGame({ words, onExit, onReplay, mode, thumbSvg, gradientFr
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
-  const [misses, setMisses] = useState(0);
+  const [, setMisses] = useState(0);
   const [lock, setLock] = useState(false);
 
   const reset = useCallback(() => {
@@ -555,6 +457,19 @@ export function MemoryGame({ words, onExit, onReplay, mode, thumbSvg, gradientFr
   };
 
   if (complete) {
+    const gameReviewItems: GameQuestionReviewItem[] = pool.map((w) => ({
+      id: w.id,
+      promptType: "text",
+      promptText: w.word,
+      audioWord: w.word,
+      audioUs: w.audioUs,
+      audioUk: w.audioUk,
+      userAnswer: w.meaning,
+      correctAnswer: w.meaning,
+      isCorrect: true,
+      meaning: w.meaning,
+    }));
+
     return (
       <GameComplete
         title={t("games.memoryDone")}
@@ -573,6 +488,7 @@ export function MemoryGame({ words, onExit, onReplay, mode, thumbSvg, gradientFr
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={gameReviewItems}
       />
     );
   }
@@ -636,6 +552,7 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
   const [status, setStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [removing, setRemoving] = useState<number | null>(null);
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round] ?? null : null;
   const letters = useMemo(
@@ -658,6 +575,7 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
     setPicked([]);
     setStatus("idle");
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
     setRemoving(null);
   };
 
@@ -673,11 +591,26 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         correct: value.correct + (correct ? 1 : 0),
         wrong: value.wrong + (correct ? 0 : 1),
       }));
+      setReviewItems((prev) => [
+        ...prev,
+        {
+          id: `${current.id}-${round}`,
+          promptType: "text",
+          promptText: `Ghép chữ cái (${current.meaning})`,
+          audioWord: current.word,
+          audioUs: current.audioUs,
+          audioUk: current.audioUk,
+          userAnswer: attempt,
+          correctAnswer: current.word,
+          isCorrect: correct,
+          meaning: current.meaning,
+        },
+      ]);
       record(correct);
       // The answer reveal always says the word — right or wrong.
       pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true });
     },
-    [current, letters, record]
+    [current, letters, record, round]
   );
 
   const pick = (index: number) => {
@@ -715,6 +648,7 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -841,6 +775,7 @@ export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradient
   const [status, setStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [removing, setRemoving] = useState<number | null>(null);
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = queue[index] ?? null;
   const tokens = useMemo(() => (current ? shuffleTokens(current.example.trim().split(/\s+/)) : []), [current]);
@@ -858,6 +793,7 @@ export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradient
     setIndex(0);
     setDone(false);
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
     clear();
   };
 
@@ -879,6 +815,23 @@ export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradient
       correct: value.correct + (correct ? 1 : 0),
       wrong: value.wrong + (correct ? 0 : 1),
     }));
+    if (current) {
+      setReviewItems((prev) => [
+        ...prev,
+        {
+          id: `${current.id}-${index}`,
+          promptType: "text",
+          promptText: `Sắp xếp câu chứa từ: "${current.word}"`,
+          audioWord: current.word,
+          audioUs: current.audioUs,
+          audioUk: current.audioUk,
+          userAnswer: attempt,
+          correctAnswer: answer,
+          isCorrect: correct,
+          meaning: current.meaning,
+        },
+      ]);
+    }
     // One answer, one count: a wrong sentence is never replayed in this round.
     record(correct);
     if (current) {
@@ -919,6 +872,7 @@ export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1039,6 +993,7 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round] ?? null : null;
   const bank = useMemo(
@@ -1074,6 +1029,7 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
     setSelected("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
   };
 
   const replay = onReplay ?? restartRound;
@@ -1084,6 +1040,20 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
     setSelected(option);
     setResult(correct ? "correct" : "wrong");
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${round}`,
+        promptType: "audio",
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: option,
+        correctAnswer: current.word,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     record(correct);
     pronounceWord(current.word, {
       audioUs: current.audioUs,
@@ -1110,6 +1080,7 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1194,6 +1165,7 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round] ?? null : null;
   const blanked = useMemo(() => {
@@ -1223,6 +1195,7 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
     setSelected("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
   };
 
   const replay = onReplay ?? restartRound;
@@ -1233,6 +1206,21 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
     setSelected(option);
     setResult(correct ? "correct" : "wrong");
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${round}`,
+        promptType: "text",
+        promptText: blanked,
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: option,
+        correctAnswer: current.word,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     record(correct);
     // Audio feedback for the completed sentence.
     pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk });
@@ -1256,6 +1244,7 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1340,6 +1329,7 @@ export function SpeedGame({ words, distractorWords, onExit, onReplay, autoStart,
   const [round, setRound] = useState(0);
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [flash, setFlash] = useState<"" | "correct" | "wrong">("");
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round % pool.length] : null;
   const bank = useMemo(
@@ -1372,6 +1362,7 @@ export function SpeedGame({ words, distractorWords, onExit, onReplay, autoStart,
     setScore({ correct: 0, wrong: 0 });
     setRound(0);
     setFlash("");
+    setReviewItems([]);
   }, [beginRound]);
 
   const replay = onReplay ?? start;
@@ -1389,6 +1380,21 @@ export function SpeedGame({ words, distractorWords, onExit, onReplay, autoStart,
     if (!running || !current) return;
     const correct = option === current.meaning;
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${round}`,
+        promptType: "text",
+        promptText: current.word,
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: option,
+        correctAnswer: current.meaning,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     setFlash(correct ? "correct" : "wrong");
     record(correct);
     setRound((value) => value + 1);
@@ -1413,6 +1419,7 @@ export function SpeedGame({ words, distractorWords, onExit, onReplay, autoStart,
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1492,6 +1499,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
   const [value, setValue] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
   const [revealed, setRevealed] = useState<Record<number, string>>({});
   const [hintsUsed, setHintsUsed] = useState(0);
 
@@ -1523,6 +1531,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
     setIndex(0);
     setDone(false);
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
     clearCard();
   };
 
@@ -1547,6 +1556,21 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
       correct: previous.correct + (correct ? 1 : 0),
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${index}`,
+        promptType: "audio",
+        promptText: current.meaning,
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: attempt,
+        correctAnswer: current.word,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     record(correct);
     logSpelling(correct);
   };
@@ -1585,6 +1609,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1704,6 +1729,7 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round] ?? null : null;
   const bank = useMemo(
@@ -1739,6 +1765,7 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
     setSelected("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
   };
 
   const replay = onReplay ?? restartRound;
@@ -1752,6 +1779,21 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
       correct: previous.correct + (correct ? 1 : 0),
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${round}`,
+        promptType: "text",
+        promptText: current.word,
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: option,
+        correctAnswer: current.meaning,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     record(correct);
     pronounceWord(current.word, {
       audioUs: current.audioUs,
@@ -1778,6 +1820,7 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }
@@ -1863,6 +1906,7 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
 
   const current = pool.length ? pool[round] ?? null : null;
   const blanked = useMemo(() => {
@@ -1897,6 +1941,7 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
     setSelected("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
+    setReviewItems([]);
   };
 
   const replay = onReplay ?? restartRound;
@@ -1910,6 +1955,21 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
       correct: previous.correct + (correct ? 1 : 0),
       wrong: previous.wrong + (correct ? 0 : 1),
     }));
+    setReviewItems((prev) => [
+      ...prev,
+      {
+        id: `${current.id}-${round}`,
+        promptType: "text",
+        promptText: blanked,
+        audioWord: current.word,
+        audioUs: current.audioUs,
+        audioUk: current.audioUk,
+        userAnswer: option,
+        correctAnswer: current.word,
+        isCorrect: correct,
+        meaning: current.meaning,
+      },
+    ]);
     record(correct);
     // Read the full example sentence out loud after the answer.
     pronounceWord(current.example, { preferTts: true });
@@ -1933,6 +1993,7 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
         thumbSvg={thumbSvg}
         gradientFrom={gradientFrom}
         gradientTo={gradientTo}
+        gameReviewItems={reviewItems}
       />
     );
   }

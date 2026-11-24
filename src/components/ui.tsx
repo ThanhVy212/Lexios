@@ -417,18 +417,24 @@ export function Modal({
 
 export function EmptyState({
   emoji = "🌱",
+  icon,
   title,
   description,
   action,
 }: {
   emoji?: string;
+  icon?: ReactNode;
   title: string;
   description?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-[26px] border border-dashed border-line bg-paper/70 px-6 py-14 text-center">
-      <div className="mb-4 text-5xl">{emoji}</div>
+      {icon ? (
+        <div className="mb-4">{icon}</div>
+      ) : (
+        <div className="mb-4 text-5xl">{emoji}</div>
+      )}
       <h3 className="font-display text-xl font-extrabold text-ink">{title}</h3>
       {description && <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
