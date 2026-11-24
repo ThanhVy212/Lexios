@@ -1,0 +1,136 @@
+# Security baseline
+
+Date: 2026-11-24
+
+Branch: `security/hardening`
+
+Baseline tag: `security-baseline-2026-11-24`
+
+## Environment
+
+| Tool       | Version  |
+| ---------- | -------- |
+| Node.js    | v24.18.0 |
+| npm        | 12.0.2   |
+| Next.js    | 16.4.6   |
+| TypeScript | 5.x      |
+
+## Baseline check results
+
+| Check                          | Result  | Notes                                                                 |
+| ------------------------------ | ------- | --------------------------------------------------------------------- |
+| `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
+| `npm run build`                | Pass    | Production build succeeds.                                            |
+| `npm test`                     | Pass    | 7 tests in 1 file (Vitest 5.1.1).                                      |
+| `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
+| `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
+| `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
+| `npm audit --omit=dev`         | Warning | 2 moderate vulnerabilities (`exceljs` -> `uuid < 11.1.1`).            |
+| `npm audit` (including dev)    | Warning | Moderate `minimatch` / ESLint tooling findings in addition to above.  |
+
+### Lint baseline
+
+The lint failures pre-date remediation work and are not caused by security
+changes. They are concentrated in React hooks rules (state updates inside
+effects, ref access during render) in files such as:
+
+- `src/app/(app)/learn/page.tsx`
+- `src/app/(app)/review/page.tsx`
+- `src/app/(app)/admin/reports/page.tsx`
+- `src/app/(app)/add/page.tsx`
+- `src/components/AdminWordEditorModal.tsx`
+- `src/components/EditWordModal.tsx`
+
+While the lint check is red, CI does not fail on lint yet. Fixing these issues is
+tracked separately from security remediation so that security commits stay
+small and reviewable.
+
+### Build note
+
+`next build` warns that it found `package-lock.json` in `C:\Users\145NTMK`
+(outside this Git repository) and suggests setting `outputFileTracingRoot`.
+The project lockfile is present and correct in the repository root; the warning
+comes from a stray lockfile in the user home directory.
+
+## Phase 0 preparation
+
+Phase 0 added the safety net for the remediation work:
+
+- Created branch `security/hardening` and tag
+  `security-baseline-2026-11-24`.
+- Added Vitest 5.1.1 with `vitest.config.mts` and initial tests in
+  `src/lib/__tests__/utils.test.ts`.
+- Upgraded `@types/node` to `^24.19.2` to match the Node.js 24 runtime and
+  satisfy Vitest peer requirements.
+- Added `scripts/security-check.mjs` with repository hygiene, tracked-secret
+  file, and secret-pattern checks. `--full` also runs the production dependency
+  audit and fails only on high or critical findings.
+- Added `SECURITY.md`, `.github/dependabot.yml`, and
+  `.github/workflows/security.yml`.
+- Stopped tracking `.idea/` and added it to `.gitignore`.
+
+Remaining non-blocking baseline issue: two moderate production vulnerabilities
+from `exceljs` / `uuid`. They do not block Phase 0 and will be handled in
+Phase 5.
+
+## Dependency audit detail
+
+Production dependency findings:
+
+- `exceljs@4.4.0` depends on `uuid < 11.1.1` (moderate).
+- No high or critical production findings at baseline time.
+
+Remediation options will be evaluated in a later phase without breaking the
+Excel import/export flows.
+
+## Known security findings from the audit
+
+The audit identified the following areas for remediation. Each item is mapped to
+a phase in the remediation plan.
+
+### P0 - Critical
+
+- JWT signing uses an insecure secret fallback when `JWT_SECRET` is missing.
+- Upload endpoint accepts unauthenticated writes.
+- Seed endpoint fails open in production-adjacent environments.
+- Missing HTTP security headers.
+
+### P1 - High
+
+- Rate limiting trusts client-supplied forwarding headers.
+- Word update route allows mass assignment of protected fields.
+- User word updates are applied through a raw `$set`.
+- Session cookie flags and refresh-token rotation need hardening.
+- Authentication redirect accepts an unsafe `next` target (open redirect).
+
+### P2 - Medium
+
+- Deck update route passes raw request bodies to the data layer.
+- Public report creation stores user email and needs rate limits and validation.
+- Report listing parameters need bounds and validation.
+- Newly discovered `decks` and `reports` modules need to be included in the
+  remediation scope.
+
+## Remediation phases
+
+| Phase | Scope                                          | Status      |
+| ----- | ---------------------------------------------- | ----------- |
+| 0     | Preparation: branch, baseline, checks, CI      | Complete    |
+| 1     | Authentication and secrets (P0)                | Not started |
+| 2     | API authorization, upload, and seed (P0)       | Not started |
+| 3     | Input validation and mass assignment (P1/P2)   | Not started |
+| 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Not started |
+| 5     | Dependencies, final verification, launch gate  | Not started |
+
+## How to reproduce the baseline
+
+```bash
+git checkout security-baseline-2026-11-24
+npm ci
+npx tsc --noEmit
+npm run build
+npm run lint
+npm audit --omit=dev
+```
+
+Record any deviation from the results above before starting remediation work.
