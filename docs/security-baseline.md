@@ -21,7 +21,7 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 7 tests in 1 file (Vitest 5.1.1).                                      |
+| `npm test`                     | Pass    | 15 tests in 2 files (Vitest 5.1.1).                                    |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
 | `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
@@ -73,6 +73,33 @@ Remaining non-blocking baseline issue: two moderate production vulnerabilities
 from `exceljs` / `uuid`. They do not block Phase 0 and will be handled in
 Phase 5.
 
+## Phase 1 — Auth and secrets
+
+Phase 1 hardens the session layer:
+
+- Removed the hard-coded JWT fallback. `AUTH_JWT_SECRET` is now required at
+  signing time and must be at least 32 bytes and not a known placeholder.
+  Missing or weak secrets fail closed with a server error instead of silently
+  using a public value.
+- Access tokens now carry `iss`, `aud`, and a `token_use: "access"` marker. The
+  verifier requires HS256, the expected issuer/audience, and the marker, so a
+  token minted for another purpose cannot be replayed as an access token.
+- Access-token lifetime is capped at 60 minutes and refresh lifetime at 90 days,
+  even if the environment variables ask for more.
+- Refresh rotation is now atomic: `findOneAndUpdate` accepts the old token hash
+  once, so concurrent exchanges cannot both mint a session and a rotated token
+  cannot be replayed. A new sign-in also revokes the browser's previous refresh
+  session instead of orphaning it.
+- A refresh request that loses a concurrent rotation no longer clears cookies,
+  so another tab's freshly rotated session is not wiped.
+- Session cookies are always `httpOnly`, `SameSite=Lax`, `Priority=High`, and
+  `Secure` in production or when the forwarded protocol is HTTPS. Cookie-mutating
+  auth responses send `Cache-Control: no-store`.
+- The OAuth state cookie uses the same secure-flag detection.
+
+Impact: access tokens issued before this change are rejected. Clients recover
+transparently through the still-valid refresh cookie, or sign in again.
+
 ## Dependency audit detail
 
 Production dependency findings:
@@ -116,7 +143,7 @@ a phase in the remediation plan.
 | Phase | Scope                                          | Status      |
 | ----- | ---------------------------------------------- | ----------- |
 | 0     | Preparation: branch, baseline, checks, CI      | Complete    |
-| 1     | Authentication and secrets (P0)                | Not started |
+| 1     | Authentication and secrets (P0)                | Complete    |
 | 2     | API authorization, upload, and seed (P0)       | Not started |
 | 3     | Input validation and mass assignment (P1/P2)   | Not started |
 | 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Not started |

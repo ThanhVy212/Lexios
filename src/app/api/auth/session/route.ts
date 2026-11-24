@@ -30,6 +30,9 @@ export async function GET(request: Request) {
       setAuthCookies(response, rotated.tokens, request);
       return response;
     }
+    // Another tab may have rotated this token while the request was in flight.
+    // Leave the cookies alone so that tab's fresh session is not wiped.
+    return NextResponse.json({ user: null });
   }
 
   const response = NextResponse.json({ user: null });
