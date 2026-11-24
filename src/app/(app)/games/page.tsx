@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Brain,
+  Check,
   Ear,
+  Folder,
   Gamepad2,
   HelpCircle,
   Keyboard,
@@ -16,7 +19,7 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import { useSettings } from "@/components/providers";
+import { useAuth, useSettings } from "@/components/providers";
 import { Badge, Button, Card, Segmented, Select, Spinner } from "@/components/ui";
 import { GameGridSkeleton } from "@/components/skeletons";
 import {
@@ -33,9 +36,10 @@ import {
   type GameProps,
 } from "@/components/games";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { fetchWords } from "@/lib/api";
-import type { CollectionScope, Level, Word } from "@/lib/types";
+import { fetchDecks, fetchWords } from "@/lib/api";
+import type { CollectionScope, Level, UserDeck, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
+import { cn } from "@/lib/utils";
 import { wordsInLanguage } from "@/lib/word-meaning";
 
 /** Every round is a fresh draw of 20 words from the learner's collection. */
@@ -60,7 +64,7 @@ const RANDOM_LEVEL_QUOTAS: ReadonlyArray<readonly [Level, number]> = [
   ["C2", 2],
 ];
 
-type WordSource = "random" | "learned" | "due";
+type WordSource = "random" | "learned" | "due" | "deck";
 
 type GameId =
   | "memory"
@@ -289,11 +293,17 @@ function buildDistributedRound(
   return seededShuffle(picked, seed + 1_999).slice(0, size);
 }
 
-export default function GamesPage() {
+function GamesInner() {
   const { t, language, settings } = useSettings();
+  const { user } = useAuth();
+  const searchParams = useSearchParams();
+
+  const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
+  const [selectedDeckId, setSelectedDeckId] = useState<string>(searchParams.get("deck") || "");
+
   const [level, setLevel] = useState<Level | "all">("all");
   const [topic, setTopic] = useState("all");
-  const [source, setSource] = useState<WordSource>("random");
+  const [source, setSource] = useState<WordSource>(searchParams.get("deck") ? "deck" : "random");
   const [active, setActive] = useState<GameId | null>(null);
   // Bumped on every game start, so each round draws a different 20 words.
   const [roundSeed, setRoundSeed] = useState(1);
@@ -305,6 +315,30 @@ export default function GamesPage() {
   /** True when the current round came from "play again" (timed games auto-start). */
   const [autoStartRound, setAutoStartRound] = useState(false);
 
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    fetchDecks()
+      .then((res) => {
+        if (!alive) return;
+        setUserDecks(res);
+        const urlDeck = searchParams.get("deck");
+        if (urlDeck) {
+          const found = res.find((d) => d.id === urlDeck);
+          if (found) {
+            setSelectedDeckId(urlDeck);
+            setSource("deck");
+          }
+        } else if (res.length > 0 && !selectedDeckId) {
+          setSelectedDeckId(res[0].id);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, searchParams, selectedDeckId]);
+
   /**
    * `learned` and `due` are progress collections: the server turns them into
    * word ids before sampling, so a source can never silently lose words that
@@ -315,8 +349,31 @@ export default function GamesPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
 
+    if (source === "deck" && selectedDeckId) {
+      setLevelPools(null);
+      fetchWords({
+        deck: selectedDeckId,
+        level: level !== "all" ? level : undefined,
+        limit: 200,
+        random: true,
+        count: RANDOM_POOL,
+      })
+        .then((result) => {
+          if (!alive) return;
+          setSourceWords(result.words);
+          setTotal(result.total);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
+    }
+
     const collection: CollectionScope =
-      source === "random" ? settings.studyCollection : source;
+      source === "random" ? settings.studyCollection : source === "deck" ? "all" : source;
     const base = { topic, collection, limit: 200 };
 
     if (source === "random" && level === "all") {
@@ -371,7 +428,7 @@ export default function GamesPage() {
     return () => {
       alive = false;
     };
-  }, [level, topic, source, settings.studyCollection, roundSeed]);
+  }, [level, topic, source, settings.studyCollection, roundSeed, selectedDeckId]);
 
   const rawWords = useMemo(
     () => (levelPools ? Object.values(levelPools).flat() : sourceWords),
@@ -421,8 +478,11 @@ export default function GamesPage() {
       { value: "random" as const, label: t("games.sourceRandom") },
       { value: "learned" as const, label: t("games.sourceLearned") },
       { value: "due" as const, label: t("games.sourceDue") },
+      ...(userDecks.length > 0
+        ? [{ value: "deck" as const, label: t("nav.decks") }]
+        : []),
     ],
-    [t]
+    [t, userDecks.length]
   );
 
   const topicOptions = useMemo(
@@ -557,6 +617,48 @@ export default function GamesPage() {
             {t("games.source")}
           </p>
           <Segmented options={sourceOptions} value={source} onChange={setSource} />
+
+          {source === "deck" && userDecks.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
+                <Folder size={15} className="text-primary" />
+                <span>{t("decks.selectDeck") || "Chọn bộ sưu tập"}:</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                {userDecks.map((d) => {
+                  const active = selectedDeckId === d.id;
+                  const count = d.wordIds?.length ?? 0;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setSelectedDeckId(d.id)}
+                      className={cn(
+                        "group relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all active:scale-[0.99]",
+                        active
+                          ? "border-primary bg-primary-soft shadow-sm ring-2 ring-primary/20"
+                          : "border-line bg-paper hover:border-line-hard hover:bg-cream"
+                      )}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full shrink-0 shadow-sm transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: d.color || "#6C4CF1" }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className={cn("truncate text-xs font-extrabold", active ? "text-primary" : "text-ink")}>
+                          {d.name}
+                        </p>
+                        <p className="text-2xs font-semibold text-muted">
+                          {count} {t("common.words") || "từ"}
+                        </p>
+                      </div>
+                      {active && <Check size={14} className="text-primary shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream/70 px-3.5 py-2.5">
@@ -646,5 +748,13 @@ export default function GamesPage() {
         </Button>
       </Card>
     </div>
+  );
+}
+
+export default function GamesPage() {
+  return (
+    <Suspense fallback={<GameGridSkeleton count={6} />}>
+      <GamesInner />
+    </Suspense>
   );
 }

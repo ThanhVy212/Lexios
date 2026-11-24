@@ -36,6 +36,87 @@ function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function searchScoreExpression(cleanQ: string, escapedQ: string) {
+  return {
+    $switch: {
+      branches: [
+        {
+          case: { $eq: [{ $toLower: { $ifNull: ["$word", ""] } }, cleanQ] },
+          then: 1,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$word", ""] },
+              regex: `^${escapedQ}`,
+              options: "i",
+            },
+          },
+          then: 2,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$word", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 3,
+        },
+        {
+          case: {
+            $eq: [{ $toLower: { $ifNull: ["$meaning", ""] } }, cleanQ],
+          },
+          then: 4,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$meaning", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 5,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$definition", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 6,
+        },
+        {
+          case: {
+            $or: [
+              {
+                $regexMatch: {
+                  input: { $ifNull: ["$example", ""] },
+                  regex: escapedQ,
+                  options: "i",
+                },
+              },
+              {
+                $regexMatch: {
+                  input: { $ifNull: ["$exampleTranslation", ""] },
+                  regex: escapedQ,
+                  options: "i",
+                },
+              },
+            ],
+          },
+          then: 7,
+        },
+      ],
+      default: 8,
+    },
+  };
+}
+
 function buildMatch(query: AdminWordQuery) {
   const filter: Record<string, unknown> = {};
   if (query.level && query.level !== "all") filter.level = query.level;
@@ -43,7 +124,13 @@ function buildMatch(query: AdminWordQuery) {
   if (query.source && query.source !== "all") filter.source = query.source;
   if (query.q?.trim()) {
     const rx = new RegExp(escapeRegex(query.q.trim()), "i");
-    filter.$or = [{ word: rx }, { meaning: rx }, { definition: rx }, { example: rx }];
+    filter.$or = [
+      { word: rx },
+      { meaning: rx },
+      { definition: rx },
+      { example: rx },
+      { exampleTranslation: rx },
+    ];
   }
   return filter;
 }
@@ -109,21 +196,33 @@ export async function getAdminWords(query: AdminWordQuery = {}): Promise<AdminWo
   const source = scope === "personal" ? personalCollection : dictionaryCollection;
   if (!source) return empty;
 
+  const hasSearch = Boolean(query.q?.trim());
+  const cleanQ = query.q?.trim().toLowerCase() ?? "";
+  const escapedQ = escapeRegex(query.q?.trim() ?? "");
+
   const pipeline = scopePipeline(scope, match);
-  const sort = SORT_MAP[query.sort ?? "newest"] ?? SORT_MAP.newest;
+  const userSort = SORT_MAP[query.sort ?? "newest"] ?? SORT_MAP.newest;
+  const sort = hasSearch ? { __searchScore: 1 as const, ...userSort } : userSort;
+
+  const dataPipeline: Record<string, unknown>[] = [...pipeline];
+  if (hasSearch) {
+    dataPipeline.push({
+      $addFields: {
+        __searchScore: searchScoreExpression(cleanQ, escapedQ),
+      },
+    });
+  }
+  dataPipeline.push(
+    { $sort: sort },
+    { $skip: (page - 1) * limit },
+    { $limit: limit },
+    { $project: { _id: 0, __searchScore: 0 } }
+  );
 
   try {
     const [countRows, rows] = await Promise.all([
       source.aggregate([...pipeline, { $count: "total" }]).toArray(),
-      source
-        .aggregate([
-          ...pipeline,
-          { $sort: sort },
-          { $skip: (page - 1) * limit },
-          { $limit: limit },
-          { $project: { _id: 0 } },
-        ])
-        .toArray(),
+      source.aggregate(dataPipeline).toArray(),
     ]);
 
     const total = (countRows[0]?.total as number | undefined) ?? 0;

@@ -8,13 +8,19 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Edit2,
   Filter,
+  Flag,
+  Folder,
   Layers,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
+import AddToDeckModal from "@/components/AddToDeckModal";
+import EditWordModal from "@/components/EditWordModal";
+import ReportWordModal from "@/components/ReportWordModal";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { Skeleton, WordGridSkeleton } from "@/components/skeletons";
 import {
@@ -27,14 +33,15 @@ import {
   Modal,
   ProgressBar,
   Select,
+  Spinner,
   TopicBadge,
   WordImage,
 } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { deleteWord } from "@/lib/api";
+import { deleteWord, fetchDecks } from "@/lib/api";
 import { playSfx } from "@/lib/audio";
 import { stepDelayLabel, stepInfo } from "@/lib/schedule";
-import { isProgressCollection, type Level, type Word, type WordType } from "@/lib/types";
+import { isProgressCollection, type Level, type UserDeck, type Word, type WordType } from "@/lib/types";
 import { useDebouncedValue, useWords } from "@/lib/use-words";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { posLabel, relativeTime } from "@/lib/utils";
@@ -50,10 +57,16 @@ function VocabularyInner() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [level, setLevel] = useState<Level | "all">((searchParams.get("level") as Level) || "all");
   const [topic, setTopic] = useState(searchParams.get("topic") ?? "all");
+  const [deckId, setDeckId] = useState<string>(searchParams.get("deck") ?? "all");
+  const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
   const [type, setType] = useState<WordType | "all">("all");
   const [sort, setSort] = useState<"az" | "za" | "level" | "newest">("az");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Word | null>(null);
+  const [reportWord, setReportWord] = useState<Word | null>(null);
+  const [deckWord, setDeckWord] = useState<Word | null>(null);
+  const [editingPersonalWord, setEditingPersonalWord] = useState<Word | null>(null);
+  const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [learnedNotice, setLearnedNotice] = useState("");
 
@@ -68,12 +81,27 @@ function VocabularyInner() {
     setPage(1);
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    fetchDecks()
+      .then((res) => {
+        if (!alive) return;
+        setUserDecks(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
   const { words, total, loading, error, hasMore, source, reload } = useWords({
     q: debouncedQ,
     level,
     topic,
     type,
     sort,
+    deck: deckId !== "all" ? deckId : undefined,
     page,
     limit: PAGE_SIZE,
     collection: settings.dictionaryCollection,
@@ -95,17 +123,23 @@ function VocabularyInner() {
     window.setTimeout(() => setLearnedNotice(""), 2600);
   };
 
-  const handleDelete = async (word: Word) => {
-    if (!window.confirm(`${t("vocabulary.deleteConfirm")} (${word.word})`)) return;
+  const handleDelete = (word: Word) => {
+    setWordToDelete(word);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!wordToDelete) return;
     setDeleting(true);
     try {
-      await deleteWord(word.id);
+      await deleteWord(wordToDelete.id);
+      setWordToDelete(null);
       setSelected(null);
       reload();
     } catch {
-      window.alert(t("vocabulary.deleteFailed"));
+      window.alert(t("vocabulary.deleteFailed") || "Không thể xóa từ này.");
+    } finally {
+      setDeleting(false);
     }
-    setDeleting(false);
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -267,6 +301,38 @@ function VocabularyInner() {
           />
         </div>
 
+        {user && userDecks.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5">
+            <span className="text-2xs font-extrabold uppercase tracking-wider text-muted">
+              {t("nav.decks")}:
+            </span>
+            <select
+              value={deckId}
+              onChange={(e) => {
+                setDeckId(e.target.value);
+                setPage(1);
+              }}
+              className="h-8 rounded-xl border border-line bg-cream/70 px-2.5 text-xs font-semibold text-ink outline-none transition focus:border-primary"
+            >
+              <option value="all">{t("common.all")}</option>
+              {userDecks.map((d) => (
+                <option key={d.id} value={d.id}>
+                  📁 {d.name} ({d.wordIds?.length ?? 0})
+                </option>
+              ))}
+            </select>
+            {deckId !== "all" && (
+              <button
+                type="button"
+                onClick={() => setDeckId("all")}
+                className="text-2xs font-bold text-primary hover:underline"
+              >
+                {t("common.reset")}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-muted">
           <span>
             {loading ? t("common.loading") : `${words.length} / ${total.toLocaleString()} ${t("common.words")}`}
@@ -274,13 +340,14 @@ function VocabularyInner() {
               <span className="ml-2 text-[#178f86]">· {t("vocabulary.learnedInPage", { count: learnedCount })}</span>
             )}
           </span>
-          {(q || level !== "all" || topic !== "all" || type !== "all") && (
+          {(q || level !== "all" || topic !== "all" || type !== "all" || deckId !== "all") && (
             <button
               onClick={() => {
                 setQ("");
                 setLevel("all");
                 setTopic("all");
                 setType("all");
+                setDeckId("all");
                 setPage(1);
               }}
               className="inline-flex items-center gap-1 text-primary hover:underline"
@@ -450,10 +517,42 @@ function VocabularyInner() {
                 </Button>
               )}
               {Boolean(user && selected.personal) && (
-                <Button variant="danger" size="sm" onClick={() => handleDelete(selected)} disabled={deleting} className="mt-2 w-full">
-                  <Trash2 size={14} /> {deleting ? t("vocabulary.deleting") : t("vocabulary.deleteWord")}
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingPersonalWord(selected)}
+                    className="mt-2 w-full justify-center"
+                  >
+                    <Edit2 size={14} /> Chỉnh sửa từ này
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={() => handleDelete(selected)} disabled={deleting} className="mt-1.5 w-full">
+                    <Trash2 size={14} /> {deleting ? t("vocabulary.deleting") : t("vocabulary.deleteWord")}
+                  </Button>
+                </>
               )}
+
+              <div className="mt-2.5 flex flex-col gap-1.5">
+                {user && !selected.personal && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-center"
+                    onClick={() => setDeckWord(selected)}
+                  >
+                    <Folder size={14} className="text-primary" /> {t("decks.addToDeck")}
+                  </Button>
+                )}
+                {!selected.personal && (
+                  <button
+                    type="button"
+                    onClick={() => setReportWord(selected)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-line/80 py-2 text-2xs font-extrabold text-muted transition hover:bg-cream hover:text-ink"
+                  >
+                    <Flag size={13} className="text-[#b4442a]" /> {t("report.button")}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -523,6 +622,60 @@ function VocabularyInner() {
                   </Button>
                 </Link>
               </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ReportWordModal
+        word={reportWord}
+        isOpen={Boolean(reportWord)}
+        onClose={() => setReportWord(null)}
+      />
+
+      <EditWordModal
+        open={Boolean(editingPersonalWord)}
+        word={editingPersonalWord}
+        onClose={() => setEditingPersonalWord(null)}
+        onSaved={(updated) => {
+          if (selected?.id === updated.id) setSelected(updated);
+          void reload();
+        }}
+      />
+
+      <AddToDeckModal
+        word={deckWord}
+        isOpen={Boolean(deckWord)}
+        onClose={() => setDeckWord(null)}
+      />
+
+      {/* Confirm Delete Personal Word Modal */}
+      <Modal
+        open={Boolean(wordToDelete)}
+        onClose={() => setWordToDelete(null)}
+        title={t("vocabulary.deleteWord") || "Xác nhận xóa từ"}
+      >
+        {wordToDelete && (
+          <div className="space-y-4">
+            <p className="text-sm font-medium leading-relaxed text-muted">
+              {t("vocabulary.deleteConfirm") ||
+                "Bạn có chắc chắn muốn xóa từ vựng này khỏi danh sách từ của bạn không? Hành động này không thể hoàn tác."}
+            </p>
+            <div className="rounded-2xl border border-line bg-cream p-4">
+              <p className="font-display text-lg font-extrabold text-ink">{wordToDelete.word}</p>
+              <p className="text-sm font-semibold text-muted">{wordToDelete.meaning}</p>
+              {wordToDelete.phoneticUs && (
+                <p className="mt-1 font-mono text-xs font-semibold text-muted">{wordToDelete.phoneticUs}</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setWordToDelete(null)} disabled={deleting}>
+                {t("common.cancel")}
+              </Button>
+              <Button variant="danger" onClick={handleConfirmDelete} disabled={deleting}>
+                {deleting ? <Spinner className="text-white" /> : <Trash2 size={15} />}
+                {deleting ? t("vocabulary.deleting") : (t("common.delete") || "Xóa từ vựng")}
+              </Button>
             </div>
           </div>
         )}

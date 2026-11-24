@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
   Check,
   CheckCircle2,
   Flame,
+  Folder,
   RotateCcw,
   Volume2,
   X,
   XCircle,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { WordRowGridSkeleton } from "@/components/skeletons";
 import { playSfx } from "@/lib/audio";
 import {
@@ -36,8 +38,8 @@ import {
   stepInfo,
   stepTitle,
 } from "@/lib/schedule";
-import { fetchWords, fetchWordsByIds } from "@/lib/api";
-import type { Word } from "@/lib/types";
+import { fetchDecks, fetchWords, fetchWordsByIds } from "@/lib/api";
+import type { UserDeck, Word } from "@/lib/types";
 import { pronounceWord, pronounceWordAsync } from "@/lib/audio";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { wordsInLanguage } from "@/lib/word-meaning";
@@ -84,9 +86,15 @@ function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string,
   });
 }
 
-export default function ReviewPage() {
+function ReviewInner() {
   const { t, language, settings } = useSettings();
   const { progress, reviewWord } = useProgress();
+  const { user } = useAuth();
+  const searchParams = useSearchParams();
+
+  const linkDeck = searchParams.get("deck");
+  const [selectedDeckId, setSelectedDeckId] = useState<string>(linkDeck || "all");
+  const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
 
   const [nowTick, setNowTick] = useState(0);
   const [fetchedDueWords, setFetchedDueWords] = useState<Word[]>([]);
@@ -106,11 +114,38 @@ export default function ReviewPage() {
   useFocusMode(mode === "quiz");
 
   useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    fetchDecks()
+      .then((res) => {
+        if (!alive) return;
+        setUserDecks(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (linkDeck) setSelectedDeckId(linkDeck);
+  }, [linkDeck]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setNowTick((value) => value + 1), 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const records = useMemo(() => Object.values(progress.wordProgress), [progress.wordProgress]);
+  const allRecords = useMemo(() => Object.values(progress.wordProgress), [progress.wordProgress]);
+
+  const records = useMemo(() => {
+    if (selectedDeckId === "all") return allRecords;
+    const matchedDeck = userDecks.find((d) => d.id === selectedDeckId);
+    if (!matchedDeck || !matchedDeck.wordIds?.length) return [];
+    const deckSet = new Set(matchedDeck.wordIds);
+    return allRecords.filter((r) => deckSet.has(r.wordId));
+  }, [allRecords, selectedDeckId, userDecks]);
+
   const now = useMemo(() => {
     void nowTick;
     return new Date();
@@ -582,6 +617,53 @@ export default function ReviewPage() {
         </div>
       </header>
 
+      {/* Deck Selector Filter */}
+      {userDecks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
+            <Folder size={14} className="text-primary" />
+            <span>Nguồn từ ôn tập:</span>
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedDeckId("all")}
+              className={cn(
+                "rounded-xl px-3 py-1.5 text-xs font-extrabold transition",
+                selectedDeckId === "all"
+                  ? "bg-primary text-white shadow-sm"
+                  : "bg-paper text-muted border border-line hover:text-ink hover:bg-cream"
+              )}
+            >
+              Tất cả từ đã học ({allRecords.length})
+            </button>
+            {userDecks.map((d) => {
+              const active = selectedDeckId === d.id;
+              const inDeckLearned = allRecords.filter((r) => (d.wordIds || []).includes(r.wordId)).length;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setSelectedDeckId(d.id)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition",
+                    active
+                      ? "bg-primary text-white shadow-sm"
+                      : "bg-paper text-muted border border-line hover:text-ink hover:bg-cream"
+                  )}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: d.color || "#6C4CF1" }} />
+                  <span>{d.name}</span>
+                  <span className={cn("text-2xs rounded-full px-1.5 py-0.2", active ? "bg-white/20 text-white" : "bg-cream text-muted")}>
+                    {inDeckLearned}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Today's checkpoint: one line, one action */}
       <section className="card-surface rounded-[24px] p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-4 sm:gap-5">
@@ -725,5 +807,19 @@ export default function ReviewPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function ReviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-20">
+          <Spinner className="h-8 w-8" />
+        </div>
+      }
+    >
+      <ReviewInner />
+    </Suspense>
   );
 }

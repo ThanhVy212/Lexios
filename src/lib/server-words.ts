@@ -4,6 +4,7 @@ import type { PipelineStage } from "mongoose";
 import { LEVEL_ORDER } from "@/data/topics";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordModel } from "@/lib/models/Word";
+import { UserDeckModel } from "@/lib/models/UserDeck";
 import { isProgressCollection, type Word, type WordFilters, type WordsResponse } from "@/lib/types";
 import {
   USER_WORDS_COLLECTION,
@@ -82,6 +83,98 @@ function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Builds the relevance scoring expression for search queries:
+ * Tier 1: Exact match on word
+ * Tier 2: Word starts with query (prefix match)
+ * Tier 3: Word contains query (substring)
+ * Tier 4: Exact match on meaning
+ * Tier 5: Meaning contains query
+ * Tier 6: Definition contains query
+ * Tier 7: Example or example translation contains query
+ * Tier 8: Default
+ */
+function searchScoreExpression(cleanQ: string, escapedQ: string) {
+  return {
+    $switch: {
+      branches: [
+        {
+          case: { $eq: [{ $toLower: { $ifNull: ["$word", ""] } }, cleanQ] },
+          then: 1,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$word", ""] },
+              regex: `^${escapedQ}`,
+              options: "i",
+            },
+          },
+          then: 2,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$word", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 3,
+        },
+        {
+          case: {
+            $eq: [{ $toLower: { $ifNull: ["$meaning", ""] } }, cleanQ],
+          },
+          then: 4,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$meaning", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 5,
+        },
+        {
+          case: {
+            $regexMatch: {
+              input: { $ifNull: ["$definition", ""] },
+              regex: escapedQ,
+              options: "i",
+            },
+          },
+          then: 6,
+        },
+        {
+          case: {
+            $or: [
+              {
+                $regexMatch: {
+                  input: { $ifNull: ["$example", ""] },
+                  regex: escapedQ,
+                  options: "i",
+                },
+              },
+              {
+                $regexMatch: {
+                  input: { $ifNull: ["$exampleTranslation", ""] },
+                  regex: escapedQ,
+                  options: "i",
+                },
+              },
+            ],
+          },
+          then: 7,
+        },
+      ],
+      default: 8,
+    },
+  };
+}
+
 function emptyResponse(limit = 24): WordsResponse {
   return { words: [], total: 0, page: 1, limit, hasMore: false, source: "offline" };
 }
@@ -128,17 +221,40 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       if (!ids.length) return noMatches(limit);
     }
 
+    // A custom deck is a user-curated set of word ids from both system and personal collections
+    if (query.deck) {
+      if (!ownerId) return noMatches(limit);
+      const deckDoc = (await UserDeckModel.findOne(
+        { userId: ownerId, id: query.deck },
+        { wordIds: 1 }
+      ).lean()) as { wordIds?: string[] } | null;
+      if (!deckDoc || !deckDoc.wordIds?.length) return noMatches(limit);
+      const deckIds = new Set(deckDoc.wordIds);
+      ids = ids?.length ? ids.filter((id) => deckIds.has(id)) : deckDoc.wordIds;
+      if (!ids.length) return noMatches(limit);
+    }
+
     const filter: Record<string, unknown> = {};
     if (query.levels?.length) filter.level = { $in: query.levels };
     else if (query.level && query.level !== "all") filter.level = query.level;
-    if (query.topic && query.topic !== "all") filter.topic = query.topic;
+    if (query.topic && query.topic !== "all" && query.topic !== "custom") filter.topic = query.topic;
     if (query.type && query.type !== "all") filter.type = query.type;
     if (query.pos && query.pos !== "all") filter.posClass = query.pos;
     if (query.source && query.source !== "all") filter.source = query.source;
     if (ids?.length) filter.id = { $in: ids };
-    if (query.q?.trim()) {
-      const rx = new RegExp(escapeRegex(query.q.trim()), "i");
-      filter.$or = [{ word: rx }, { meaning: rx }, { definition: rx }, { example: rx }];
+    const hasSearch = Boolean(query.q?.trim());
+    const cleanQ = query.q?.trim().toLowerCase() ?? "";
+    const escapedQ = escapeRegex(query.q?.trim() ?? "");
+
+    if (hasSearch) {
+      const rx = new RegExp(escapedQ, "i");
+      filter.$or = [
+        { word: rx },
+        { meaning: rx },
+        { definition: rx },
+        { example: rx },
+        { exampleTranslation: rx },
+      ];
     }
 
     // A "system" scope hides the account's own words; "personal" reads only
@@ -151,7 +267,9 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       level: { level: 1, word: 1 },
       newest: { createdAt: -1 },
     };
-    const sort = sortMap[query.sort ?? "az"] ?? sortMap.az;
+    const userSort = sortMap[query.sort ?? "az"] ?? sortMap.az;
+    // When searching, prioritize exact & prefix word matches over meaning and example matches.
+    const sort = hasSearch ? { __searchScore: 1 as const, ...userSort } : userSort;
 
     // Personal-only reads never have to merge two collections.
     if (scope === "personal" && ownerId) {
@@ -173,14 +291,24 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
           source: "mongodb",
         };
       }
-      const words = await aggregateUserWords(ownerId, [
+      const personalPipeline: Record<string, unknown>[] = [
         { $match: filter },
         { $addFields: { personal: true } },
+      ];
+      if (hasSearch) {
+        personalPipeline.push({
+          $addFields: {
+            __searchScore: searchScoreExpression(cleanQ, escapedQ),
+          },
+        });
+      }
+      personalPipeline.push(
         { $sort: sort },
         { $skip: (page - 1) * limit },
         { $limit: limit },
-        { $project: { _id: 0, userId: 0 } },
-      ]);
+        { $project: { _id: 0, userId: 0, __searchScore: 0 } }
+      );
+      const words = await aggregateUserWords(ownerId, personalPipeline);
       return {
         words: words as unknown as Word[],
         total,
@@ -233,11 +361,18 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
         },
       });
     }
+    if (hasSearch) {
+      pipeline.push({
+        $addFields: {
+          __searchScore: searchScoreExpression(cleanQ, escapedQ),
+        },
+      });
+    }
     pipeline.push(
       { $sort: sort },
       { $skip: (page - 1) * limit },
       { $limit: limit },
-      { $project: { _id: 0, userId: 0 } }
+      { $project: { _id: 0, userId: 0, __searchScore: 0 } }
     );
     const words = (await WordModel.aggregate(pipeline as unknown as PipelineStage[])) as Word[];
 
@@ -299,6 +434,11 @@ export async function updateWord(id: string, patch: Partial<Word>, userId?: stri
 export async function deleteWord(id: string, userId?: string) {
   if (userId && isValidUserId(userId) && (await deleteUserWord(userId, id))) {
     await forgetWordProgress(userId, id);
+    try {
+      await UserDeckModel.updateMany({ userId, wordIds: id }, { $pull: { wordIds: id } });
+    } catch {
+      // non-fatal
+    }
     return true;
   }
   const db = await connectDB();

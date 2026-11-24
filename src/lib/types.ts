@@ -157,6 +157,8 @@ export interface WordFilters {
   pos?: PosClass | "all";
   source?: Source | "all";
   collection?: CollectionScope;
+  /** Filter words belonging to a specific user deck. */
+  deck?: string;
   page?: number;
   limit?: number;
   sort?: "az" | "za" | "level" | "newest";
@@ -187,3 +189,46 @@ export interface AdminWordsResponse {
   limit: number;
   hasMore: boolean;
 }
+
+export interface UserDeck {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  color: string;
+  tags: string[];
+  wordIds: string[];
+  createdAt: string;
+  updatedAt: string;
+  wordCount?: number;
+}
+
+export type WordReportReason =
+  | "wrong_meaning"
+  | "broken_audio"
+  | "typo"
+  | "bad_example"
+  | "wrong_topic"
+  | "wrong_level"
+  | "wrong_pos"
+  | "wrong_image"
+  | "wrong_level_topic"
+  | "other";
+
+export type WordReportStatus = "pending" | "resolved" | "dismissed";
+
+export interface WordReport {
+  id: string;
+  wordId: string;
+  word: string;
+  reason: WordReportReason;
+  description: string;
+  suggestedCorrection?: string;
+  userId?: string;
+  userEmail?: string;
+  status: WordReportStatus;
+  adminNote?: string;
+  resolvedAt?: string;
+  createdAt: string;
+}
+

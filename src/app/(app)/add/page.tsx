@@ -6,6 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
+  ExternalLink,
+  Folder,
+  FolderPlus,
   Image as ImageIcon,
   Loader2,
   Lightbulb,
@@ -18,8 +21,8 @@ import { useAuth, useSettings } from "@/components/providers";
 import { FormSkeleton, ImageGridSkeleton } from "@/components/skeletons";
 import { Badge, Button, Card, LevelBadge, Modal, Select, Spinner, TopicBadge, WordImage } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { createWord, searchImages, translateText, uploadImage, type ImageResult } from "@/lib/api";
-import type { Level, Word, WordType } from "@/lib/types";
+import { createDeck, createWord, fetchDecks, searchImages, translateText, updateDeckWords, uploadImage, type ImageResult } from "@/lib/api";
+import type { Level, UserDeck, Word, WordType } from "@/lib/types";
 
 const EMPTY_FORM = {
   word: "",
@@ -50,6 +53,12 @@ export default function AddWordPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Word | null>(null);
+  const [decks, setDecks] = useState<UserDeck[]>([]);
+  const [decksLoading, setDecksLoading] = useState(true);
+  const [selectedDeckId, setSelectedDeckId] = useState("");
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [quickDeckName, setQuickDeckName] = useState("");
+  const [creatingDeck, setCreatingDeck] = useState(false);
   const [translating, setTranslating] = useState<"meaning" | "example" | "">("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -66,6 +75,43 @@ export default function AddWordPage() {
   useEffect(() => {
     if (ready && !user) router.replace("/signin?next=%2Fadd");
   }, [ready, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    setDecksLoading(true);
+    fetchDecks()
+      .then((res) => {
+        if (!alive) return;
+        setDecks(res);
+        if (res.length > 0) {
+          setSelectedDeckId((current) => current || res[0].id);
+        }
+        setDecksLoading(false);
+      })
+      .catch(() => {
+        if (alive) setDecksLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const handleQuickCreateDeck = async () => {
+    if (!quickDeckName.trim()) return;
+    setCreatingDeck(true);
+    try {
+      const newDeck = await createDeck({ name: quickDeckName.trim() });
+      setDecks((prev) => [newDeck, ...prev]);
+      setSelectedDeckId(newDeck.id);
+      setQuickDeckName("");
+      setShowQuickCreate(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tạo bộ sưu tập thất bại");
+    } finally {
+      setCreatingDeck(false);
+    }
+  };
 
   const levelOptions = useMemo(() => LEVEL_ORDER.map((level) => ({ value: level, label: level })), []);
   const topicOptions = useMemo(
@@ -166,6 +212,10 @@ export default function AddWordPage() {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!selectedDeckId) {
+      setError("Vui lòng chọn bộ sưu tập (Deck) để lưu từ vựng.");
+      return;
+    }
     if (!form.word.trim() || !form.meaning.trim()) {
       setError(t("add.needWordAndMeaning"));
       return;
@@ -179,6 +229,8 @@ export default function AddWordPage() {
         antonyms: form.antonyms.split(",").map((value) => value.trim()).filter(Boolean),
         collocations: form.collocations.split(",").map((value) => value.trim()).filter(Boolean),
       });
+      // Add word to selected deck
+      await updateDeckWords(selectedDeckId, [word.id], "add");
       setCreated(word);
       setForm(EMPTY_FORM);
     } catch (cause) {
@@ -187,11 +239,74 @@ export default function AddWordPage() {
     setSaving(false);
   };
 
-  if (!ready || !user) {
+  if (!ready || !user || decksLoading) {
     return <FormSkeleton />;
   }
 
+  if (decks.length === 0) {
+    return (
+      <div className="space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Badge tone="primary">
+              <Plus size={12} /> {t("nav.add")}
+            </Badge>
+            <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">{t("add.title")}</h1>
+            <p className="mt-1 max-w-2xl text-sm font-medium text-muted">{t("add.subtitle")}</p>
+          </div>
+          <Link href="/vocabulary">
+            <Button variant="outline" size="sm">← {t("nav.dictionary")}</Button>
+          </Link>
+        </header>
+
+        <Card className="mx-auto max-w-xl p-8 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <FolderPlus size={36} />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-ink">
+            Bạn cần tạo bộ sưu tập trước khi thêm từ
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-relaxed text-muted">
+            Mỗi từ vựng cá nhân bạn thêm cần thuộc một bộ sưu tập (Deck) để hệ thống có thể lên lịch ôn tập, học ngắt quãng và áp dụng vào trò chơi.
+          </p>
+
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <Link href="/decks">
+              <Button size="lg">
+                <FolderPlus size={18} /> Đi tới Quản lý bộ sưu tập để tạo deck
+              </Button>
+            </Link>
+            <span className="text-2xs font-bold text-muted">hoặc tạo nhanh một bộ sưu tập ngay tại đây</span>
+            <div className="flex w-full max-w-sm items-center gap-2">
+              <input
+                type="text"
+                value={quickDeckName}
+                onChange={(e) => setQuickDeckName(e.target.value)}
+                placeholder="Tên bộ sưu tập (VD: Từ vựng giao tiếp)..."
+                className="h-10 flex-1 rounded-xl border border-line bg-cream px-3 text-xs font-bold text-ink outline-none focus:border-primary"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleQuickCreateDeck();
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                disabled={creatingDeck || !quickDeckName.trim()}
+                onClick={handleQuickCreateDeck}
+              >
+                {creatingDeck ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Tạo
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   if (created) {
+    const savedDeck = decks.find((d) => d.id === selectedDeckId);
     return (
       <div className="mx-auto max-w-xl py-8">
         <Card className="overflow-hidden p-0 text-center">
@@ -199,6 +314,11 @@ export default function AddWordPage() {
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-white/15 text-4xl backdrop-blur">🎉</div>
             <h1 className="font-display text-2xl font-extrabold">{t("add.saved")}</h1>
             <p className="mt-1 text-sm font-semibold text-white/75">{t("add.savedDesc", { word: created.word })}</p>
+            {savedDeck && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+                <Folder size={13} /> Bộ sưu tập: {savedDeck.name}
+              </p>
+            )}
           </div>
           <div className="space-y-4 p-5">
             <div className="flex items-center justify-center gap-2">
@@ -212,6 +332,13 @@ export default function AddWordPage() {
               <Button onClick={() => setCreated(null)}>
                 <Plus size={16} /> {t("add.addAnother")}
               </Button>
+              {savedDeck && (
+                <Link href={`/decks?id=${savedDeck.id}`}>
+                  <Button variant="outline">
+                    <Folder size={16} /> Xem bộ sưu tập ({savedDeck.name})
+                  </Button>
+                </Link>
+              )}
               <Link href={`/vocabulary?q=${encodeURIComponent(created.word)}`}>
                 <Button variant="outline">
                   <Search size={16} /> {t("add.viewInDictionary")}
@@ -242,6 +369,85 @@ export default function AddWordPage() {
       <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
         <Card className="p-5 sm:p-6">
           <form onSubmit={submit} className="space-y-4">
+            {/* Bộ sưu tập (Deck) */}
+            <div className="rounded-2xl border border-line/80 bg-cream/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-2xs font-extrabold uppercase tracking-wider text-muted">
+                  Bộ sưu tập lưu từ <span className="text-coral">*</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickCreate((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-2xs font-bold text-primary hover:underline"
+                  >
+                    <Plus size={12} /> {showQuickCreate ? "Hủy" : "Tạo deck mới"}
+                  </button>
+                  <span className="text-muted/40">·</span>
+                  <Link href="/decks" className="inline-flex items-center gap-1 text-2xs font-bold text-muted hover:text-ink">
+                    Quản lý bộ sưu tập <ExternalLink size={11} />
+                  </Link>
+                </div>
+              </div>
+
+              {showQuickCreate ? (
+                <div className="mt-2.5 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={quickDeckName}
+                    onChange={(e) => setQuickDeckName(e.target.value)}
+                    placeholder="Tên bộ sưu tập mới (VD: IELTS Speaking)..."
+                    className="h-9 flex-1 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink outline-none focus:border-primary"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleQuickCreateDeck();
+                      }
+                    }}
+                  />
+                  <Button
+                    size="sm"
+                    type="button"
+                    disabled={creatingDeck || !quickDeckName.trim()}
+                    onClick={handleQuickCreateDeck}
+                  >
+                    {creatingDeck ? <Loader2 size={13} className="animate-spin" /> : <FolderPlus size={13} />} Lưu deck
+                  </Button>
+                </div>
+              ) : (
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {decks.map((deck) => {
+                    const isSelected = deck.id === selectedDeckId;
+                    return (
+                      <button
+                        key={deck.id}
+                        type="button"
+                        onClick={() => setSelectedDeckId(deck.id)}
+                        className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${
+                          isSelected
+                            ? "border-primary bg-primary-soft/50 ring-2 ring-primary/20"
+                            : "border-line bg-surface hover:border-primary/50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 overflow-hidden">
+                          <span
+                            className="h-3 w-3 shrink-0 rounded-full"
+                            style={{ backgroundColor: deck.color || "var(--color-primary)" }}
+                          />
+                          <span className="truncate text-xs font-bold text-ink">
+                            {deck.name}
+                          </span>
+                        </div>
+                        <span className="text-2xs font-medium text-muted shrink-0">
+                          {deck.wordIds?.length ?? 0} từ
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("add.word")} required>
                 <input

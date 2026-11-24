@@ -5,8 +5,12 @@ import type {
   AppSettings,
   AuthUser,
   ProgressState,
+  UserDeck,
   Word,
   WordFilters,
+  WordReport,
+  WordReportReason,
+  WordReportStatus,
   WordsResponse,
 } from "@/lib/types";
 
@@ -58,6 +62,7 @@ export async function fetchWords(
   if (params.pos && params.pos !== "all") search.set("pos", params.pos);
   if (params.source && params.source !== "all") search.set("source", params.source);
   if (params.collection && params.collection !== "all") search.set("collection", params.collection);
+  if (params.deck) search.set("deck", params.deck);
   if (params.page) search.set("page", String(params.page));
   if (params.limit) search.set("limit", String(params.limit));
   if (params.sort) search.set("sort", params.sort);
@@ -165,6 +170,17 @@ export async function createWord(word: Partial<Word>) {
 export async function deleteWord(id: string) {
   const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`, { method: "DELETE" });
   if (!response.ok) throw new Error("Could not delete word");
+}
+
+export async function updateWord(id: string, patch: Partial<Word>): Promise<Word> {
+  const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json()) as { word?: Word; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update word");
+  return data.word!;
 }
 
 /* -------------------------------------------------------------- admin words */
@@ -444,3 +460,166 @@ export async function deleteAdminAchievement(id: string) {
 export async function restoreAdminAchievement(id: string) {
   return updateAdminAchievement(id, { deleted: false });
 }
+
+/* ------------------------------------------------------ user decks & folders */
+
+export async function fetchDecks(): Promise<UserDeck[]> {
+  const response = await apiFetch("/api/decks");
+  if (!response.ok) throw new Error("Could not load decks");
+  const data = (await response.json()) as { decks: UserDeck[] };
+  return data.decks ?? [];
+}
+
+export async function fetchDeck(id: string): Promise<{ deck: UserDeck; words: Word[] }> {
+  const response = await apiFetch(`/api/decks/${encodeURIComponent(id)}`);
+  if (!response.ok) throw new Error("Could not load deck");
+  return (await response.json()) as { deck: UserDeck; words: Word[] };
+}
+
+export async function createDeck(input: {
+  name: string;
+  description?: string;
+  color?: string;
+  tags?: string[];
+  wordIds?: string[];
+}): Promise<UserDeck> {
+  const response = await apiFetch("/api/decks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = (await response.json()) as { deck?: UserDeck; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not create deck");
+  return data.deck!;
+}
+
+export async function updateDeck(
+  id: string,
+  patch: { name?: string; description?: string; color?: string; tags?: string[]; wordIds?: string[] }
+): Promise<UserDeck> {
+  const response = await apiFetch(`/api/decks/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json()) as { deck?: UserDeck; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update deck");
+  return data.deck!;
+}
+
+export async function deleteDeck(id: string): Promise<void> {
+  const response = await apiFetch(`/api/decks/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) throw new Error("Could not delete deck");
+}
+
+export async function updateDeckWords(
+  deckId: string,
+  wordIds: string[],
+  action: "add" | "remove" = "add"
+): Promise<UserDeck> {
+  const response = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}/words`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, wordIds }),
+  });
+  const data = (await response.json()) as { deck?: UserDeck; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update deck words");
+  return data.deck!;
+}
+
+export function deckExportUrl(deckId: string, format: "excel" | "anki" = "excel"): string {
+  return `/api/decks/${encodeURIComponent(deckId)}/export?format=${format}`;
+}
+
+export async function importDeckFile(
+  deckId: string,
+  file: File
+): Promise<{ added: number; totalParsed: number; errors: string[] }> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}/import`, {
+    method: "POST",
+    body,
+  });
+  const data = (await response.json()) as { added?: number; totalParsed?: number; errors?: string[]; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not import file");
+  return { added: data.added ?? 0, totalParsed: data.totalParsed ?? 0, errors: data.errors ?? [] };
+}
+
+/* ------------------------------------------------------ word reports */
+
+export async function createWordReport(input: {
+  wordId: string;
+  word: string;
+  reason: WordReportReason;
+  description?: string;
+  suggestedCorrection?: string;
+}): Promise<WordReport> {
+  const response = await apiFetch("/api/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = (await response.json()) as { report?: WordReport; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not submit report");
+  return data.report!;
+}
+
+export interface AdminReportsResponse {
+  reports: WordReport[];
+  total: number;
+  pendingCount: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+export async function fetchAdminReports(params: {
+  status?: WordReportStatus | "all";
+  reason?: WordReportReason | "all";
+  q?: string;
+  page?: number;
+  limit?: number;
+} = {}): Promise<AdminReportsResponse> {
+  const search = new URLSearchParams();
+  if (params.status && params.status !== "all") search.set("status", params.status);
+  if (params.reason && params.reason !== "all") search.set("reason", params.reason);
+  if (params.q) search.set("q", params.q);
+  if (params.page) search.set("page", String(params.page));
+  if (params.limit) search.set("limit", String(params.limit));
+
+  const response = await apiFetch(`/api/admin/reports?${search.toString()}`);
+  if (!response.ok) throw new Error("Could not load reports");
+  return (await response.json()) as AdminReportsResponse;
+}
+
+export async function updateAdminReport(
+  id: string,
+  patch: { status?: WordReportStatus; adminNote?: string }
+): Promise<WordReport> {
+  const response = await apiFetch(`/api/admin/reports/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = (await response.json()) as { report?: WordReport; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Could not update report");
+  return data.report!;
+}
+
+export async function deleteAdminReport(id: string): Promise<void> {
+  const response = await apiFetch(`/api/admin/reports/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) throw new Error("Could not delete report");
+}
+
+export async function fetchAdminReportsCount(): Promise<number> {
+  const response = await apiFetch("/api/admin/reports/count");
+  if (!response.ok) return 0;
+  const data = (await response.json()) as { pendingCount: number };
+  return data.pendingCount ?? 0;
+}
+

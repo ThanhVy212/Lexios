@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
       pos: pos ?? undefined,
       source: source ?? undefined,
       collection: collection ?? undefined,
+      deck: searchParams.get("deck") ?? undefined,
       page: Number(searchParams.get("page") ?? 1),
       limit: Number(searchParams.get("limit") ?? 24),
       sort: (searchParams.get("sort") as "az" | "za" | "level" | "newest" | null) ?? "az",

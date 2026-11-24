@@ -10,15 +10,17 @@ import {
   BookOpenText,
   Check,
   CheckCircle2,
+  Folder,
   Keyboard,
   Layers,
+  Play,
   Plus,
   RotateCcw,
   Search,
   Target,
   X,
 } from "lucide-react";
-import { useProgress, useSettings } from "@/components/providers";
+import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { LearnPathSkeleton, Skeleton } from "@/components/skeletons";
 import {
   AudioButton,
@@ -45,10 +47,10 @@ import {
   topicInfo,
   topicName,
 } from "@/data/topics";
-import { fetchWords } from "@/lib/api";
+import { fetchDecks, fetchWords } from "@/lib/api";
 import { playSfx, prefetchTTS, pronounceWord } from "@/lib/audio";
 import { DEFAULT_SESSION } from "@/lib/session";
-import type { Level, Word } from "@/lib/types";
+import type { Level, UserDeck, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { cn, isAnswerCorrect, posLabel } from "@/lib/utils";
@@ -65,12 +67,15 @@ interface Misspelled {
 function LearnInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const { t, language, settings } = useSettings();
   const { progress, learnWord, logSpelling } = useProgress();
   const { stats: wordStats, loading: statsLoading } = useWordStats();
 
   const [phase, setPhase] = useState<Phase>("path");
 
+  const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
+  const [activeDeckTitle, setActiveDeckTitle] = useState("");
   const [session, setSession] = useState<Word[]>([]);
   /** Size of the main pass, kept separate because retry passes replace `session`. */
   const [sessionSize, setSessionSize] = useState(0);
@@ -107,6 +112,7 @@ function LearnInner() {
       ? (requestedLevel as Level | "all")
       : null;
   const linkCount = Number(searchParams.get("count") ?? 0);
+  const linkDeck = searchParams.get("deck");
   const linkKey = searchParams.toString();
 
   const counts = wordStats?.byTopic ?? {};
@@ -169,6 +175,68 @@ function LearnInner() {
     [progress.wordProgress, resetCard, settings.studyCollection, t]
   );
 
+  const startDeckSession = useCallback(
+    async (deckId: string, deckName?: string, requested = DEFAULT_SESSION) => {
+      setLoading(true);
+      setNotice("");
+      setPhase("path");
+      try {
+        const response = await fetchWords({
+          deck: deckId,
+          limit: 200,
+        });
+        if (!response.words.length) {
+          setNotice(t("learn.noWords"));
+          setLoading(false);
+          return;
+        }
+        const unlearned = response.words.filter((w) => !progress.wordProgress[w.id]);
+        if (unlearned.length === 0) {
+          setNotice("Tất cả các từ trong bộ từ này đều đã được học! Bạn có thể chuyển sang phần Ôn tập.");
+          setLoading(false);
+          return;
+        }
+        const fresh = unlearned.slice(0, requested);
+
+        setActiveDeckTitle(deckName || t("nav.decks"));
+        setSession(fresh);
+        setSessionSize(fresh.length);
+        setIndex(0);
+        setMisspelled([]);
+        setReviewRound(0);
+        setSessionScore({ correct: 0, wrong: 0 });
+        resetCard("front");
+        setPhase("study");
+      } catch {
+        setNotice(t("error.network"));
+      }
+      setLoading(false);
+    },
+    [progress.wordProgress, resetCard, t]
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    fetchDecks()
+      .then((res) => {
+        if (!alive) return;
+        setUserDecks(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!linkDeck) return;
+    if (startedKey.current === linkKey) return;
+    startedKey.current = linkKey;
+    const matched = userDecks.find((d) => d.id === linkDeck);
+    void startDeckSession(linkDeck, matched?.name);
+  }, [linkDeck, linkKey, startDeckSession, userDecks]);
+
   // Auto-start or open level selection whenever a topic arrives through the URL.
   useEffect(() => {
     if (!linkTopic) return;
@@ -230,6 +298,10 @@ function LearnInner() {
    * passes jump straight to spelling so every queued word must be typed again.
    */
   const goNext = useCallback(() => {
+    const cur = session[index];
+    if (cur && !progress.wordProgress[cur.id]) {
+      learnWord(cur.id, { level: cur.level, topic: cur.topic, word: cur.word });
+    }
     if (index + 1 < session.length) {
       setIndex(index + 1);
       resetCard(reviewRound > 0 ? "retype" : "front");
@@ -244,7 +316,7 @@ function LearnInner() {
       return;
     }
     setPhase("done");
-  }, [index, misspelled, resetCard, reviewRound, session.length]);
+  }, [index, learnWord, misspelled, progress.wordProgress, resetCard, reviewRound, session]);
 
   const submitTyped = useCallback(() => {
     if (!current || !typed.trim() || result) return;
@@ -301,6 +373,7 @@ function LearnInner() {
 
   const backToPath = useCallback(() => {
     setPhase("path");
+    setActiveDeckTitle("");
     setSession([]);
     setIndex(0);
     setMisspelled([]);
@@ -514,6 +587,55 @@ function LearnInner() {
           )
         ) : (
           <div className="space-y-7">
+            {userDecks.length > 0 && (
+              <section className="rounded-3xl border border-line bg-paper p-5 shadow-sm">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Folder size={18} className="text-primary" />
+                    <div>
+                      <h2 className="font-display text-base font-extrabold text-ink">
+                        {t("decks.title")}
+                      </h2>
+                      <p className="text-2xs font-semibold text-muted">
+                        Học từ vựng theo các bộ sưu tập riêng của bạn
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/decks" className="text-2xs font-bold text-primary hover:underline">
+                    {t("common.all")} ({userDecks.length}) →
+                  </Link>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {userDecks.map((deck) => (
+                    <button
+                      key={deck.id}
+                      type="button"
+                      onClick={() => void startDeckSession(deck.id, deck.name)}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-line bg-cream/40 p-3 text-left transition hover:border-primary/50 hover:bg-cream"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: deck.color || "#6C4CF1" }}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-extrabold text-ink group-hover:text-primary">
+                            {deck.name}
+                          </p>
+                          <p className="text-2xs font-semibold text-muted">
+                            {t("decks.wordsCount", { count: deck.wordIds?.length ?? 0 })}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-paper text-primary shadow-xs transition-colors group-hover:bg-primary group-hover:text-white">
+                        <Play size={13} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {TOPIC_GROUPS.map((stageGroup, stageIndex) => {
               const keys = stageGroup.keys.filter((key) => TOPIC_KEYS.includes(key));
               if (!keys.length) return null;
@@ -704,7 +826,15 @@ function LearnInner() {
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">
+            {(linkDeck || activeDeckTitle) && (
+              <Link href="/decks" onClick={() => playSfx("button")}>
+                <Button variant="primary">
+                  <Folder size={16} /> Quay lại bộ từ
+                </Button>
+              </Link>
+            )}
             <Button
+              variant={(linkDeck || activeDeckTitle) ? "outline" : "primary"}
               onClick={() => {
                 playSfx("button");
                 backToPath();
@@ -712,7 +842,10 @@ function LearnInner() {
             >
               <RotateCcw size={16} /> {t("learn.newSession")}
             </Button>
-            <Link href="/review" onClick={() => playSfx("button")}>
+            <Link
+              href={linkDeck ? `/review?deck=${linkDeck}` : "/review"}
+              onClick={() => playSfx("button")}
+            >
               <Button variant="outline">
                 <CheckCircle2 size={16} /> {t("nav.review")}
               </Button>
@@ -783,7 +916,13 @@ function LearnInner() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <LevelBadge level={current.level} />
-                <TopicBadge topic={current.topic} />
+                {activeDeckTitle ? (
+                  <Badge tone="primary">
+                    <Folder size={11} className="mr-1 inline" /> {activeDeckTitle}
+                  </Badge>
+                ) : (
+                  <TopicBadge topic={current.topic} />
+                )}
               </div>
             </div>
 
@@ -859,7 +998,13 @@ function LearnInner() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   <LevelBadge level={current.level} />
-                  <TopicBadge topic={current.topic} />
+                  {activeDeckTitle ? (
+                    <Badge tone="primary">
+                      <Folder size={11} className="mr-1 inline" /> {activeDeckTitle}
+                    </Badge>
+                  ) : (
+                    <TopicBadge topic={current.topic} />
+                  )}
                 </div>
                 <Badge tone="primary">{t("learn.stepCard")}</Badge>
               </div>

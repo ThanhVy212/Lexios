@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowLeft, Award, LibraryBig, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Award, Flag, LibraryBig, LogOut, ShieldCheck } from "lucide-react";
 import Logo from "@/components/Logo";
 import { useAuth, useSettings } from "@/components/providers";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const ADMIN_NAV = [
   { href: "/admin", key: "admin.tabs.words", icon: LibraryBig },
   { href: "/admin/achievements", key: "admin.tabs.achievements", icon: Award },
+  { href: "/admin/reports", key: "admin.tabs.reports", icon: Flag },
 ];
 
 /**
