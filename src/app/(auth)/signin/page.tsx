@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthForm";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
@@ -9,5 +10,5 @@ interface SignInPageProps {
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const { next, error } = await searchParams;
-  return <AuthPage mode="signin" nextPath={next} errorCode={error} />;
+  return <AuthPage mode="signin" nextPath={safeNextPath(next)} errorCode={error} />;
 }

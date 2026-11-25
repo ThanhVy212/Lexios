@@ -11,6 +11,8 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 /**
  * Returns the signed-in account. An expired access token is transparently
  * refreshed here, so opening the app after a break never bounces the user out.
@@ -19,7 +21,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const user = await getAuthUser();
-  if (user) return NextResponse.json({ user });
+  if (user) return NextResponse.json({ user }, { headers: NO_STORE });
 
   const store = await cookies();
   const token = store.get(REFRESH_COOKIE)?.value;
@@ -32,10 +34,10 @@ export async function GET(request: Request) {
     }
     // Another tab may have rotated this token while the request was in flight.
     // Leave the cookies alone so that tab's fresh session is not wiped.
-    return NextResponse.json({ user: null });
+    return NextResponse.json({ user: null }, { headers: NO_STORE });
   }
 
-  const response = NextResponse.json({ user: null });
+  const response = NextResponse.json({ user: null }, { headers: NO_STORE });
   clearAuthCookies(response, request);
   return response;
 }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/tokens";
 import { DEFAULT_SETTINGS, type AppSettings, type AuthUser } from "@/lib/types";
 import { normalizeVoiceId } from "@/lib/voices";
+import { UNKNOWN_CLIENT_IP, clientIp } from "@/lib/client-ip";
 
 export const ACCESS_COOKIE = "lexio_access";
 export const REFRESH_COOKIE = "lexio_refresh";
@@ -78,12 +79,11 @@ function cookieBase(request: Request) {
 }
 
 function requestMeta(request: Request) {
+  const ip = clientIp(request.headers);
   return {
     userAgent: request.headers.get("user-agent")?.slice(0, 255) ?? "",
-    ip:
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "",
+    // Never persist a spoofable raw header; an undeclared proxy yields "".
+    ip: ip === UNKNOWN_CLIENT_IP ? "" : ip,
   };
 }
 
@@ -226,11 +226,17 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 }
 
 export function unauthorized() {
-  return Response.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 });
+  return Response.json(
+    { error: "Unauthorized", code: "unauthorized" },
+    { status: 401, headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export function forbidden() {
-  return Response.json({ error: "Forbidden", code: "forbidden" }, { status: 403 });
+  return Response.json(
+    { error: "Forbidden", code: "forbidden" },
+    { status: 403, headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 /** Admin-only endpoints share this guard so no route forgets the role check. */

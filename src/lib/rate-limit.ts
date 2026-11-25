@@ -1,5 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { clientIp } from "@/lib/client-ip";
 
 /**
  * Server-side rate limits for the JSON API.
@@ -50,16 +51,12 @@ export function resolveRateLimitTier(pathname: string, method: string): RateLimi
 }
 
 /**
- * Client identity for the counter. Behind Vercel (or any proxy) the first
- * `x-forwarded-for` entry is the real client; direct hits expose `x-real-ip`.
+ * Client identity for the counter. `clientIp` only reads forwarding headers
+ * when a trusted proxy is declared, validates the address, and counts hops
+ * from the right so a spoofed left-hand entry cannot rotate the bucket.
  */
 export function requestIdentifier(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip")?.trim() || headers.get("cf-connecting-ip")?.trim() || "anonymous";
+  return clientIp(headers);
 }
 
 export interface RateLimitResult {

@@ -21,7 +21,7 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 35 tests in 5 files (Vitest 5.1.1).                                    |
+| `npm test`                     | Pass    | 58 tests in 9 files (Vitest 5.1.1).                                    |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
 | `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
@@ -152,6 +152,44 @@ Tests cover field stripping, enum/type rejection, unsafe URLs, deck ids and
 ownership fields, report filters, bounded paging, and a route-level check that
 `PATCH /api/words/[id]` passes only whitelisted fields to the store.
 
+## Phase 4 — Headers, cookies, rate limiting, and redirects
+
+Phase 4 adds the response and request controls the P0/P1 audit items called for:
+
+- `next.config.ts` sends a security header set on every response: a Content
+  Security Policy, `X-Content-Type-Options`, `X-Frame-Options: DENY`,
+  `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and
+  `X-DNS-Prefetch-Control`. Production also sends HSTS (`max-age=63072000;
+  includeSubDomains; preload`). `X-Powered-By` is disabled.
+- The CSP is static (no per-request nonce) because most pages are statically
+  rendered and a nonce would force them all into dynamic rendering. External
+  script origins, plugins, child frames, and cross-origin form posts are
+  blocked; inline scripts/styles remain allowed for the Next.js runtime. Images
+  and media may use `https:`, `data:`, and `blob:` because word images and audio
+  can be supplied by admins.
+- `src/lib/client-ip.ts` fixes the rate-limit identity. Forwarding headers are
+  ignored unless the deployment declares a trusted proxy
+  (`TRUST_PROXY_HEADERS=true`, or Vercel, which is detected automatically).
+  Trusted hops are counted from the right (`TRUSTED_PROXY_HOPS`, default 1), and
+  addresses are validated with `net.isIP` before they become a Redis key or an
+  audit value. Undeclared deployments share one `unknown` bucket, which fails
+  closed instead of letting callers rotate a spoofed header.
+- Refresh-session audit rows now use the same validated address instead of
+  storing the raw `x-forwarded-for` string.
+- `src/lib/safe-redirect.ts` validates `?next=` by parsing against a sentinel
+  origin. Backslashes, control characters, protocol-relative paths, other
+  schemes, and relative paths fall back to `/`. The helper is applied on the
+  sign-in/sign-up server pages and again in `AuthForm` before navigation.
+- The OAuth state cookie now uses `Priority=High`, OAuth responses send
+  `Cache-Control: no-store`, and the state cookie is cleared on success and on
+  every failure path.
+- `/api/auth/me` and `/api/auth/session` responses, plus shared `unauthorized`
+  and `forbidden` responses, send `Cache-Control: no-store`. Proxy auth
+  redirects are also marked `no-store`.
+
+Tests cover the production/development header set, IP hop and validation
+behavior, common open-redirect bypasses, and proxy redirect targets.
+
 ## Dependency audit detail
 
 Production dependency findings:
@@ -198,7 +236,7 @@ a phase in the remediation plan.
 | 1     | Authentication and secrets (P0)                | Complete    |
 | 2     | API authorization, upload, and seed (P0)       | Complete    |
 | 3     | Input validation and mass assignment (P1/P2)   | Complete    |
-| 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Not started |
+| 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Complete |
 | 5     | Dependencies, final verification, launch gate  | Not started |
 
 ## How to reproduce the baseline

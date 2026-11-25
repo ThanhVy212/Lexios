@@ -15,12 +15,14 @@ export async function GET(request: Request) {
 
   const state = randomBytes(24).toString("base64url");
   const response = NextResponse.redirect(googleAuthUrl(request, state));
+  response.headers.set("Cache-Control", "no-store");
   response.cookies.set(OAUTH_STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: "lax",
     secure: isSecureRequest(request),
     path: "/",
     maxAge: 600,
+    priority: "high",
   });
   return response;
 }

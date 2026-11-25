@@ -19,6 +19,7 @@ import { LogoMark } from "@/components/Logo";
 import { useAuth, useSettings } from "@/components/providers";
 import { signIn, signUp } from "@/lib/api";
 import { LANGUAGE_SHORT, type Language } from "@/lib/i18n";
+import { safeNextPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,12 +51,6 @@ interface AuthFormValues {
   name: string;
   email: string;
   password: string;
-}
-
-/** Only same-origin paths are accepted, so `?next=` cannot leave the app. */
-function safeNext(value?: string) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
 }
 
 interface AuthPageProps {
@@ -107,7 +102,8 @@ export function AuthPage({ mode, nextPath, errorCode }: AuthPageProps) {
   const { setUser, user, ready } = useAuth();
   // Query params arrive as props, so the first client render already matches
   // the server HTML — no `useSearchParams` suspension, no hydration drift.
-  const destination = safeNext(nextPath);
+  // The helper re-checks the target even though the page sanitized it.
+  const destination = safeNextPath(nextPath);
   const isSignUp = mode === "signup";
 
   const [reveal, setReveal] = useState(false);

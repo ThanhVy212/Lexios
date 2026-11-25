@@ -31,6 +31,13 @@ function isBrowserAuthRoute(pathname: string) {
   );
 }
 
+/** Redirects depend on cookies, so intermediaries must not cache them. */
+function redirectTo(url: URL) {
+  const response = NextResponse.redirect(url);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 /**
  * Applies the API rate limit and mirrors the counters as response headers so
  * clients can back off before they are rejected.
@@ -49,7 +56,7 @@ async function rateLimitApi(request: NextRequest) {
     if (isBrowserAuthRoute(pathname)) {
       const signin = new URL("/signin", request.url);
       signin.searchParams.set("error", "rate_limited");
-      return NextResponse.redirect(signin);
+      return redirectTo(signin);
     }
 
     return NextResponse.json(
@@ -88,13 +95,13 @@ export async function proxy(request: NextRequest) {
   );
 
   if (AUTH_PAGES.some((page) => matches(page, pathname))) {
-    return signedIn ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+    return signedIn ? redirectTo(new URL("/", request.url)) : NextResponse.next();
   }
 
   if (!signedIn && MEMBER_ONLY.some((page) => matches(page, pathname))) {
     const signin = new URL("/signin", request.url);
     signin.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(signin);
+    return redirectTo(signin);
   }
 
   // Everything else is readable without an account.
