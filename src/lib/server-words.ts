@@ -17,6 +17,8 @@ import {
   updateUserWord,
 } from "@/lib/user-words";
 import { forgetWordProgress, getProgressWordIds } from "@/lib/user-progress";
+import { clampInteger, searchText } from "@/lib/validation";
+import { parseWordStorePatch } from "@/lib/word-input";
 
 export interface WordQuery extends WordFilters {
   ids?: string[];
@@ -201,8 +203,9 @@ function shuffle<T>(items: T[]): T[] {
  * shared dictionary; a progress scope has nothing to read without an account.
  */
 export async function getWords(query: WordQuery = {}, userId?: string): Promise<WordsResponse> {
-  const page = Math.max(1, query.page ?? 1);
-  const limit = Math.min(200, Math.max(1, query.limit ?? 24));
+  const page = clampInteger(query.page, 1, 1, 1_000_000);
+  const limit = clampInteger(query.limit, 24, 1, 200);
+  const randomSize = clampInteger(query.count, limit, 1, 200);
 
   if (!isDbConfigured()) return emptyResponse(limit);
 
@@ -242,9 +245,10 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
     if (query.pos && query.pos !== "all") filter.posClass = query.pos;
     if (query.source && query.source !== "all") filter.source = query.source;
     if (ids?.length) filter.id = { $in: ids };
-    const hasSearch = Boolean(query.q?.trim());
-    const cleanQ = query.q?.trim().toLowerCase() ?? "";
-    const escapedQ = escapeRegex(query.q?.trim() ?? "");
+    const search = searchText(query.q);
+    const hasSearch = Boolean(search);
+    const cleanQ = search.toLowerCase();
+    const escapedQ = escapeRegex(search);
 
     if (hasSearch) {
       const rx = new RegExp(escapedQ, "i");
@@ -275,7 +279,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
     if (scope === "personal" && ownerId) {
       const total = await countUserWords(ownerId, filter);
       if (query.random) {
-        const size = Math.min(200, Math.max(1, query.count ?? limit));
+        const size = randomSize;
         const words = await aggregateUserWords(ownerId, [
           { $match: filter },
           { $addFields: { personal: true } },
@@ -324,7 +328,7 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
       : await WordModel.countDocuments(filter);
 
     if (query.random) {
-      const size = Math.min(200, Math.max(1, query.count ?? limit));
+      const size = randomSize;
       const [shared, mine] = await Promise.all([
         WordModel.aggregate([{ $match: filter }, { $sample: { size } }, { $project: { _id: 0 } }]),
         personal
@@ -417,14 +421,15 @@ export async function createWord(word: Word, userId?: string) {
 }
 
 export async function updateWord(id: string, patch: Partial<Word>, userId?: string) {
+  const clean = parseWordStorePatch(patch);
   if (userId && isValidUserId(userId) && (await findUserWord(userId, id))) {
-    return updateUserWord(userId, id, patch);
+    return updateUserWord(userId, id, clean);
   }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
   const updated = await WordModel.findOneAndUpdate(
     { id },
-    { $set: patch },
+    { $set: clean },
     { new: true, projection: { _id: 0 } }
   ).lean();
   return (updated as unknown as Word) ?? null;

@@ -1,6 +1,7 @@
 import type { Collection, Document } from "mongodb";
 import { connectDB } from "@/lib/db";
 import type { Word } from "@/lib/types";
+import { parseWordStorePatch } from "@/lib/word-input";
 
 /**
  * Personal words never enter the shared dictionary. The app keeps two word
@@ -78,9 +79,11 @@ export async function insertUserWord(userId: string, word: Word) {
 
 export async function updateUserWord(userId: string, id: string, patch: Partial<Word>) {
   if (!isValidUserId(userId)) return null;
+  const clean = parseWordStorePatch(patch);
+  if (!Object.keys(clean).length) return findUserWord(userId, id);
   const collection = await userWords();
   if (!collection) return null;
-  const result = await collection.updateOne({ userId, id }, { $set: patch as Document });
+  const result = await collection.updateOne({ userId, id }, { $set: clean as Document });
   if (!result.matchedCount) return null;
   return findUserWord(userId, id);
 }

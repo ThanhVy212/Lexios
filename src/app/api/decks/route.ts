@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
+import { parseDeckCreate } from "@/lib/deck-input";
 import { createUserDeck, getUserDecks } from "@/lib/deck-store";
+import { InputError, errorResponse } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,24 +19,13 @@ export async function POST(request: NextRequest) {
   if (!user) return unauthorized();
 
   try {
-    const body = await request.json();
-    if (!body.name || typeof body.name !== "string" || !body.name.trim()) {
-      return Response.json({ error: "Deck name is required" }, { status: 400 });
-    }
-
-    const deck = await createUserDeck(user.id, {
-      name: body.name,
-      description: body.description,
-      color: body.color,
-      tags: body.tags,
-      wordIds: body.wordIds,
-    });
+    const input = parseDeckCreate(await request.json());
+    const deck = await createUserDeck(user.id, input);
 
     return Response.json({ deck }, { status: 201 });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Failed to create deck" },
-      { status: 500 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] deck create failed:", error);
+    return Response.json({ error: "Failed to create deck" }, { status: 500 });
   }
 }

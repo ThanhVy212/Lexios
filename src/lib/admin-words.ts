@@ -11,6 +11,8 @@ import {
 } from "@/lib/user-words";
 import { forgetWordProgress } from "@/lib/user-progress";
 import type { WordImportRow } from "@/lib/admin-word-excel";
+import { clampInteger, searchText } from "@/lib/validation";
+import { parseWordCreate, parseWordPatch, requireWordCore } from "@/lib/word-input";
 
 /**
  * Admin reads across both word collections at once. The shared dictionary has
@@ -122,8 +124,9 @@ function buildMatch(query: AdminWordQuery) {
   if (query.level && query.level !== "all") filter.level = query.level;
   if (query.topic && query.topic !== "all") filter.topic = query.topic;
   if (query.source && query.source !== "all") filter.source = query.source;
-  if (query.q?.trim()) {
-    const rx = new RegExp(escapeRegex(query.q.trim()), "i");
+  const search = searchText(query.q);
+  if (search) {
+    const rx = new RegExp(escapeRegex(search), "i");
     filter.$or = [
       { word: rx },
       { meaning: rx },
@@ -178,8 +181,8 @@ const SORT_MAP: Record<string, Record<string, 1 | -1>> = {
 };
 
 export async function getAdminWords(query: AdminWordQuery = {}): Promise<AdminWordsResponse> {
-  const page = Math.max(1, query.page ?? 1);
-  const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+  const page = clampInteger(query.page, 1, 1, 1_000_000);
+  const limit = clampInteger(query.limit, 20, 1, 100);
   const empty: AdminWordsResponse = { words: [], total: 0, page, limit, hasMore: false };
 
   await ensureSeeded();
@@ -196,9 +199,10 @@ export async function getAdminWords(query: AdminWordQuery = {}): Promise<AdminWo
   const source = scope === "personal" ? personalCollection : dictionaryCollection;
   if (!source) return empty;
 
-  const hasSearch = Boolean(query.q?.trim());
-  const cleanQ = query.q?.trim().toLowerCase() ?? "";
-  const escapedQ = escapeRegex(query.q?.trim() ?? "");
+  const search = searchText(query.q);
+  const hasSearch = Boolean(search);
+  const cleanQ = search.toLowerCase();
+  const escapedQ = escapeRegex(search);
 
   const pipeline = scopePipeline(scope, match);
   const userSort = SORT_MAP[query.sort ?? "newest"] ?? SORT_MAP.newest;
@@ -256,9 +260,8 @@ export async function getAdminWords(query: AdminWordQuery = {}): Promise<AdminWo
 
 /** Admin-added words always land in the shared dictionary. */
 export async function createAdminWord(input: Partial<Word>): Promise<Word> {
-  const word = (input.word ?? "").trim();
-  const meaning = (input.meaning ?? "").trim();
-  if (!word || !meaning) throw new Error("word and meaning are required");
+  const clean = parseWordCreate(input);
+  const { word, meaning } = requireWordCore(clean);
 
   await ensureSeeded();
   const baseId = word
@@ -278,23 +281,24 @@ export async function createAdminWord(input: Partial<Word>): Promise<Word> {
   const record: Word = {
     id,
     word,
-    phoneticUs: input.phoneticUs ?? "",
-    phoneticUk: input.phoneticUk ?? "",
+    phoneticUs: clean.phoneticUs ?? "",
+    phoneticUk: clean.phoneticUk ?? "",
     meaning,
-    definition: input.definition ?? "",
-    example: input.example ?? "",
-    exampleTranslation: input.exampleTranslation ?? "",
-    level: input.level ?? "B1",
-    topic: input.topic ?? "general",
-    partOfSpeech: input.partOfSpeech ?? "noun",
-    type: input.type ?? (word.includes(" ") ? "phrase" : "word"),
-    imageUrl: input.imageUrl ?? "",
-    imageCredit: input.imageCredit ?? "",
-    audioUs: input.audioUs ?? "",
-    audioUk: input.audioUk ?? "",
-    synonyms: input.synonyms ?? [],
-    antonyms: input.antonyms ?? [],
-    collocations: input.collocations ?? [],
+    definition: clean.definition ?? "",
+    example: clean.example ?? "",
+    exampleTranslation: clean.exampleTranslation ?? "",
+    level: clean.level ?? "B1",
+    topic: clean.topic || "general",
+    partOfSpeech: clean.partOfSpeech || "noun",
+    posClass: clean.posClass,
+    type: clean.type ?? (word.includes(" ") ? "phrase" : "word"),
+    imageUrl: clean.imageUrl ?? "",
+    imageCredit: clean.imageCredit ?? "",
+    audioUs: clean.audioUs ?? "",
+    audioUk: clean.audioUk ?? "",
+    synonyms: clean.synonyms ?? [],
+    antonyms: clean.antonyms ?? [],
+    collocations: clean.collocations ?? [],
     source: "manual",
     createdAt: new Date().toISOString(),
   };
@@ -303,10 +307,7 @@ export async function createAdminWord(input: Partial<Word>): Promise<Word> {
 }
 
 function cleanPatch(patch: Partial<Word>): Partial<Word> {
-  const clean = { ...patch } as Partial<Word> & Record<string, unknown>;
-  delete clean.id;
-  delete clean.source;
-  delete clean.createdAt;
+  const clean = parseWordPatch(patch);
   // A changed meaning invalidates both cached translations.
   if (typeof clean.meaning === "string") {
     clean.meaningEn = "";

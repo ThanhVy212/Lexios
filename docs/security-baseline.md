@@ -21,7 +21,7 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 21 tests in 3 files (Vitest 5.1.1).                                    |
+| `npm test`                     | Pass    | 35 tests in 5 files (Vitest 5.1.1).                                    |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
 | `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
@@ -122,6 +122,36 @@ Phase 2 closes the unauthenticated write paths found by the audit:
 Tests cover anonymous upload rejection, non-image bytes, seed without a secret,
 wrong secret, correct secret, and admin bypass.
 
+## Phase 3 — Input validation and mass assignment
+
+Phase 3 stops clients from choosing their own document fields and bounds every
+write before it reaches MongoDB:
+
+- Added `src/lib/validation.ts`, `word-input.ts`, `deck-input.ts`, and
+  `report-input.ts`. They reject wrong types, overlong strings, invalid enums,
+  unsafe image/audio URLs (`javascript:`, `data:`, protocol-relative), and
+  malformed ids.
+- Word writes now use a field whitelist. `id`, `source`, `createdAt`, `userId`,
+  `personal`, `_id`, unknown keys, and translation-cache columns cannot be set
+  through public `POST`/`PATCH /api/words`. Store-level guards repeat the check
+  in `updateWord` and `updateUserWord`, so a future caller cannot reintroduce a
+  raw `$set` of client fields.
+- Admin create/update paths use the same whitelist. `ownerId` is validated, and
+  an admin meaning change still clears cached translations internally.
+- Deck create/update validates name, description, colour, tags, and word ids.
+  `POST /api/decks/[id]/words` requires a valid `add`/`remove` action and a
+  bounded id list. `deck-store` repeats the checks before writing.
+- Public report creation validates ids, word text, reason enum, and description
+  lengths. Admin report filters validate `status` and `reason`; page and limit
+  are clamped. Admin notes are length-capped.
+- Fixed paging and search helpers in `getWords`, `getAdminWords`, and
+  `getWordReports`: `NaN` can no longer become a Mongo `skip`, and search terms
+  are capped before building a regex.
+
+Tests cover field stripping, enum/type rejection, unsafe URLs, deck ids and
+ownership fields, report filters, bounded paging, and a route-level check that
+`PATCH /api/words/[id]` passes only whitelisted fields to the store.
+
 ## Dependency audit detail
 
 Production dependency findings:
@@ -167,7 +197,7 @@ a phase in the remediation plan.
 | 0     | Preparation: branch, baseline, checks, CI      | Complete    |
 | 1     | Authentication and secrets (P0)                | Complete    |
 | 2     | API authorization, upload, and seed (P0)       | Complete    |
-| 3     | Input validation and mass assignment (P1/P2)   | Not started |
+| 3     | Input validation and mass assignment (P1/P2)   | Complete    |
 | 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Not started |
 | 5     | Dependencies, final verification, launch gate  | Not started |
 
