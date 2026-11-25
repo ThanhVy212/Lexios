@@ -21,7 +21,7 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 15 tests in 2 files (Vitest 5.1.1).                                    |
+| `npm test`                     | Pass    | 21 tests in 3 files (Vitest 5.1.1).                                    |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
 | `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
@@ -100,6 +100,28 @@ Phase 1 hardens the session layer:
 Impact: access tokens issued before this change are rejected. Clients recover
 transparently through the still-valid refresh cookie, or sign in again.
 
+## Phase 2 — API authorization, upload, and seed
+
+Phase 2 closes the unauthenticated write paths found by the audit:
+
+- `POST /api/upload` now requires a signed-in account. It accepts only JPEG,
+  PNG, GIF, WebP, or AVIF files by checking the file signature (not the
+  browser-supplied MIME type), caps files at 8 MB, and no longer returns raw
+  Cloudinary error messages. SVG is rejected.
+- `POST /api/seed` fails closed. It requires either an admin session or a
+  configured `SEED_SECRET` of at least 16 characters, compared in constant time.
+  The secret can be sent as `x-seed-secret` or `Authorization: Bearer`.
+  Internal seed errors are logged, not returned.
+- Deck import now enforces an 8 MB file limit and a 2,000-row limit, and matches
+  `.xlsx` / `.xls` extensions case-insensitively.
+- Reviewed `words`, `decks`, `reports`, `progress`, `achievements`, and admin
+  routes: authenticated writes are present and user-owned rows stay scoped by
+  `userId`. Public report creation remains available for guests and is covered
+  by the API rate limiter.
+
+Tests cover anonymous upload rejection, non-image bytes, seed without a secret,
+wrong secret, correct secret, and admin bypass.
+
 ## Dependency audit detail
 
 Production dependency findings:
@@ -144,7 +166,7 @@ a phase in the remediation plan.
 | ----- | ---------------------------------------------- | ----------- |
 | 0     | Preparation: branch, baseline, checks, CI      | Complete    |
 | 1     | Authentication and secrets (P0)                | Complete    |
-| 2     | API authorization, upload, and seed (P0)       | Not started |
+| 2     | API authorization, upload, and seed (P0)       | Complete    |
 | 3     | Input validation and mass assignment (P1/P2)   | Not started |
 | 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Not started |
 | 5     | Dependencies, final verification, launch gate  | Not started |
