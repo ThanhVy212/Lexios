@@ -21,12 +21,12 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 58 tests in 9 files (Vitest 5.1.1).                                    |
+| `npm test`                     | Pass    | 59 tests in 10 files (Vitest 5.1.1).                                   |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
-| `npm run security:check:full`  | Pass    | No high/critical production findings; 2 moderate remain.              |
+| `npm run security:check:full`  | Pass    | 0 production vulnerabilities.                                         |
 | `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
-| `npm audit --omit=dev`         | Warning | 2 moderate vulnerabilities (`exceljs` -> `uuid < 11.1.1`).            |
-| `npm audit` (including dev)    | Warning | Moderate `minimatch` / ESLint tooling findings in addition to above.  |
+| `npm audit --omit=dev`         | Pass    | 0 vulnerabilities.                                                    |
+| `npm audit` (including dev)    | Pass    | 0 vulnerabilities.                                                    |
 
 ### Lint baseline
 
@@ -70,8 +70,7 @@ Phase 0 added the safety net for the remediation work:
 - Stopped tracking `.idea/` and added it to `.gitignore`.
 
 Remaining non-blocking baseline issue: two moderate production vulnerabilities
-from `exceljs` / `uuid`. They do not block Phase 0 and will be handled in
-Phase 5.
+from `exceljs` / `uuid`. They do not block Phase 0 and were resolved in Phase 5.
 
 ## Phase 1 — Auth and secrets
 
@@ -190,15 +189,34 @@ Phase 4 adds the response and request controls the P0/P1 audit items called for:
 Tests cover the production/development header set, IP hop and validation
 behavior, common open-redirect bypasses, and proxy redirect targets.
 
+## Phase 5 — Dependencies, final verification, and launch gate
+
+Phase 5 closes the remaining dependency finding and turns the remediation into a
+repeatable release process:
+
+- `exceljs@4.4.0` still declares `uuid ^8`, which includes
+  GHSA-w5hq-g745-h8pq. Instead of downgrading ExcelJS to 3.4.0, `package.json`
+  now overrides `exceljs`'s `uuid` to `^11.1.1`. UUID 11 keeps the CommonJS
+  `require('uuid')` entry point used by ExcelJS. A round-trip test writes and
+  reads a workbook with conditional formatting, which is the path that calls
+  UUID, so the override cannot silently break Excel import/export.
+- `typescript-eslint` was refreshed to 8.74.0, which moves its nested
+  `minimatch` to a patched release. `npm audit` now reports 0 vulnerabilities
+  for both production and development dependencies.
+- Added `docs/security-launch-gate.md`: required environment variables,
+  pre-flight commands, post-deploy smoke checks (headers, sessions, OAuth,
+  redirects, uploads, rate limits), rollback steps, and known non-blocking
+  items.
+- Re-ran type checking, tests, the production build, targeted lint, and
+  `security:check:full`. All security gates pass; the only red check remains the
+  pre-existing lint baseline.
+
 ## Dependency audit detail
 
-Production dependency findings:
-
-- `exceljs@4.4.0` depends on `uuid < 11.1.1` (moderate).
-- No high or critical production findings at baseline time.
-
-Remediation options will be evaluated in a later phase without breaking the
-Excel import/export flows.
+`npm audit --omit=dev` and the full `npm audit` both report 0 vulnerabilities.
+The previous `exceljs -> uuid < 11.1.1` finding is resolved by the
+`overrides.exceljs.uuid` entry. Revisit that override when ExcelJS publishes a
+release that accepts UUID 11 directly.
 
 ## Known security findings from the audit
 
@@ -207,7 +225,7 @@ a phase in the remediation plan.
 
 ### P0 - Critical
 
-- JWT signing uses an insecure secret fallback when `JWT_SECRET` is missing.
+- JWT signing uses an insecure secret fallback when `AUTH_JWT_SECRET` is missing.
 - Upload endpoint accepts unauthenticated writes.
 - Seed endpoint fails open in production-adjacent environments.
 - Missing HTTP security headers.
@@ -237,7 +255,7 @@ a phase in the remediation plan.
 | 2     | API authorization, upload, and seed (P0)       | Complete    |
 | 3     | Input validation and mass assignment (P1/P2)   | Complete    |
 | 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Complete |
-| 5     | Dependencies, final verification, launch gate  | Not started |
+| 5     | Dependencies, final verification, launch gate  | Complete    |
 
 ## How to reproduce the baseline
 

@@ -52,8 +52,11 @@ Out of scope:
 
 - Never commit real credentials. `.env.local` and other `.env*` files are
   ignored by Git; only `.env.example` may be committed.
-- Use strong, unique values for `JWT_SECRET`, database URLs, and third-party API
-  keys.
+- Use strong, unique values for `AUTH_JWT_SECRET`, database URLs, and third-party
+  API keys.
+- Set `TRUST_PROXY_HEADERS` (and `TRUSTED_PROXY_HOPS`) only when a proxy you
+  control manages forwarding headers; see
+  [docs/security-launch-gate.md](docs/security-launch-gate.md).
 - Rotate any credential that may have been exposed, then update the deployment
   environment.
 
