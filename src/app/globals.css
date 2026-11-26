@@ -536,7 +536,7 @@ button:not(:disabled),
   background-color: #090b13;
   background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-claim-background-mobile.svg");
   background-repeat: no-repeat;
-  background-position: center;
+  background-position: center calc(50% - 3.5rem);
   background-size: cover;
 }
 
@@ -547,6 +547,7 @@ button:not(:disabled),
 @media (min-width: 768px) {
   .achv-overlay[data-mythic="true"] {
     background-image: url("/assets/achievement-collection/mythic-achivement-pack/mythic-all-star-claim-background-desktop.svg");
+    background-position: center calc(50% - 2rem);
   }
 }
 
