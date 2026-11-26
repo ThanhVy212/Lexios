@@ -1,28 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  AlertCircle,
-  ArrowRight,
   Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Edit2,
-  ExternalLink,
-  Filter,
   Flag,
-  Loader2,
-  MessageSquare,
-  Pencil,
   RefreshCw,
   Search,
   Trash2,
   User,
-  Volume2,
   X,
-  XCircle,
 } from "lucide-react";
 import AdminWordEditorModal from "@/components/AdminWordEditorModal";
 import { useAuth, useSettings } from "@/components/providers";
@@ -32,10 +20,7 @@ import {
   Button,
   Card,
   EmptyState,
-  LevelBadge,
-  Select,
   Spinner,
-  TopicBadge,
 } from "@/components/ui";
 import {
   deleteAdminReport,
@@ -44,7 +29,7 @@ import {
   updateAdminReport,
 } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-words";
-import type { AdminWord, Word, WordReport, WordReportReason, WordReportStatus } from "@/lib/types";
+import type { Word, WordReport, WordReportReason, WordReportStatus } from "@/lib/types";
 
 const STATUS_TABS: Array<{ id: WordReportStatus | "all"; labelKey: string }> = [
   { id: "pending", labelKey: "admin.reports.pending" },
@@ -78,7 +63,6 @@ export default function AdminReportsPage() {
   const [page, setPage] = useState(1);
 
   const [reports, setReports] = useState<WordReport[]>([]);
-  const [total, setTotal] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [operatingId, setOperatingId] = useState<string | null>(null);
@@ -89,30 +73,53 @@ export default function AdminReportsPage() {
 
   const debouncedQ = useDebouncedValue(q);
 
-  const loadReports = useCallback(async () => {
-    if (!isAdmin) return;
-    setLoading(true);
-    try {
-      const res = await fetchAdminReports({
+  const reportQuery = useCallback(
+    () =>
+      fetchAdminReports({
         status,
         reason,
         q: debouncedQ,
         page,
         limit: 20,
-      });
+      }),
+    [status, reason, debouncedQ, page]
+  );
+
+  const loadReports = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    try {
+      const res = await reportQuery();
       setReports(res.reports);
-      setTotal(res.total);
       setPendingCount(res.pendingCount);
     } catch (err) {
       console.error("Could not load reports:", err);
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, status, reason, debouncedQ, page]);
+  }, [isAdmin, reportQuery]);
 
+  // Fetch in the effect itself so the first render is not followed by a
+  // synchronous state update; `loadReports` stays for the refresh button.
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (!isAdmin) return;
+    let alive = true;
+    reportQuery()
+      .then((res) => {
+        if (!alive) return;
+        setReports(res.reports);
+        setPendingCount(res.pendingCount);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        console.error("Could not load reports:", err);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin, reportQuery]);
 
   const handleUpdateStatus = async (reportId: string, nextStatus: WordReportStatus) => {
     setOperatingId(reportId);
@@ -139,7 +146,6 @@ export default function AdminReportsPage() {
     try {
       await deleteAdminReport(reportId);
       setReports((prev) => prev.filter((r) => r.id !== reportId));
-      setTotal((t) => Math.max(0, t - 1));
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Error deleting report");
     } finally {
@@ -166,7 +172,7 @@ export default function AdminReportsPage() {
     }
   };
 
-  const handleWordSaved = async (_message: string, _updatedWord?: AdminWord) => {
+  const handleWordSaved = async () => {
     if (!editingReport) return;
     try {
       await updateAdminReport(editingReport.id, {
@@ -249,6 +255,7 @@ export default function AdminReportsPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => {
+                    setLoading(true);
                     setStatus(tab.id);
                     setPage(1);
                   }}
@@ -278,6 +285,7 @@ export default function AdminReportsPage() {
             <select
               value={reason}
               onChange={(e) => {
+                setLoading(true);
                 setReason(e.target.value as WordReportReason | "all");
                 setPage(1);
               }}
@@ -452,6 +460,7 @@ export default function AdminReportsPage() {
 
       {/* Edit Word directly modal using shared AdminWordEditorModal */}
       <AdminWordEditorModal
+        key={`${editingWord ? "edit" : "closed"}-${editingWord?.id ?? ""}`}
         open={Boolean(editingWord)}
         initial={editingWord}
         onClose={() => {

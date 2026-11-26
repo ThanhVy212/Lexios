@@ -634,6 +634,7 @@ function VocabularyInner() {
       />
 
       <EditWordModal
+        key={`${editingPersonalWord ? "edit" : "closed"}-${editingPersonalWord?.id ?? ""}`}
         open={Boolean(editingPersonalWord)}
         word={editingPersonalWord}
         onClose={() => setEditingPersonalWord(null)}

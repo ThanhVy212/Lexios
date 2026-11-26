@@ -1,6 +1,7 @@
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordReportModel } from "@/lib/models/WordReport";
 import type { WordReport, WordReportReason, WordReportStatus } from "@/lib/types";
+import { clampInteger, searchText } from "@/lib/validation";
 
 export interface CreateReportInput {
   wordId: string;
@@ -60,8 +61,8 @@ export async function getWordReports(query: ReportQuery = {}): Promise<ReportsRe
   }
   await connectDB();
 
-  const page = Math.max(1, query.page ?? 1);
-  const limit = Math.max(1, Math.min(100, query.limit ?? 20));
+  const page = clampInteger(query.page, 1, 1, 1_000_000);
+  const limit = clampInteger(query.limit, 20, 1, 100);
   const skip = (page - 1) * limit;
 
   const filter: Record<string, unknown> = {};
@@ -71,8 +72,9 @@ export async function getWordReports(query: ReportQuery = {}): Promise<ReportsRe
   if (query.reason && query.reason !== "all") {
     filter.reason = query.reason;
   }
-  if (query.q?.trim()) {
-    const rx = new RegExp(query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const search = searchText(query.q);
+  if (search) {
+    const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     filter.$or = [{ word: rx }, { description: rx }, { suggestedCorrection: rx }, { userEmail: rx }];
   }
 
@@ -121,7 +123,7 @@ export async function updateWordReportStatus(
     }
   }
   if (patch.adminNote !== undefined) {
-    update.adminNote = patch.adminNote.trim();
+    update.adminNote = patch.adminNote.trim().slice(0, 2000);
   }
 
   const doc = await WordReportModel.findOneAndUpdate(

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { Check, Copy, Info, Share, ShieldCheck, Smartphone, SquarePlus, Zap } from "lucide-react";
 import { AppleLogo, SafariLogo } from "@/components/BrandIcons";

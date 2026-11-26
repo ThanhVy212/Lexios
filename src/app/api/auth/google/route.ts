@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { appOrigin, googleAuthUrl, googleConfigured } from "@/lib/auth/google";
-import { OAUTH_STATE_COOKIE } from "@/lib/auth/session";
+import { OAUTH_STATE_COOKIE, isSecureRequest } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,12 +15,14 @@ export async function GET(request: Request) {
 
   const state = randomBytes(24).toString("base64url");
   const response = NextResponse.redirect(googleAuthUrl(request, state));
+  response.headers.set("Cache-Control", "no-store");
   response.cookies.set(OAUTH_STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: "lax",
-    secure: new URL(request.url).protocol === "https:",
+    secure: isSecureRequest(request),
     path: "/",
     maxAge: 600,
+    priority: "high",
   });
   return response;
 }

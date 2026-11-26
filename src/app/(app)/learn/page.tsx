@@ -81,8 +81,6 @@ function LearnInner() {
   const [session, setSession] = useState<Word[]>([]);
   const [originalSessionWords, setOriginalSessionWords] = useState<Word[]>([]);
   const [userAnswers, setUserAnswers] = useState<Record<string, { answer: string; isCorrect: boolean }>>({});
-  /** Size of the main pass, kept separate because retry passes replace `session`. */
-  const [sessionSize, setSessionSize] = useState(0);
   const [index, setIndex] = useState(0);
   const [stage, setStage] = useState<Stage>("front");
   const [typed, setTyped] = useState("");
@@ -100,7 +98,9 @@ function LearnInner() {
   const [topicLevelStats, setTopicLevelStats] = useState<Record<string, { total: number; learned: number; completed: boolean }> | null>(null);
   const [loadingLevels, setLoadingLevels] = useState(false);
   const [query, setQuery] = useState("");
-  const sessionStartRef = useRef<number>(Date.now());
+  /** Time spent in the active session, frozen when the session finishes. */
+  const [sessionDurationMs, setSessionDurationMs] = useState(0);
+  const sessionStartRef = useRef(0);
 
   // An active card owns the phone screen; the topic picker keeps the app chrome.
   useFocusMode(phase === "study");
@@ -168,7 +168,6 @@ function LearnInner() {
         setSession(fresh);
         setOriginalSessionWords(fresh);
         setUserAnswers({});
-        setSessionSize(fresh.length);
         setIndex(0);
         setMisspelled([]);
         setReviewRound(0);
@@ -211,7 +210,6 @@ function LearnInner() {
         setSession(fresh);
         setOriginalSessionWords(fresh);
         setUserAnswers({});
-        setSessionSize(fresh.length);
         setIndex(0);
         setMisspelled([]);
         setReviewRound(0);
@@ -272,7 +270,6 @@ function LearnInner() {
     if (!selectedTopicForLevel) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTopicLevelCounts(null);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTopicLevelStats(null);
       return;
     }
@@ -335,6 +332,7 @@ function LearnInner() {
       resetCard("retype");
       return;
     }
+    setSessionDurationMs(Math.max(1000, Date.now() - sessionStartRef.current));
     setPhase("done");
   }, [index, learnWord, misspelled, progress.wordProgress, resetCard, reviewRound, session]);
 
@@ -896,7 +894,7 @@ function LearnInner() {
   if (phase === "done") {
     const total = sessionScore.correct + sessionScore.wrong;
     const accuracy = total ? Math.round((sessionScore.correct / total) * 100) : 100;
-    const elapsedMs = Math.max(1000, Date.now() - sessionStartRef.current);
+    const elapsedMs = sessionDurationMs;
     const elapsedSec = Math.round(elapsedMs / 1000);
     const elapsedMinutes = Math.floor(elapsedSec / 60);
     const remainSec = elapsedSec % 60;

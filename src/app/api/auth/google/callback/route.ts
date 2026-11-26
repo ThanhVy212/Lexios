@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { appOrigin, exchangeGoogleCode } from "@/lib/auth/google";
 import {
   OAUTH_STATE_COOKIE,
+  isSecureRequest,
   issueSession,
   setAuthCookies,
   type StoredUser,
@@ -17,7 +18,19 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const origin = appOrigin(request);
   const url = new URL(request.url);
-  const fail = (code: string) => NextResponse.redirect(new URL(`/signin?error=${code}`, origin));
+  const clearState = (response: NextResponse) => {
+    response.headers.set("Cache-Control", "no-store");
+    response.cookies.set(OAUTH_STATE_COOKIE, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isSecureRequest(request),
+      path: "/",
+      maxAge: 0,
+    });
+    return response;
+  };
+  const fail = (code: string) =>
+    clearState(NextResponse.redirect(new URL(`/signin?error=${code}`, origin)));
 
   if (url.searchParams.get("error")) return fail("google_denied");
 
@@ -65,8 +78,7 @@ export async function GET(request: Request) {
     });
     const success = NextResponse.redirect(new URL("/", origin));
     setAuthCookies(success, tokens, request);
-    success.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
-    return success;
+    return clearState(success);
   } catch (error) {
     console.error("[lexio] Google callback failed:", error);
     return fail("google_failed");

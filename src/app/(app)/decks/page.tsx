@@ -77,7 +77,6 @@ export default function DecksPage() {
 
   const [decks, setDecks] = useState<UserDeck[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("all");
 
@@ -130,20 +129,35 @@ export default function DecksPage() {
   const loadDecks = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    setError("");
     try {
       const data = await fetchDecks();
       setDecks(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load decks");
+      console.error("Could not load decks:", err);
     } finally {
       setLoading(false);
     }
   }, [user]);
 
+  // Initial load runs inside the effect so the first paint is not followed by a
+  // synchronous state update; `loadDecks` remains for explicit refreshes.
   useEffect(() => {
-    void loadDecks();
-  }, [loadDecks]);
+    if (!user) return;
+    let alive = true;
+    fetchDecks()
+      .then((data) => {
+        if (alive) setDecks(data);
+      })
+      .catch((err) => {
+        if (alive) console.error("Could not load decks:", err);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   const loadDeckDetails = useCallback(async (id: string) => {
     setLoadingDeck(true);
@@ -648,6 +662,7 @@ export default function DecksPage() {
                             <span className="text-2xs font-bold text-muted/70">{posLabel(word, t, language)}</span>
                             {record ? (
                               <Badge tone={record.mastered ? "mint" : "primary"}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={stepInfo(record.step).icon}
                                   alt=""
@@ -1018,6 +1033,7 @@ export default function DecksPage() {
                     {t("vocabulary.reviewSchedule")}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={stepInfo(progress.wordProgress[selectedWord.id].step).icon}
                       alt=""
@@ -1190,6 +1206,7 @@ export default function DecksPage() {
       </Modal>
 
       <EditWordModal
+        key={`${editingPersonalWord ? "edit" : "closed"}-${editingPersonalWord?.id ?? ""}`}
         open={Boolean(editingPersonalWord)}
         word={editingPersonalWord}
         onClose={() => setEditingPersonalWord(null)}

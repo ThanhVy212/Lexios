@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import { useSettings } from "@/components/providers";
 import { Button, Modal, Select, Spinner } from "@/components/ui";
@@ -25,55 +25,35 @@ function splitList(value: string) {
     .filter(Boolean);
 }
 
+function formFromWord(word: Word | null) {
+  return {
+    word: word?.word || "",
+    meaning: word?.meaning || "",
+    definition: word?.definition || "",
+    example: word?.example || "",
+    exampleTranslation: word?.exampleTranslation || "",
+    phoneticUs: word?.phoneticUs || "",
+    level: word?.level || "B1",
+    topic: word?.topic || "general",
+    type: word?.type || "word",
+    partOfSpeech: word?.partOfSpeech || "noun",
+    imageUrl: word?.imageUrl || "",
+    synonyms: Array.isArray(word?.synonyms) ? word.synonyms.join(", ") : "",
+    antonyms: Array.isArray(word?.antonyms) ? word.antonyms.join(", ") : "",
+    collocations: Array.isArray(word?.collocations) ? word.collocations.join(", ") : "",
+  };
+}
+
 export default function EditWordModal({ open, word, onClose, onSaved }: EditWordModalProps) {
   const { t, language } = useSettings();
 
-  const [form, setForm] = useState({
-    word: "",
-    meaning: "",
-    definition: "",
-    example: "",
-    exampleTranslation: "",
-    phoneticUs: "",
-    level: "B1" as Level,
-    topic: "general",
-    type: "word" as WordType,
-    partOfSpeech: "noun",
-    imageUrl: "",
-    synonyms: "",
-    antonyms: "",
-    collocations: "",
-  });
+  const [form, setForm] = useState(() => formFromWord(word));
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (word && open) {
-      setForm({
-        word: word.word || "",
-        meaning: word.meaning || "",
-        definition: word.definition || "",
-        example: word.example || "",
-        exampleTranslation: word.exampleTranslation || "",
-        phoneticUs: word.phoneticUs || "",
-        level: word.level || "B1",
-        topic: word.topic || "general",
-        type: word.type || "word",
-        partOfSpeech: word.partOfSpeech || "noun",
-        imageUrl: word.imageUrl || "",
-        synonyms: Array.isArray(word.synonyms) ? word.synonyms.join(", ") : "",
-        antonyms: Array.isArray(word.antonyms) ? word.antonyms.join(", ") : "",
-        collocations: Array.isArray(word.collocations) ? word.collocations.join(", ") : "",
-      });
-      setError("");
-      setUploadError("");
-      setUploading(false);
-    }
-  }, [word, open]);
 
   const handleUpload = async (file: File) => {
     setUploading(true);
@@ -327,6 +307,7 @@ export default function EditWordModal({ open, word, onClose, onSaved }: EditWord
             )}
             {form.imageUrl && (
               <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-cream p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={form.imageUrl}
                   alt="Preview"

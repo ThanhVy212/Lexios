@@ -516,6 +516,24 @@ export default function SettingsPage() {
         </Card>
       )}
 
+      {!ready && (
+        <div
+          role="status"
+          aria-label={t("common.loading")}
+          className="card-surface rounded-[26px] p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#ece6dc]">
+              <Loader2 size={20} className="animate-spin text-muted" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-2">
+              <span className="block h-3.5 w-40 max-w-full animate-pulse rounded-full bg-[#e0d8ca]" />
+              <span className="block h-3 w-64 max-w-full animate-pulse rounded-full bg-[#e8e1d5]" />
+            </div>
+          </div>
+        </div>
+      )}
+
       {!user && ready && (
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">

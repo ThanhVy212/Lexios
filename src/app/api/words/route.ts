@@ -3,6 +3,8 @@ import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import { createWord, getWordById, getWords } from "@/lib/server-words";
 import type { CollectionScope, Level, PosClass, Source, Word, WordType } from "@/lib/types";
 import { slugify } from "@/lib/utils";
+import { InputError, errorResponse } from "@/lib/validation";
+import { parseWordCreate, requireWordCore } from "@/lib/word-input";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +53,8 @@ export async function POST(request: Request) {
   if (!user) return unauthorized();
 
   try {
-    const body = (await request.json()) as Partial<Word>;
-    const word = (body.word ?? "").trim();
-    const meaning = (body.meaning ?? "").trim();
-
-    if (!word || !meaning) {
-      return Response.json({ error: "word and meaning are required" }, { status: 400 });
-    }
+    const clean = parseWordCreate(await request.json());
+    const { word, meaning } = requireWordCore(clean);
 
     const baseId = slugify(word) || `word-${Date.now().toString(36)}`;
     let id = baseId;
@@ -70,23 +67,24 @@ export async function POST(request: Request) {
     const record: Word = {
       id,
       word,
-      phoneticUs: body.phoneticUs ?? "",
-      phoneticUk: body.phoneticUk ?? "",
+      phoneticUs: clean.phoneticUs ?? "",
+      phoneticUk: clean.phoneticUk ?? "",
       meaning,
-      definition: body.definition ?? "",
-      example: body.example ?? "",
-      exampleTranslation: body.exampleTranslation ?? "",
-      level: (body.level as Level) ?? "B1",
-      topic: body.topic ?? "general",
-      partOfSpeech: body.partOfSpeech ?? "word",
-      type: (body.type as WordType) ?? (word.includes(" ") ? "phrase" : "word"),
-      imageUrl: body.imageUrl ?? "",
-      imageCredit: body.imageCredit ?? "",
-      audioUs: body.audioUs ?? "",
-      audioUk: body.audioUk ?? "",
-      synonyms: body.synonyms ?? [],
-      antonyms: body.antonyms ?? [],
-      collocations: body.collocations ?? [],
+      definition: clean.definition ?? "",
+      example: clean.example ?? "",
+      exampleTranslation: clean.exampleTranslation ?? "",
+      level: clean.level ?? "B1",
+      topic: clean.topic || "general",
+      partOfSpeech: clean.partOfSpeech || "word",
+      posClass: clean.posClass,
+      type: clean.type ?? (word.includes(" ") ? "phrase" : "word"),
+      imageUrl: clean.imageUrl ?? "",
+      imageCredit: clean.imageCredit ?? "",
+      audioUs: clean.audioUs ?? "",
+      audioUk: clean.audioUk ?? "",
+      synonyms: clean.synonyms ?? [],
+      antonyms: clean.antonyms ?? [],
+      collocations: clean.collocations ?? [],
       source: "manual",
       createdAt: new Date().toISOString(),
     };
@@ -94,10 +92,8 @@ export async function POST(request: Request) {
     const created = await createWord(record, user.id);
     return Response.json({ word: created }, { status: 201 });
   } catch (error) {
+    if (error instanceof InputError) return errorResponse(error);
     console.error("[lexio] create word failed:", error);
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Could not create word" },
-      { status: 500 }
-    );
+    return Response.json({ error: "Could not create word" }, { status: 500 });
   }
 }

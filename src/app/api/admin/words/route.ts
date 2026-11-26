@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { forbidden, getAdminUser, unauthorized } from "@/lib/auth/session";
 import { createAdminWord, getAdminWords } from "@/lib/admin-words";
 import type { AdminWordScope, Level, Word } from "@/lib/types";
+import { InputError, errorResponse } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,9 +38,8 @@ export async function POST(request: Request) {
     const word = await createAdminWord(body);
     return Response.json({ word }, { status: 201 });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Could not create word" },
-      { status: 400 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] admin word create failed:", error);
+    return Response.json({ error: "Could not create word" }, { status: 400 });
   }
 }

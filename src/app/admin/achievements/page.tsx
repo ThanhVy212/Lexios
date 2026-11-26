@@ -1,6 +1,6 @@
 "use client";
 
-import { notFound, useRouter } from "next/navigation";
+import { notFound } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   Award,
@@ -79,7 +79,6 @@ function formOf(row: AdminAchievement): EditForm {
 }
 
 export default function AdminAchievementsPage() {
-  const router = useRouter();
   const { t, language } = useSettings();
   const { user, ready: authReady } = useAuth();
   const isAdmin = user?.role === "admin";

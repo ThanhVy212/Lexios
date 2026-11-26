@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { verifyAccessToken } from "@/lib/auth/tokens";
 import { limitRequest, requestIdentifier, resolveRateLimitTier } from "@/lib/rate-limit";
 
 const ACCESS_COOKIE = "lexio_access";
@@ -31,6 +32,13 @@ function isBrowserAuthRoute(pathname: string) {
   );
 }
 
+/** Redirects depend on cookies, so intermediaries must not cache them. */
+function redirectTo(url: URL) {
+  const response = NextResponse.redirect(url);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 /**
  * Applies the API rate limit and mirrors the counters as response headers so
  * clients can back off before they are rejected.
@@ -49,7 +57,7 @@ async function rateLimitApi(request: NextRequest) {
     if (isBrowserAuthRoute(pathname)) {
       const signin = new URL("/signin", request.url);
       signin.searchParams.set("error", "rate_limited");
-      return NextResponse.redirect(signin);
+      return redirectTo(signin);
     }
 
     return NextResponse.json(
@@ -72,8 +80,10 @@ async function rateLimitApi(request: NextRequest) {
 
 /**
  * Optimistic gate only: it checks that a session cookie exists, never whether
- * the JWT is still valid (it lives 15 minutes). Expired access tokens are
- * exchanged for new ones client-side via /api/auth/refresh.
+ * the refresh token is still valid. Access tokens are verified because they
+ * are self-contained, so an expired or stale cookie cannot trap the user on
+ * the auth pages. Expired access tokens are exchanged for new ones client-side
+ * via /api/auth/session and /api/auth/refresh.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -83,18 +93,25 @@ export async function proxy(request: NextRequest) {
     return rateLimitApi(request);
   }
 
-  const signedIn = Boolean(
-    request.cookies.get(ACCESS_COOKIE)?.value || request.cookies.get(REFRESH_COOKIE)?.value
-  );
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  const hasSession = Boolean(accessToken || refreshToken);
+  // A cookie that fails signature/expiry checks is not a session. Checking it
+  // here prevents the loop where a stale cookie bounced /signin back to "/"
+  // while the client had already resolved the visitor as a guest.
+  const hasValidAccess = accessToken ? Boolean(await verifyAccessToken(accessToken)) : false;
 
   if (AUTH_PAGES.some((page) => matches(page, pathname))) {
-    return signedIn ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+    // Only skip the sign-in page when the access token verifies. With an
+    // expired access token the page itself refreshes the session and then
+    // redirects, so a valid refresh cookie still lands the user back home.
+    return hasValidAccess ? redirectTo(new URL("/", request.url)) : NextResponse.next();
   }
 
-  if (!signedIn && MEMBER_ONLY.some((page) => matches(page, pathname))) {
+  if (!hasSession && MEMBER_ONLY.some((page) => matches(page, pathname))) {
     const signin = new URL("/signin", request.url);
     signin.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(signin);
+    return redirectTo(signin);
   }
 
   // Everything else is readable without an account.

@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { connectDB, isDbConfigured } from "@/lib/db";
+import { parseDeckCreate, parseDeckPatch, parseDeckWordIds } from "@/lib/deck-input";
 import { UserDeckModel } from "@/lib/models/UserDeck";
 import { WordModel } from "@/lib/models/Word";
 import { ensureUserWordsCollection, findUserWords, insertUserWord, isValidUserId } from "@/lib/user-words";
@@ -78,24 +79,20 @@ export async function getUserDeck(
 
 export async function createUserDeck(userId: string, input: CreateDeckInput): Promise<UserDeck> {
   if (!isDbConfigured() || !isValidUserId(userId)) throw new Error("Database not configured");
+  const clean = parseDeckCreate(input);
   await connectDB();
 
   const id = `deck_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date().toISOString();
 
-  const cleanTags = (input.tags ?? [])
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 10);
-
   const doc = await UserDeckModel.create({
     id,
     userId,
-    name: input.name.trim().slice(0, 100),
-    description: (input.description ?? "").trim().slice(0, 500),
-    color: input.color || "#6C4CF1",
-    tags: cleanTags,
-    wordIds: Array.from(new Set(input.wordIds ?? [])),
+    name: clean.name,
+    description: clean.description ?? "",
+    color: clean.color ?? "#6C4CF1",
+    tags: clean.tags ?? [],
+    wordIds: Array.from(new Set(clean.wordIds ?? [])),
     createdAt: now,
     updatedAt: now,
   });
@@ -110,20 +107,19 @@ export async function updateUserDeck(
   patch: UpdateDeckInput
 ): Promise<UserDeck | null> {
   if (!isDbConfigured() || !isValidUserId(userId)) return null;
+  const clean = parseDeckPatch(patch);
   await connectDB();
 
   const update: Record<string, unknown> = {
     updatedAt: new Date().toISOString(),
   };
 
-  if (patch.name !== undefined) update.name = patch.name.trim().slice(0, 100);
-  if (patch.description !== undefined) update.description = patch.description.trim().slice(0, 500);
-  if (patch.color !== undefined) update.color = patch.color;
-  if (patch.tags !== undefined) {
-    update.tags = patch.tags.map((t) => t.trim()).filter(Boolean).slice(0, 10);
-  }
-  if (patch.wordIds !== undefined) {
-    update.wordIds = Array.from(new Set(patch.wordIds));
+  if (clean.name !== undefined) update.name = clean.name;
+  if (clean.description !== undefined) update.description = clean.description;
+  if (clean.color !== undefined) update.color = clean.color;
+  if (clean.tags !== undefined) update.tags = clean.tags;
+  if (clean.wordIds !== undefined) {
+    update.wordIds = Array.from(new Set(clean.wordIds));
   }
 
   const doc = await UserDeckModel.findOneAndUpdate(
@@ -149,13 +145,16 @@ export async function addWordsToDeck(
   deckId: string,
   wordIds: string[]
 ): Promise<UserDeck | null> {
-  if (!isDbConfigured() || !isValidUserId(userId) || !wordIds.length) return null;
+  if (!isDbConfigured() || !isValidUserId(userId) || !Array.isArray(wordIds) || !wordIds.length) {
+    return null;
+  }
+  const cleanIds = parseDeckWordIds(wordIds, 2000);
   await connectDB();
 
   const doc = await UserDeckModel.findOneAndUpdate(
     { userId, id: deckId },
     {
-      $addToSet: { wordIds: { $each: wordIds } },
+      $addToSet: { wordIds: { $each: cleanIds } },
       $set: { updatedAt: new Date().toISOString() },
     },
     { new: true }
@@ -171,13 +170,16 @@ export async function removeWordsFromDeck(
   deckId: string,
   wordIds: string[]
 ): Promise<UserDeck | null> {
-  if (!isDbConfigured() || !isValidUserId(userId) || !wordIds.length) return null;
+  if (!isDbConfigured() || !isValidUserId(userId) || !Array.isArray(wordIds) || !wordIds.length) {
+    return null;
+  }
+  const cleanIds = parseDeckWordIds(wordIds, 2000);
   await connectDB();
 
   const doc = await UserDeckModel.findOneAndUpdate(
     { userId, id: deckId },
     {
-      $pull: { wordIds: { $in: wordIds } } as never,
+      $pull: { wordIds: { $in: cleanIds } } as never,
       $set: { updatedAt: new Date().toISOString() },
     },
     { new: true }

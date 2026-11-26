@@ -1,7 +1,8 @@
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import { deleteWord, getWordById, updateWord } from "@/lib/server-words";
-import type { Word } from "@/lib/types";
 import { findUserWord } from "@/lib/user-words";
+import { InputError, errorResponse } from "@/lib/validation";
+import { parseWordPatch } from "@/lib/word-input";
 
 export const dynamic = "force-dynamic";
 
@@ -26,17 +27,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return Response.json({ error: "Forbidden", code: "forbidden" }, { status: 403 });
     }
 
-    const patch = (await request.json()) as Partial<Word>;
-    delete patch.id;
-    delete patch.source;
+    const patch = parseWordPatch(await request.json());
     const updated = await updateWord(id, patch, user.id);
     if (!updated) return Response.json({ error: "Word not found" }, { status: 404 });
     return Response.json({ word: updated });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Could not update word" },
-      { status: 500 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] update word failed:", error);
+    return Response.json({ error: "Could not update word" }, { status: 500 });
   }
 }
 

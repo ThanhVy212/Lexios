@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/tokens";
 import { DEFAULT_SETTINGS, type AppSettings, type AuthUser } from "@/lib/types";
 import { normalizeVoiceId } from "@/lib/voices";
+import { UNKNOWN_CLIENT_IP, clientIp } from "@/lib/client-ip";
 
 export const ACCESS_COOKIE = "lexio_access";
 export const REFRESH_COOKIE = "lexio_refresh";
@@ -54,7 +55,12 @@ export function toAuthUser(user: StoredUser): AuthUser {
   };
 }
 
-function isSecure(request: Request) {
+export function isSecureRequest(request: Request) {
+  if (process.env.NODE_ENV === "production") return true;
+
+  const forwarded = request.headers.get("x-forwarded-proto");
+  if (forwarded) return forwarded.split(",")[0]?.trim() === "https";
+
   try {
     return new URL(request.url).protocol === "https:";
   } catch {
@@ -63,22 +69,45 @@ function isSecure(request: Request) {
 }
 
 function cookieBase(request: Request) {
-  return { httpOnly: true, sameSite: "lax" as const, secure: isSecure(request), path: "/" };
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: isSecureRequest(request),
+    path: "/",
+    priority: "high" as const,
+  };
 }
 
 function requestMeta(request: Request) {
+  const ip = clientIp(request.headers);
   return {
     userAgent: request.headers.get("user-agent")?.slice(0, 255) ?? "",
-    ip:
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "",
+    // Never persist a spoofable raw header; an undeclared proxy yields "".
+    ip: ip === UNKNOWN_CLIENT_IP ? "" : ip,
   };
+}
+
+function readCookie(request: Request, name: string) {
+  const header = request.headers.get("cookie");
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=");
+  }
+  return undefined;
 }
 
 /** Mints an access JWT and persists a fresh refresh session. */
 export async function issueSession(user: StoredUser, request: Request): Promise<SessionTokens> {
   await connectDB();
+
+  // Signing in replaces the browser's previous refresh session instead of
+  // leaving an orphaned token that stays valid for its full lifetime.
+  const previous = readCookie(request, REFRESH_COOKIE);
+  if (previous) {
+    await RefreshSessionModel.deleteOne({ tokenHash: hashRefreshToken(previous) });
+  }
+
   const id = user._id.toString();
   const accessToken = await signAccessToken({
     sub: id,
@@ -97,36 +126,50 @@ export async function issueSession(user: StoredUser, request: Request): Promise<
 }
 
 /**
- * Rotates a refresh token: the old hash is replaced in place and a new access
- * token is issued, so a stolen refresh cookie is single-use.
+ * Rotates a refresh token atomically: the database only accepts the old hash
+ * once, so two concurrent exchanges cannot both mint a session and a stolen
+ * refresh cookie cannot be replayed after the legitimate client rotates it.
  */
 export async function rotateSession(
   rawToken: string,
   request: Request
 ): Promise<{ tokens: SessionTokens; user: AuthUser } | null> {
-  if (!isDbConfigured()) return null;
+  if (!rawToken || !isDbConfigured()) return null;
   await connectDB();
-  const session = await RefreshSessionModel.findOne({ tokenHash: hashRefreshToken(rawToken) });
-  if (!session) return null;
-  if (new Date(session.expiresAt).getTime() <= Date.now()) {
-    await session.deleteOne();
+
+  const now = new Date();
+  const currentHash = hashRefreshToken(rawToken);
+  const { token, hash } = createRefreshToken();
+  const meta = requestMeta(request);
+
+  const session = await RefreshSessionModel.findOneAndUpdate(
+    { tokenHash: currentHash, expiresAt: { $gt: now } },
+    {
+      $set: {
+        tokenHash: hash,
+        expiresAt: refreshExpiry(),
+        lastUsedAt: now,
+        userAgent: meta.userAgent,
+        ip: meta.ip,
+      },
+    },
+    { new: true }
+  ).lean();
+
+  if (!session) {
+    // Drop an expired row left behind for this token; anything else is invalid.
+    await RefreshSessionModel.deleteOne({
+      tokenHash: currentHash,
+      expiresAt: { $lte: now },
+    });
     return null;
   }
 
   const user = (await UserModel.findById(session.userId).lean()) as StoredUser | null;
   if (!user) {
-    await session.deleteOne();
+    await RefreshSessionModel.deleteOne({ _id: session._id });
     return null;
   }
-
-  const { token, hash } = createRefreshToken();
-  session.tokenHash = hash;
-  session.expiresAt = refreshExpiry();
-  session.lastUsedAt = new Date();
-  const meta = requestMeta(request);
-  session.userAgent = meta.userAgent;
-  session.ip = meta.ip;
-  await session.save();
 
   const accessToken = await signAccessToken({
     sub: user._id.toString(),
@@ -148,6 +191,7 @@ export async function revokeSession(rawToken: string | undefined) {
 }
 
 export function setAuthCookies(response: NextResponse, tokens: SessionTokens, request: Request) {
+  response.headers.set("Cache-Control", "no-store");
   const base = cookieBase(request);
   response.cookies.set(ACCESS_COOKIE, tokens.accessToken, {
     ...base,
@@ -160,6 +204,7 @@ export function setAuthCookies(response: NextResponse, tokens: SessionTokens, re
 }
 
 export function clearAuthCookies(response: NextResponse, request: Request) {
+  response.headers.set("Cache-Control", "no-store");
   const base = cookieBase(request);
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
     response.cookies.set(name, "", { ...base, maxAge: 0 });
@@ -181,11 +226,17 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 }
 
 export function unauthorized() {
-  return Response.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 });
+  return Response.json(
+    { error: "Unauthorized", code: "unauthorized" },
+    { status: 401, headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export function forbidden() {
-  return Response.json({ error: "Forbidden", code: "forbidden" }, { status: 403 });
+  return Response.json(
+    { error: "Forbidden", code: "forbidden" },
+    { status: 403, headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 /** Admin-only endpoints share this guard so no route forgets the role check. */

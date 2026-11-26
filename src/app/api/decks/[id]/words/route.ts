@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import { addWordsToDeck, removeWordsFromDeck } from "@/lib/deck-store";
+import { parseDeckAction, parseDeckWordIds } from "@/lib/deck-input";
+import { InputError, asRecord, errorResponse } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +15,9 @@ export async function POST(
 
   const { id } = await params;
   try {
-    const body = await request.json();
-    const action = body.action === "remove" ? "remove" : "add";
-    const wordIds = Array.isArray(body.wordIds) ? (body.wordIds as string[]) : [];
-
-    if (!wordIds.length) {
-      return Response.json({ error: "wordIds array required" }, { status: 400 });
-    }
+    const body = asRecord(await request.json());
+    const action = parseDeckAction(body.action);
+    const wordIds = parseDeckWordIds(body.wordIds);
 
     const deck =
       action === "add"
@@ -30,9 +28,8 @@ export async function POST(
 
     return Response.json({ deck });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Failed to update deck words" },
-      { status: 500 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] deck word update failed:", error);
+    return Response.json({ error: "Failed to update deck words" }, { status: 500 });
   }
 }

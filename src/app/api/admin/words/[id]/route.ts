@@ -1,6 +1,7 @@
 import { forbidden, getAdminUser } from "@/lib/auth/session";
 import { deleteAdminWord, updateAdminWord } from "@/lib/admin-words";
-import type { Word } from "@/lib/types";
+import { InputError, asRecord, errorResponse } from "@/lib/validation";
+import { parseWordPatch, requireOwnerId } from "@/lib/word-input";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,19 +13,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   try {
     const { id } = await params;
-    const body = (await request.json()) as Partial<Word> & { ownerId?: string };
-    const ownerId = body.ownerId || undefined;
-    const patch = { ...body };
-    delete patch.ownerId;
+    const body = asRecord(await request.json());
+    const ownerId = requireOwnerId(body.ownerId);
+    const patch = parseWordPatch(body);
 
     const updated = await updateAdminWord(id, patch, ownerId);
     if (!updated) return Response.json({ error: "Word not found" }, { status: 404 });
     return Response.json({ word: updated });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Could not update word" },
-      { status: 400 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] admin word update failed:", error);
+    return Response.json({ error: "Could not update word" }, { status: 400 });
   }
 }
 
@@ -34,14 +33,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
   try {
     const { id } = await params;
-    const ownerId = request.headers.get("x-owner-id") || undefined;
+    const ownerId = requireOwnerId(request.headers.get("x-owner-id"));
     const deleted = await deleteAdminWord(id, ownerId);
     if (!deleted) return Response.json({ error: "Word not found" }, { status: 404 });
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Could not delete word" },
-      { status: 400 }
-    );
+    if (error instanceof InputError) return errorResponse(error);
+    console.error("[lexio] admin word delete failed:", error);
+    return Response.json({ error: "Could not delete word" }, { status: 400 });
   }
 }

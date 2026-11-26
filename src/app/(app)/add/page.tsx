@@ -79,7 +79,6 @@ export default function AddWordPage() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    setDecksLoading(true);
     fetchDecks()
       .then((res) => {
         if (!alive) return;
@@ -261,6 +260,7 @@ export default function AddWordPage() {
 
         <Card className="mx-auto max-w-xl p-8 text-center">
           {/* icon */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/assets/icons/empty-folder.svg" alt="" className="mx-auto w-36 h-auto" />
 
           <h2 className="mt-4 font-display text-xl font-extrabold text-ink">
