@@ -5,12 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   Check,
   CheckCircle2,
   Flame,
   Folder,
-  RotateCcw,
   Volume2,
   X,
   XCircle,
@@ -102,6 +100,8 @@ function ReviewInner() {
   const [fetchedDueWords, setFetchedDueWords] = useState<Word[]>([]);
   const [loadedDueKey, setLoadedDueKey] = useState("");
   const [mode, setMode] = useState<"overview" | "quiz" | "done">("overview");
+  /** Time spent in the active quiz, frozen when the quiz finishes. */
+  const [sessionDurationMs, setSessionDurationMs] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState("");
@@ -112,7 +112,7 @@ function ReviewInner() {
   const [starting, setStarting] = useState(false);
   const currentRef = useRef<Question | undefined>(undefined);
   const resultRef = useRef<"" | "correct" | "wrong">("");
-  const sessionStartRef = useRef<number>(Date.now());
+  const sessionStartRef = useRef(0);
 
   // The quiz owns the phone screen; the schedule below keeps the app chrome.
   useFocusMode(mode === "quiz");
@@ -131,9 +131,13 @@ function ReviewInner() {
     };
   }, [user]);
 
-  useEffect(() => {
+  // Keep the deck selector in sync with URL-driven navigation. Adjusting state
+  // during render (instead of in an effect) avoids a second render pass.
+  const [lastLinkDeck, setLastLinkDeck] = useState(linkDeck);
+  if (linkDeck !== lastLinkDeck) {
+    setLastLinkDeck(linkDeck);
     if (linkDeck) setSelectedDeckId(linkDeck);
-  }, [linkDeck]);
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTick((value) => value + 1), 60_000);
@@ -234,8 +238,10 @@ function ReviewInner() {
   };
 
   const nextQuestion = useCallback(() => {
-    if (index + 1 >= questions.length) setMode("done");
-    else setIndex(index + 1);
+    if (index + 1 >= questions.length) {
+      setSessionDurationMs(Math.max(1000, Date.now() - sessionStartRef.current));
+      setMode("done");
+    } else setIndex(index + 1);
     setSelected("");
     setTyped("");
     setResult("");
@@ -593,7 +599,7 @@ function ReviewInner() {
 
   if (mode === "done") {
     const matchedDeck = userDecks.find((d) => d.id === selectedDeckId);
-    const elapsedMs = Math.max(1000, Date.now() - sessionStartRef.current);
+    const elapsedMs = sessionDurationMs;
     const elapsedSec = Math.round(elapsedMs / 1000);
     const elapsedMinutes = Math.floor(elapsedSec / 60);
     const remainSec = elapsedSec % 60;

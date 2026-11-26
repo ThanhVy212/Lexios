@@ -24,26 +24,30 @@ Baseline tag: `security-baseline-2026-11-24`
 | `npm test`                     | Pass    | 59 tests in 10 files (Vitest 5.1.1).                                   |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | 0 production vulnerabilities.                                         |
-| `npm run lint`                 | Fail    | 47 problems: 12 errors and 35 warnings. All pre-existing.             |
+| `npm run lint`                 | Pass    | 0 problems.                                                           |
 | `npm audit --omit=dev`         | Pass    | 0 vulnerabilities.                                                    |
 | `npm audit` (including dev)    | Pass    | 0 vulnerabilities.                                                    |
 
-### Lint baseline
+### Lint cleanup
 
-The lint failures pre-date remediation work and are not caused by security
-changes. They are concentrated in React hooks rules (state updates inside
-effects, ref access during render) in files such as:
+The baseline reported 12 errors and 35 warnings, mostly from the new React
+Compiler rules (`react-hooks/set-state-in-effect`, `react-hooks/purity`,
+`react-hooks/refs`). A follow-up cleanup removed them without behaviour
+changes:
 
-- `src/app/(app)/learn/page.tsx`
-- `src/app/(app)/review/page.tsx`
-- `src/app/(app)/admin/reports/page.tsx`
-- `src/app/(app)/add/page.tsx`
-- `src/components/AdminWordEditorModal.tsx`
-- `src/components/EditWordModal.tsx`
+- Session duration is frozen into state when a learn/review session ends,
+  instead of reading `Date.now()` and a ref during render.
+- Initial data loads run inside their effects with an `alive` guard, so the
+  first paint no longer triggers a synchronous state update.
+- Modals are remounted by key when they open and initialise their form from the
+  word prop, removing the form-reset effect.
+- The review deck selector syncs from the URL with the documented "adjust state
+  during render" pattern.
+- Unused imports and dead state (`total`, `error`, `sessionSize`) were removed;
+  the five deliberate local-asset `<img>` usages carry scoped disables, matching
+  the existing convention.
 
-While the lint check is red, CI does not fail on lint yet. Fixing these issues is
-tracked separately from security remediation so that security commits stay
-small and reviewable.
+`npm run lint` now reports 0 problems, and CI gates on it.
 
 ### Build note
 
@@ -207,9 +211,8 @@ repeatable release process:
   pre-flight commands, post-deploy smoke checks (headers, sessions, OAuth,
   redirects, uploads, rate limits), rollback steps, and known non-blocking
   items.
-- Re-ran type checking, tests, the production build, targeted lint, and
-  `security:check:full`. All security gates pass; the only red check remains the
-  pre-existing lint baseline.
+- Re-ran type checking, tests, the production build, lint, and
+  `security:check:full`. Every check passes.
 
 ## Dependency audit detail
 
@@ -257,10 +260,14 @@ a phase in the remediation plan.
 | 4     | Headers, cookies, rate limiting, redirects (P0/P1) | Complete |
 | 5     | Dependencies, final verification, launch gate  | Complete    |
 
-## How to reproduce the baseline
+## How to reproduce the results
+
+Run the commands below on the current `security/hardening` head to reproduce the
+"Baseline check results" table. Add `git checkout security-baseline-2026-11-24`
+first to see the original, pre-remediation state (which included the lint
+backlog and the `exceljs`/`uuid` finding).
 
 ```bash
-git checkout security-baseline-2026-11-24
 npm ci
 npx tsc --noEmit
 npm run build

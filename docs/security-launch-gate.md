@@ -46,12 +46,11 @@ npm audit --omit=dev
 
 Expected results:
 
-- Type check and build pass.
+- The build and type check pass.
 - Tests pass (59 tests in 10 files at the time of writing).
 - `security:check:full` passes with 0 production vulnerabilities.
 - `npm audit --omit=dev` reports 0 vulnerabilities.
-- `npm run lint` is still expected to fail on pre-existing React hook issues;
-  lint is not part of this gate. See `docs/security-baseline.md`.
+- `npm run lint` reports 0 problems.
 
 ## 3. Post-deploy smoke checks
 
@@ -120,9 +119,7 @@ Notes:
 
 ## 5. Known non-blocking items
 
-- `npm run lint` still reports the pre-existing React hook findings listed in
-  `docs/security-baseline.md`. CI does not gate on lint yet.
-- The CSP is static (no nonce) to keep the existing static pages. Revisit a
-  nonce-based policy only together with a deliberate move to dynamic rendering.
+- No known lint or type-check findings remain. Revisit the static CSP only
+  together with a deliberate move to nonce-based dynamic rendering.
 - The ExcelJS `uuid` override must be re-checked when ExcelJS releases a version
   that accepts `uuid >= 11` directly.

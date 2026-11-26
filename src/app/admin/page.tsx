@@ -1,6 +1,6 @@
 "use client";
 
-import { notFound, useRouter } from "next/navigation";
+import { notFound } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -44,8 +44,6 @@ import {
   type AdminWordScope,
   type AdminWordsResponse,
   type Level,
-  type Word,
-  type WordType,
 } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-words";
 
@@ -65,7 +63,6 @@ function errorMessage(cause: unknown, fallback: string, rateLimited: string) {
 export default function AdminPage() {
   const { t, language } = useSettings();
   const { user, ready } = useAuth();
-  const router = useRouter();
   const isAdmin = ready && user?.role === "admin";
 
   const [q, setQ] = useState("");

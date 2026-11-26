@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import { useSettings } from "@/components/providers";
 import { Badge, Button, Modal, Select, Spinner } from "@/components/ui";
@@ -131,15 +131,6 @@ export default function AdminWordEditorModal({
       ownerEmail: adminWord.ownerEmail,
     };
   }, [initial]);
-
-  useEffect(() => {
-    if (open) {
-      setForm(formFromWord(initial));
-      setError("");
-      setUploadError("");
-      setUploading(false);
-    }
-  }, [open, initial]);
 
   const handleUpload = async (file: File) => {
     setUploading(true);
@@ -387,6 +378,7 @@ export default function AdminWordEditorModal({
             )}
             {form.imageUrl && (
               <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-cream p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={form.imageUrl}
                   alt="Preview"

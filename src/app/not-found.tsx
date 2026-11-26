@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Compass, Home } from "lucide-react";
+import { BookOpen, Compass, Home } from "lucide-react";
 
 export const metadata = {
   title: "404 — Không tìm thấy trang",
