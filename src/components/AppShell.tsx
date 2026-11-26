@@ -13,6 +13,7 @@ import {
   Home,
   Languages,
   LibraryBig,
+  Loader2,
   LogIn,
   LogOut,
   Menu,
@@ -282,6 +283,33 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <StreakBadge streak={streak} size="full" label={streakLabel} className="mt-3 w-full shrink-0" />
         )}
 
+        {/* Reserve the account slot while the session probe runs, so the
+            sidebar does not jump when the sign-in button (or profile) appears. */}
+        {!ready &&
+          (collapsed ? (
+            <div
+              role="status"
+              aria-label={t("common.loading")}
+              className="mx-auto mt-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#ece6dc]"
+            >
+              <Loader2 size={18} className="animate-spin text-muted" />
+            </div>
+          ) : (
+            <div
+              role="status"
+              aria-label={t("common.loading")}
+              className="mt-2.5 flex shrink-0 items-center gap-2.5 rounded-2xl bg-[#f4efe7] px-3 py-2.5"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6dfd2]">
+                <Loader2 size={17} className="animate-spin text-muted" />
+              </span>
+              <span className="min-w-0 flex-1 space-y-1.5">
+                <span className="block h-2.5 w-24 animate-pulse rounded-full bg-[#e0d8ca]" />
+                <span className="block h-2 w-16 animate-pulse rounded-full bg-[#e8e1d5]" />
+              </span>
+            </div>
+          ))}
+
         {/* Sign-in sits under the streak card now: the app stays readable as a
             guest, but anything tied to progress starts here. */}
         {ready &&
@@ -423,6 +451,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 >
                   <LogOut size={16} />
                 </button>
+              </div>
+            )}
+
+            {!ready && (
+              <div
+                role="status"
+                aria-label={t("common.loading")}
+                className="mt-4 flex items-center gap-2.5 rounded-2xl bg-[#f4efe7] p-3"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6dfd2]">
+                  <Loader2 size={18} className="animate-spin text-muted" />
+                </span>
+                <span className="min-w-0 flex-1 space-y-1.5">
+                  <span className="block h-3 w-28 animate-pulse rounded-full bg-[#e0d8ca]" />
+                  <span className="block h-2.5 w-36 animate-pulse rounded-full bg-[#e8e1d5]" />
+                </span>
               </div>
             )}
 
