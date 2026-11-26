@@ -21,7 +21,7 @@ Baseline tag: `security-baseline-2026-11-24`
 | ------------------------------ | ------- | --------------------------------------------------------------------- |
 | `npx tsc --noEmit`             | Pass    | No type errors.                                                       |
 | `npm run build`                | Pass    | Production build succeeds.                                            |
-| `npm test`                     | Pass    | 59 tests in 10 files (Vitest 5.1.1).                                   |
+| `npm test`                     | Pass    | 61 tests in 10 files (Vitest 5.1.1).                                   |
 | `npm run security:check`       | Pass    | Repository hygiene and secret-pattern scan.                           |
 | `npm run security:check:full`  | Pass    | 0 production vulnerabilities.                                         |
 | `npm run lint`                 | Pass    | 0 problems.                                                           |
@@ -189,9 +189,15 @@ Phase 4 adds the response and request controls the P0/P1 audit items called for:
 - `/api/auth/me` and `/api/auth/session` responses, plus shared `unauthorized`
   and `forbidden` responses, send `Cache-Control: no-store`. Proxy auth
   redirects are also marked `no-store`.
+- The proxy only redirects `/signin` and `/signup` when the access token actually
+  verifies. Cookie presence alone is not enough: a stale cookie used to bounce
+  the sign-in page back to `/` while the client had already resolved the visitor
+  as a guest. An expired access token still recovers through the client-side
+  refresh flow.
 
 Tests cover the production/development header set, IP hop and validation
-behavior, common open-redirect bypasses, and proxy redirect targets.
+behavior, common open-redirect bypasses, proxy redirect targets, and stale-cookie
+auth-page handling.
 
 ## Phase 5 — Dependencies, final verification, and launch gate
 

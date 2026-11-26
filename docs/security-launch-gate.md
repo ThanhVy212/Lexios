@@ -47,7 +47,7 @@ npm audit --omit=dev
 Expected results:
 
 - The build and type check pass.
-- Tests pass (59 tests in 10 files at the time of writing).
+- Tests pass (61 tests in 10 files at the time of writing).
 - `security:check:full` passes with 0 production vulnerabilities.
 - `npm audit --omit=dev` reports 0 vulnerabilities.
 - `npm run lint` reports 0 problems.
