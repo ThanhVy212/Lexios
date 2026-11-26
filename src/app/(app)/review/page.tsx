@@ -274,6 +274,10 @@ function ReviewInner() {
           correctAnswer: active.answer,
           isCorrect: correct,
           meaning: active.word.meaning,
+          // A "meaning → choose word" prompt already shows the meaning, so the
+          // review must not print it a second time. Listening and word →
+          // meaning questions get the explanation underneath.
+          showMeaning: active.direction === "listen" || active.direction === "word-meaning",
         },
       ]);
       reviewWord(active.word.id, correct, {
@@ -354,8 +358,8 @@ function ReviewInner() {
       audioUs: current.word.audioUs,
       audioUk: current.word.audioUk,
       settings: { accent: settings.accent, rate: settings.rate },
-      postDelayMs: 500,
-      maxTimeoutMs: 3500,
+      postDelayMs: (current.direction === "listen" || current.direction === "word-meaning") ? 1500 : 500,
+      maxTimeoutMs: 4000,
     }).then(() => {
       if (!cancelled) {
         nextQuestion();
@@ -571,6 +575,20 @@ function ReviewInner() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            {result && (current.direction === "listen" || current.direction === "word-meaning") && (
+              <div className="mt-4 rounded-2xl border border-primary/15 bg-primary-soft/30 px-4 py-3 text-left">
+                <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-primary">
+                  Nghĩa của từ
+                </p>
+                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+                  {current.word.word} — {current.word.meaning}
+                </p>
+                {current.word.example && (
+                  <p className="mt-1 text-xs font-medium italic text-muted">“{current.word.example}”</p>
+                )}
               </div>
             )}
           </div>

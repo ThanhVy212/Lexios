@@ -35,6 +35,12 @@ export interface GameQuestionReviewItem {
   isCorrect: boolean;
   /** Vietnamese meaning or explanation */
   meaning?: string;
+  /**
+   * Whether the meaning line should be shown under the answer. Games that
+   * already use the meaning as their prompt ("meaning → choose word") set this
+   * to false so the review does not repeat it.
+   */
+  showMeaning?: boolean;
   /** Optional Word object if available */
   word?: Word;
 }
@@ -298,6 +304,7 @@ export default function ResultReviewView({
         {/* Game Questions List */}
         {!isStudy &&
           filteredGame.map((item, idx) => {
+            const meaning = item.meaning ?? item.word?.meaning;
             return (
               <div
                 key={item.id || idx}
@@ -394,10 +401,13 @@ export default function ResultReviewView({
                 </div>
 
                 {/* Vietnamese meaning / explanation if available */}
-                {item.meaning && (
-                  <p className="mt-2 text-xs font-medium text-muted">
-                    <span className="font-bold text-ink">Nghĩa:</span> {item.meaning}
-                  </p>
+                {meaning && item.showMeaning !== false && (
+                  <div className="mt-2.5 rounded-xl border border-primary/15 bg-primary-soft/30 px-3 py-2">
+                    <p className="text-2xs font-extrabold uppercase tracking-[0.12em] text-primary">
+                      Nghĩa của từ
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold leading-relaxed text-ink">{meaning}</p>
+                  </div>
                 )}
               </div>
             );

@@ -108,6 +108,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, [pathname]);
+
   const handleMenuChange = (open: boolean) => {
     playSfx("mobile-menu-popon-off");
     setMenuOpen(open);
@@ -535,6 +541,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                  }
+                }}
                 className={cn(
                   "flex min-w-14 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-2xs font-extrabold transition-all",
                   active ? "text-primary" : "text-muted"

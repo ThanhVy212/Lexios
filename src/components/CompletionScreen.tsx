@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Volume2, X } from "lucide-react";
+import { Check, Gamepad2, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useProgress } from "@/components/providers";
 import { Badge, Button, Modal, ProgressBar } from "@/components/ui";
@@ -114,11 +114,19 @@ export default function CompletionScreen({
   secondaryActionLabel,
   onExit,
   exitHref,
-  exitLabel = "Về trang chủ",
+  exitLabel: propExitLabel,
 }: CompletionScreenProps) {
   const { streak, progress } = useProgress();
   const [showWordsModal, setShowWordsModal] = useState(false);
   const [viewMode, setViewMode] = useState<"summary" | "details">("summary");
+
+  const exitLabel =
+    propExitLabel ||
+    (type === "game"
+      ? "Về danh sách trò chơi"
+      : type === "review"
+      ? "Về lịch ôn tập"
+      : "Về trang chủ");
 
   // Effective learned items (synthetic fallback if wordsLearned passed)
   const resolvedLearnedItems = useMemo<LearnedWordReviewItem[] | undefined>(() => {
@@ -246,6 +254,20 @@ export default function CompletionScreen({
     }
   };
 
+  // The breadcrumb starts from the space the session was opened in, so a game
+  // result does not point back to the vocabulary page.
+  const breadcrumbHome =
+    type === "game"
+      ? { href: "/games", label: "Trò chơi" }
+      : type === "review"
+      ? { href: "/review", label: "Ôn tập" }
+      : { href: "/vocabulary", label: "Học từ vựng" };
+
+  const handleExitClick = () => {
+    playSfx("button");
+    onExit?.();
+  };
+
   if (viewMode === "details") {
     return (
       <ResultReviewView
@@ -272,10 +294,10 @@ export default function CompletionScreen({
       <div className="mb-3 sm:mb-5 hidden sm:flex items-center justify-between text-xs sm:text-sm font-semibold text-muted px-1">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <Link
-            href="/vocabulary"
+            href={breadcrumbHome.href}
             className="font-extrabold text-primary hover:underline truncate"
           >
-            Học từ vựng
+            {breadcrumbHome.label}
           </Link>
           <span className="text-muted/60">/</span>
           <span className="truncate">{breadcrumbText || resolvedCategory}</span>
@@ -283,28 +305,29 @@ export default function CompletionScreen({
           <span className="text-ink font-bold">Tổng kết</span>
         </div>
 
-        {exitHref ? (
-          <Link
-            href={exitHref}
-            onClick={() => playSfx("button")}
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold text-muted hover:bg-cream hover:text-ink transition shrink-0"
-          >
-            <span>{exitLabel}</span>
-            <X size={15} />
-          </Link>
-        ) : onExit ? (
-          <button
-            type="button"
-            onClick={() => {
-              playSfx("button");
-              onExit();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold text-muted hover:bg-cream hover:text-ink transition shrink-0"
-          >
-            <span>{exitLabel}</span>
-            <X size={15} />
-          </button>
-        ) : null}
+        {type !== "game" &&
+          (exitHref ? (
+            <Link
+              href={exitHref}
+              onClick={() => playSfx("button")}
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold text-muted hover:bg-cream hover:text-ink transition shrink-0"
+            >
+              <span>{exitLabel}</span>
+              <X size={15} />
+            </Link>
+          ) : onExit ? (
+            <button
+              type="button"
+              onClick={() => {
+                playSfx("button");
+                onExit();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold text-muted hover:bg-cream hover:text-ink transition shrink-0"
+            >
+              <span>{exitLabel}</span>
+              <X size={15} />
+            </button>
+          ) : null)}
       </div>
 
       {/* Main 2-Column Split Card */}
@@ -540,6 +563,7 @@ export default function CompletionScreen({
 
           {/* Action Buttons */}
           <div className="space-y-1.5 sm:space-y-2 pt-1 sm:pt-2">
+            {/* Primary Action Button */}
             <button
               type="button"
               onClick={() => {
@@ -550,6 +574,26 @@ export default function CompletionScreen({
             >
               {resolvedPrimaryLabel}
             </button>
+
+            {/* A game result offers a prominent way back to the game list right below the retry button */}
+            {type === "game" &&
+              (exitHref ? (
+                <Link
+                  href={exitHref}
+                  onClick={() => playSfx("button")}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-2.5 sm:py-3 px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-ink transition hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.99]"
+                >
+                  <Gamepad2 size={16} /> {exitLabel}
+                </Link>
+              ) : onExit ? (
+                <button
+                  type="button"
+                  onClick={handleExitClick}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-2.5 sm:py-3 px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-ink transition hover:border-primary/40 hover:bg-primary-soft/50 active:scale-[0.99]"
+                >
+                  <Gamepad2 size={16} /> {exitLabel}
+                </button>
+              ) : null)}
 
             {showSecondary && (
               <button

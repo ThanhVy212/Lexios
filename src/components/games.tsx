@@ -604,6 +604,8 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
           correctAnswer: current.word,
           isCorrect: correct,
           meaning: current.meaning,
+          // The prompt is already the meaning, so do not repeat it in review.
+          showMeaning: false,
         },
       ]);
       record(correct);
@@ -1569,6 +1571,8 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         correctAnswer: current.word,
         isCorrect: correct,
         meaning: current.meaning,
+        // The prompt is already the meaning, so do not repeat it in review.
+        showMeaning: false,
       },
     ]);
     record(correct);

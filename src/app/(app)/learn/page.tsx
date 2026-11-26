@@ -289,7 +289,7 @@ function LearnInner() {
           stats[lvl] = {
             total: lvlWords.length,
             learned,
-            completed: lvlWords.length > 0 && learned >= lvlWords.length,
+            completed: lvlWords.length === 0 || learned >= lvlWords.length,
           };
         }
         setTopicLevelCounts(
@@ -429,7 +429,7 @@ function LearnInner() {
     const targetTopic = selectedTopicForLevel;
     if (!targetTopic || !selectedLevels.length) return;
     const hasUnlearned = selectedLevels.some(
-      (lvl) => !topicLevelStats?.[lvl]?.completed
+      (lvl) => (topicLevelStats?.[lvl]?.total ?? 0) > 0 && !topicLevelStats?.[lvl]?.completed
     );
     if (!hasUnlearned) {
       setNotice("Tất cả các cấp độ bạn chọn đều đã học hết! Vui lòng chọn thêm cấp độ khác chưa học.");
@@ -496,7 +496,7 @@ function LearnInner() {
         key={key}
         type="button"
         onClick={() => pickTopic(key)}
-        className="card-surface group flex w-full items-center gap-3.5 rounded-[22px] px-3.5 py-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100"
+        className="card-surface group flex w-full max-w-full items-center gap-3.5 rounded-[22px] px-3.5 py-3.5 text-left transition-transform duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100 overflow-hidden"
       >
         <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-cream sm:h-24 sm:w-24">
           {info.image ? (
@@ -517,9 +517,9 @@ function LearnInner() {
             />
           )}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-display text-sm font-extrabold text-ink">
+        <span className="min-w-0 flex-1 overflow-hidden">
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="truncate min-w-0 font-display text-sm font-extrabold text-ink">
               {topicName(key, language)}
             </span>
             <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-2xs font-extrabold text-muted">
@@ -560,7 +560,7 @@ function LearnInner() {
 
   if (phase === "path") {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 w-full max-w-full overflow-x-hidden">
         <header>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="primary">
@@ -735,7 +735,11 @@ function LearnInner() {
                       aria-pressed={active}
                       onClick={() => {
                         if (isCompleted) {
-                          setNotice(`Cấp độ ${lvl} (${label}) đã học hết toàn bộ ${stat?.total} từ!`);
+                          if (wordCount === 0) {
+                            setNotice(`Cấp độ ${lvl} (${label}) không có từ vựng nào trong chủ đề này!`);
+                          } else {
+                            setNotice(`Cấp độ ${lvl} (${label}) đã học hết toàn bộ ${stat?.total} từ!`);
+                          }
                           return;
                         }
                         toggleLevel(lvl);
@@ -767,7 +771,9 @@ function LearnInner() {
                               ? t("common.loading")
                               : wordCount !== null
                                 ? isCompleted
-                                  ? `Đã học hết ${learnedCount}/${wordCount} từ`
+                                  ? wordCount === 0
+                                    ? "Đã học hết (0 từ có sẵn)"
+                                    : `Đã học hết ${learnedCount}/${wordCount} từ`
                                   : learnedCount > 0
                                   ? `${wordCount} từ (đã học ${learnedCount})`
                                   : t("learn.wordsAvailable", { count: wordCount })
@@ -1082,11 +1088,14 @@ function LearnInner() {
         </Card>
       ) : (
         <div className="perspective-1000">
-          <div className={cn("flip-inner relative min-h-[440px]", flipped && "flipped")}>
+          <div className={cn("flip-inner relative min-h-[440px] w-full", flipped && "flipped")}>
             {/* Front — clicking the card flips it; Enter is handled globally. */}
             <div
               onClick={() => setStage("back")}
-              className="flip-face card-surface cursor-pointer rounded-[26px] p-5 transition-shadow duration-200 hover:shadow-soft sm:p-6"
+              className={cn(
+                "flip-face card-surface cursor-pointer rounded-[26px] p-5 transition-shadow duration-200 hover:shadow-soft sm:p-6",
+                flipped ? "absolute inset-0 pointer-events-none overflow-hidden" : "relative min-h-[440px]"
+              )}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
@@ -1125,7 +1134,12 @@ function LearnInner() {
             </div>
 
             {/* Back */}
-            <div className="flip-face flip-back absolute inset-0 overflow-y-auto rounded-[26px] border border-line bg-paper p-5 shadow-sm sm:p-6">
+            <div
+              className={cn(
+                "flip-face flip-back rounded-[26px] border border-line bg-paper p-5 pb-7 shadow-sm sm:p-6 sm:pb-8",
+                flipped ? "relative min-h-[440px]" : "absolute inset-0 overflow-hidden"
+              )}
+            >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-display text-2xl font-extrabold text-ink">{current.word}</p>

@@ -11,8 +11,14 @@ import { useEffect } from "react";
 export function useFocusMode(active: boolean) {
   useEffect(() => {
     const root = document.documentElement;
-    if (active) root.dataset.focus = "1";
-    else delete root.dataset.focus;
+    if (active) {
+      root.dataset.focus = "1";
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      }
+    } else {
+      delete root.dataset.focus;
+    }
     return () => {
       delete root.dataset.focus;
     };

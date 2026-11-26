@@ -672,11 +672,11 @@ const CATALOGUE: AchievementDef[] = [
     unit: "games",
     name: { vi: "Thử thách tối thượng", en: "Ultimate Challenge", zh: "终极挑战" },
     how: {
-      vi: "Hoàn thành mỗi trò chơi ít nhất một lần",
-      en: "Finish every game at least once",
-      zh: "每个游戏至少完成一局",
+      vi: "Đạt 100% chính xác ở mọi trò chơi",
+      en: "Score 100% accuracy in every game",
+      zh: "每个游戏都达到 100% 准确率",
     },
-    measure: (m) => m.playedModes,
+    measure: (m) => m.perfectModes,
   },
   {
     id: "context-legend",
