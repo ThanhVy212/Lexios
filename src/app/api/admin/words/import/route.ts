@@ -39,7 +39,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const summary = await importAdminWords(parsed.rows);
+    const summary = await importAdminWords(parsed.rows, {
+      id: user.id,
+      email: user.email,
+    });
     return Response.json({
       ...summary,
       skipped: summary.skipped + parsed.ignored,

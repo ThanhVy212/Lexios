@@ -215,6 +215,130 @@ export type WordReportReason =
   | "wrong_level_topic"
   | "other";
 
+export type WordRevisionAction = "create" | "update" | "bulk" | "delete" | "restore";
+
+/** A saved snapshot of an admin edit, used by the history drawer and undo. */
+export interface WordRevision {
+  id: string;
+  wordId: string;
+  collection: "dictionary" | "personal";
+  ownerId?: string;
+  action: WordRevisionAction;
+  actorId: string;
+  actorEmail: string;
+  summary: string;
+  changedFields: string[];
+  before: Partial<Word> | null;
+  after: Partial<Word> | null;
+  groupId?: string;
+  createdAt: string;
+}
+
+export interface AdminWordHistoryResponse {
+  revisions: WordRevision[];
+}
+
+/** Fields the bulk editor may rewrite across many rows at once. */
+export interface AdminBulkWordPatch {
+  level?: Level;
+  topic?: string;
+  type?: WordType;
+  partOfSpeech?: string;
+}
+
+export interface AdminBulkWordTarget {
+  id: string;
+  ownerId?: string;
+}
+
+export interface AdminBulkWordsResult {
+  updated: number;
+  failed: number;
+  groupId: string;
+}
+
+export interface AdminBulkDeleteResult {
+  deleted: number;
+  failed: number;
+  groupId: string;
+}
+
+/* --------------------------------------------------------------- analytics */
+
+export interface AnalyticsDailyPoint {
+  date: string;
+  activeUsers: number;
+  newWords: number;
+  reviews: number;
+  correct: number;
+  wrong: number;
+}
+
+export interface AnalyticsOverview {
+  days: number;
+  dau: number;
+  mau: number;
+  totalUsers: number;
+  learners: number;
+  totalNewWords: number;
+  totalReviews: number;
+  avgNewWords: number;
+  retention7: number;
+  retention30: number;
+  eligible7: number;
+  retained7: number;
+  eligible30: number;
+  retained30: number;
+  daily: AnalyticsDailyPoint[];
+}
+
+export interface DifficultWord {
+  wordId: string;
+  word: string;
+  level: string;
+  topic: string;
+  wrong: number;
+  correct: number;
+  attempts: number;
+  learners: number;
+  errorRate: number;
+}
+
+export interface DifficultWordsResponse {
+  words: DifficultWord[];
+  minAttempts: number;
+}
+
+export interface DropoffLevelRow {
+  level: string;
+  users: number;
+  inactive: number;
+}
+
+export interface DropoffStepRow {
+  step: number;
+  words: number;
+  learners: number;
+  stuck: number;
+}
+
+export interface DropoffAnalysis {
+  levels: DropoffLevelRow[];
+  steps: DropoffStepRow[];
+  postWrong: {
+    inactiveUsers: number;
+    abandonedAfterWrong: number;
+    rate: number;
+    windowDays: number;
+  };
+  totals: {
+    learnersWithProgress: number;
+    learnedWords: number;
+    masteredWords: number;
+    completionRate: number;
+  };
+}
+
 export type WordReportStatus = "pending" | "resolved" | "dismissed";
 
 export interface WordReport {

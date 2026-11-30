@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as Partial<Word>;
-    const word = await createAdminWord(body);
+    const word = await createAdminWord(body, { id: user.id, email: user.email });
     return Response.json({ word }, { status: 201 });
   } catch (error) {
     if (error instanceof InputError) return errorResponse(error);

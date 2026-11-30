@@ -1,9 +1,17 @@
 import type { AchievementState, AchievementView, AdminAchievement, GameProgress } from "@/lib/achievements";
 import type {
+  AdminBulkDeleteResult,
+  AdminBulkWordPatch,
+  AdminBulkWordTarget,
+  AdminBulkWordsResult,
+  AdminWordHistoryResponse,
   AdminWordScope,
   AdminWordsResponse,
+  AnalyticsOverview,
   AppSettings,
   AuthUser,
+  DifficultWordsResponse,
+  DropoffAnalysis,
   ProgressState,
   UserDeck,
   Word,
@@ -11,6 +19,7 @@ import type {
   WordReport,
   WordReportReason,
   WordReportStatus,
+  WordRevision,
   WordsResponse,
 } from "@/lib/types";
 
@@ -292,6 +301,119 @@ export async function importAdminWords(file: File): Promise<AdminWordImportSumma
     skipped: data.skipped ?? 0,
     errors: data.errors ?? [],
   };
+}
+
+/* ----------------------------------------------------- word history & bulk */
+
+export async function fetchAdminWordHistory(
+  id: string,
+  ownerId?: string
+): Promise<WordRevision[]> {
+  const search = new URLSearchParams();
+  if (ownerId) search.set("ownerId", ownerId);
+  const query = search.toString();
+  const response = await apiFetch(
+    `/api/admin/words/${encodeURIComponent(id)}/history${query ? `?${query}` : ""}`
+  );
+  if (!response.ok) throw new Error("Could not load word history");
+  const data = (await response.json()) as AdminWordHistoryResponse;
+  return data.revisions ?? [];
+}
+
+/** Undo one history row; `null` means the word was removed (undoing a create). */
+export async function restoreAdminWordRevision(
+  id: string,
+  revisionId: string,
+  ownerId?: string
+): Promise<Word | null> {
+  const response = await apiFetch(`/api/admin/words/${encodeURIComponent(id)}/history`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ revisionId, ownerId }),
+  });
+  const data = (await response.json().catch(() => ({}))) as {
+    word?: Word | null;
+    error?: string;
+  };
+  if (!response.ok) throw new Error(data.error ?? "Could not restore this revision");
+  return data.word ?? null;
+}
+
+export interface AdminBulkSelection {
+  targets?: AdminBulkWordTarget[];
+  /** Rows to leave untouched when `selectAll` is used. */
+  exclude?: AdminBulkWordTarget[];
+  filter?: {
+    q?: string;
+    level?: string;
+    topic?: string;
+    source?: string;
+    scope?: AdminWordScope;
+  };
+  selectAll?: boolean;
+}
+
+export async function bulkUpdateAdminWords(
+  input: AdminBulkSelection & { patch: AdminBulkWordPatch }
+): Promise<AdminBulkWordsResult> {
+  const response = await apiFetch("/api/admin/words/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = (await response.json().catch(() => ({}))) as Partial<AdminBulkWordsResult> & {
+    error?: string;
+  };
+  if (!response.ok) throw new Error(data.error ?? "Could not update the selected words");
+  return {
+    updated: data.updated ?? 0,
+    failed: data.failed ?? 0,
+    groupId: data.groupId ?? "",
+  };
+}
+
+export async function bulkDeleteAdminWords(
+  input: AdminBulkSelection
+): Promise<AdminBulkDeleteResult> {
+  const response = await apiFetch("/api/admin/words/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "delete", ...input }),
+  });
+  const data = (await response.json().catch(() => ({}))) as Partial<AdminBulkDeleteResult> & {
+    error?: string;
+  };
+  if (!response.ok) throw new Error(data.error ?? "Could not delete the selected words");
+  return {
+    deleted: data.deleted ?? 0,
+    failed: data.failed ?? 0,
+    groupId: data.groupId ?? "",
+  };
+}
+
+/* ---------------------------------------------------------------- analytics */
+
+export async function fetchAnalyticsOverview(days = 30): Promise<AnalyticsOverview> {
+  const response = await apiFetch(`/api/admin/analytics/overview?days=${days}`);
+  if (!response.ok) throw new Error("Could not load analytics");
+  return (await response.json()) as AnalyticsOverview;
+}
+
+export async function fetchDifficultWords(
+  limit = 20,
+  minAttempts = 3
+): Promise<DifficultWordsResponse> {
+  const response = await apiFetch(
+    `/api/admin/analytics/difficult-words?limit=${limit}&minAttempts=${minAttempts}`
+  );
+  if (!response.ok) throw new Error("Could not load difficult words");
+  return (await response.json()) as DifficultWordsResponse;
+}
+
+export async function fetchDropoffAnalysis(): Promise<DropoffAnalysis> {
+  const response = await apiFetch("/api/admin/analytics/dropoff");
+  if (!response.ok) throw new Error("Could not load drop-off analytics");
+  return (await response.json()) as DropoffAnalysis;
 }
 
 /* ---------------------------------------------------------------- account */

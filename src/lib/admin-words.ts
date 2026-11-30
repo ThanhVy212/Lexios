@@ -1,18 +1,30 @@
 import type { Collection, Document } from "mongodb";
 import { connectDB } from "@/lib/db";
 import { UserModel } from "@/lib/models/User";
+import { UserProgressModel } from "@/lib/models/UserProgress";
 import { createWord, ensureSeeded, updateWord } from "@/lib/server-words";
 import type { AdminWord, AdminWordsResponse, AdminWordScope, Word } from "@/lib/types";
 import {
   USER_WORDS_COLLECTION,
   deleteUserWord,
   ensureUserWordsCollection,
+  insertUserWord,
   updateUserWord,
 } from "@/lib/user-words";
 import { forgetWordProgress } from "@/lib/user-progress";
 import type { WordImportRow } from "@/lib/admin-word-excel";
-import { clampInteger, searchText } from "@/lib/validation";
+import { InputError, clampInteger, searchText } from "@/lib/validation";
 import { parseWordCreate, parseWordPatch, requireWordCore } from "@/lib/word-input";
+import {
+  changedWordFields,
+  getWordRevision,
+  recordWordRevision,
+  recordWordRevisions,
+  restorableSnapshot,
+  wordSnapshot,
+  type RecordRevisionInput,
+  type RevisionActor,
+} from "@/lib/word-history";
 
 /**
  * Admin reads across both word collections at once. The shared dictionary has
@@ -258,8 +270,75 @@ export async function getAdminWords(query: AdminWordQuery = {}): Promise<AdminWo
   }
 }
 
+/** Reads one word together with the collection it lives in. */
+async function readAdminWordDoc(
+  id: string,
+  ownerId?: string
+): Promise<{ word: Word; collection: "dictionary" | "personal" } | null> {
+  if (ownerId) {
+    const personal = await collection(USER_WORDS_COLLECTION);
+    if (!personal) return null;
+    const doc = await personal.findOne(
+      { userId: ownerId, id },
+      { projection: { _id: 0, userId: 0 } }
+    );
+    return doc ? { word: doc as unknown as Word, collection: "personal" } : null;
+  }
+  const dictionary = await collection(DICTIONARY_COLLECTION);
+  if (!dictionary) return null;
+  const doc = await dictionary.findOne({ id }, { projection: { _id: 0 } });
+  return doc ? { word: doc as unknown as Word, collection: "dictionary" } : null;
+}
+
+/**
+ * Word level/topic is cached on each progress row for dashboards. Rewriting a
+ * word has to update that cache too, otherwise a bulk level change would leave
+ * every learner's progress screen showing the old level.
+ */
+async function syncProgressMetadata(
+  wordId: string,
+  ownerId: string | undefined,
+  word: Partial<Word>
+) {
+  const set: Record<string, string> = {};
+  if (word.level) set.level = word.level;
+  if (word.topic) set.topic = word.topic;
+  if (word.word) set.word = word.word;
+  if (!Object.keys(set).length) return;
+  try {
+    await UserProgressModel.updateMany(
+      ownerId ? { userId: ownerId, wordId } : { wordId },
+      { $set: set }
+    );
+  } catch (error) {
+    console.error("[lexio] progress metadata sync failed:", error);
+  }
+}
+
+async function syncProgressMetadataMany(
+  wordIds: string[],
+  ownerId: string | undefined,
+  patch: Record<string, unknown>
+) {
+  const set: Record<string, string> = {};
+  if (typeof patch.level === "string") set.level = patch.level;
+  if (typeof patch.topic === "string") set.topic = patch.topic;
+  if (!Object.keys(set).length || !wordIds.length) return;
+  try {
+    await UserProgressModel.updateMany(
+      ownerId ? { userId: ownerId, wordId: { $in: wordIds } } : { wordId: { $in: wordIds } },
+      { $set: set }
+    );
+  } catch (error) {
+    console.error("[lexio] bulk progress metadata sync failed:", error);
+  }
+}
+
 /** Admin-added words always land in the shared dictionary. */
-export async function createAdminWord(input: Partial<Word>): Promise<Word> {
+export async function createAdminWord(
+  input: Partial<Word>,
+  actor?: RevisionActor
+): Promise<Word> {
   const clean = parseWordCreate(input);
   const { word, meaning } = requireWordCore(clean);
 
@@ -303,7 +382,17 @@ export async function createAdminWord(input: Partial<Word>): Promise<Word> {
     createdAt: new Date().toISOString(),
   };
 
-  return createWord(record);
+  const created = await createWord(record);
+  await recordWordRevision({
+    wordId: created.id,
+    collection: "dictionary",
+    action: "create",
+    actor,
+    before: null,
+    after: created,
+    summary: "created",
+  });
+  return created;
 }
 
 function cleanPatch(patch: Partial<Word>): Partial<Word> {
@@ -319,23 +408,409 @@ function cleanPatch(patch: Partial<Word>): Partial<Word> {
 export async function updateAdminWord(
   id: string,
   patch: Partial<Word>,
-  ownerId?: string
+  ownerId?: string,
+  actor?: RevisionActor
 ): Promise<Word | null> {
   const clean = cleanPatch(patch);
-  if (ownerId) return updateUserWord(ownerId, id, clean);
-  return updateWord(id, clean);
+  const before = await readAdminWordDoc(id, ownerId);
+  const updated = ownerId ? await updateUserWord(ownerId, id, clean) : await updateWord(id, clean);
+
+  if (updated) {
+    const changed = changedWordFields(before?.word, updated);
+    if (changed.length) {
+      await recordWordRevision({
+        wordId: id,
+        collection: ownerId ? "personal" : "dictionary",
+        ownerId,
+        action: "update",
+        actor,
+        before: before?.word ?? null,
+        after: updated,
+      });
+      await syncProgressMetadata(id, ownerId, updated);
+    }
+  }
+  return updated;
 }
 
-export async function deleteAdminWord(id: string, ownerId?: string) {
+export async function deleteAdminWord(
+  id: string,
+  ownerId?: string,
+  actor?: RevisionActor
+) {
+  const before = await readAdminWordDoc(id, ownerId);
   if (ownerId) {
     const deleted = await deleteUserWord(ownerId, id);
     if (deleted) await forgetWordProgress(ownerId, id);
+    if (deleted) {
+      await recordWordRevision({
+        wordId: id,
+        collection: "personal",
+        ownerId,
+        action: "delete",
+        actor,
+        before: before?.word ?? null,
+        after: null,
+      });
+    }
     return deleted;
   }
   const wordsCollection = await collection(DICTIONARY_COLLECTION);
   if (!wordsCollection) throw new Error("MONGODB_URI is not configured");
   const result = await wordsCollection.deleteOne({ id });
+  if (result.deletedCount > 0) {
+    await recordWordRevision({
+      wordId: id,
+      collection: "dictionary",
+      action: "delete",
+      actor,
+      before: before?.word ?? null,
+      after: null,
+    });
+  }
   return result.deletedCount > 0;
+}
+
+/* ------------------------------------------------------------ bulk editing */
+
+export interface AdminBulkSelectionInput {
+  /** Explicit rows picked in the table. */
+  targets?: Array<{ id: string; ownerId?: string }>;
+  /** Rows the manager unchecked after choosing "select all matching". */
+  exclude?: Array<{ id: string; ownerId?: string }>;
+  /** Apply to every row matching the current filters instead. */
+  filter?: AdminWordQuery;
+  selectAll?: boolean;
+}
+
+export interface AdminBulkUpdateInput extends AdminBulkSelectionInput {
+  patch: Partial<Word>;
+}
+
+export interface AdminBulkUpdateResult {
+  updated: number;
+  failed: number;
+  groupId: string;
+}
+
+export interface AdminBulkDeleteResult {
+  deleted: number;
+  failed: number;
+  groupId: string;
+}
+
+const BULK_LIMIT = 2000;
+
+/** Only these columns are safe to rewrite across a whole selection. */
+const BULK_FIELDS: Array<keyof Word> = ["level", "topic", "type", "partOfSpeech"];
+
+/** Resolves the current filter into concrete rows, capped so a stray click
+ * cannot stream the entire dictionary into memory. */
+async function collectBulkTargets(query: AdminWordQuery, limit: number) {
+  const scope = query.scope ?? "all";
+  const match = buildMatch(query);
+  const dictionaryCollection = await collection(DICTIONARY_COLLECTION);
+  if (!dictionaryCollection) return [];
+  const rows = await dictionaryCollection
+    .aggregate([
+      ...scopePipeline(scope, match),
+      { $project: { id: 1, userId: 1, __collection: 1 } },
+      { $limit: limit },
+    ])
+    .toArray();
+
+  return rows
+    .map((row) => ({
+      id: String(row.id ?? ""),
+      ownerId:
+        row.__collection === "personal" && row.userId ? String(row.userId) : undefined,
+    }))
+    .filter((target) => target.id);
+}
+
+/**
+ * Turns a selection request into the concrete rows to write. `selectAll`
+ * expands the current filter first, then explicit exclusions are subtracted so
+ * unchecking one row never narrows the action to the loaded page.
+ */
+async function resolveBulkTargets(input: AdminBulkSelectionInput) {
+  let targets = input.targets ?? [];
+  if (input.selectAll) {
+    targets = await collectBulkTargets(input.filter ?? {}, BULK_LIMIT);
+  }
+  if (input.exclude?.length) {
+    const excluded = new Set(
+      input.exclude.map((target) => `${target.ownerId ?? ""}|${target.id}`)
+    );
+    targets = targets.filter(
+      (target) => !excluded.has(`${target.ownerId ?? ""}|${target.id}`)
+    );
+  }
+
+  const seen = new Set<string>();
+  return targets
+    .filter((target) => target.id)
+    .filter((target) => {
+      const key = `${target.ownerId ?? ""}|${target.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, BULK_LIMIT);
+}
+
+function groupBulkTargets(targets: Array<{ id: string; ownerId?: string }>) {
+  const dictionaryIds: string[] = [];
+  const byOwner = new Map<string, string[]>();
+  for (const target of targets) {
+    if (target.ownerId) {
+      const list = byOwner.get(target.ownerId) ?? [];
+      list.push(target.id);
+      byOwner.set(target.ownerId, list);
+    } else {
+      dictionaryIds.push(target.id);
+    }
+  }
+  return { dictionaryIds, byOwner };
+}
+
+export async function bulkUpdateAdminWords(
+  input: AdminBulkUpdateInput,
+  actor?: RevisionActor
+): Promise<AdminBulkUpdateResult> {
+  const clean = cleanPatch(input.patch);
+  const patch: Record<string, unknown> = {};
+  for (const field of BULK_FIELDS) {
+    if (clean[field] !== undefined) patch[field] = clean[field];
+  }
+  if (!Object.keys(patch).length) {
+    throw new InputError("Choose at least one field to update");
+  }
+
+  const unique = await resolveBulkTargets(input);
+
+  const groupId = `bulk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const { dictionaryIds, byOwner } = groupBulkTargets(unique);
+
+  let updated = 0;
+  let failed = 0;
+  const revisions: RecordRevisionInput[] = [];
+
+  const applyToGroup = async (
+    docs: Document[],
+    afterById: Map<string, Document>,
+    collectionName: "dictionary" | "personal",
+    ownerId?: string
+  ) => {
+    for (const before of docs) {
+      const after = afterById.get(String(before.id));
+      if (!after) {
+        failed += 1;
+        continue;
+      }
+      const changed = changedWordFields(
+        before as unknown as Word,
+        after as unknown as Word
+      );
+      if (!changed.length) continue;
+      updated += 1;
+      revisions.push({
+        wordId: String(before.id),
+        collection: collectionName,
+        ownerId,
+        action: "bulk",
+        actor,
+        before: before as unknown as Word,
+        after: after as unknown as Word,
+        groupId,
+      });
+    }
+  };
+
+  if (dictionaryIds.length) {
+    const wordsCollection = await collection(DICTIONARY_COLLECTION);
+    if (!wordsCollection) {
+      failed += dictionaryIds.length;
+    } else {
+      const beforeDocs = await wordsCollection
+        .find({ id: { $in: dictionaryIds } }, { projection: { _id: 0 } })
+        .toArray();
+      await wordsCollection.updateMany({ id: { $in: dictionaryIds } }, { $set: patch });
+      const afterDocs = await wordsCollection
+        .find({ id: { $in: dictionaryIds } }, { projection: { _id: 0 } })
+        .toArray();
+      await applyToGroup(
+        beforeDocs,
+        new Map(afterDocs.map((doc) => [String(doc.id), doc])),
+        "dictionary"
+      );
+      await syncProgressMetadataMany(dictionaryIds, undefined, patch);
+    }
+  }
+
+  for (const [ownerId, ids] of byOwner) {
+    const personal = await collection(USER_WORDS_COLLECTION);
+    if (!personal) {
+      failed += ids.length;
+      continue;
+    }
+    const beforeDocs = await personal
+      .find({ userId: ownerId, id: { $in: ids } }, { projection: { _id: 0, userId: 0 } })
+      .toArray();
+    await personal.updateMany({ userId: ownerId, id: { $in: ids } }, { $set: patch });
+    const afterDocs = await personal
+      .find({ userId: ownerId, id: { $in: ids } }, { projection: { _id: 0, userId: 0 } })
+      .toArray();
+    await applyToGroup(
+      beforeDocs,
+      new Map(afterDocs.map((doc) => [String(doc.id), doc])),
+      "personal",
+      ownerId
+    );
+    await syncProgressMetadataMany(ids, ownerId, patch);
+  }
+
+  await recordWordRevisions(revisions);
+  return { updated, failed, groupId };
+}
+
+/**
+ * Removes every selected word in one pass. Personal progress is cleared with
+ * the word; dictionary progress is left untouched, matching the single-word
+ * delete path (and avoiding wiping a personal word that shares the same id).
+ */
+export async function bulkDeleteAdminWords(
+  input: AdminBulkSelectionInput,
+  actor?: RevisionActor
+): Promise<AdminBulkDeleteResult> {
+  const unique = await resolveBulkTargets(input);
+  const groupId = `bulk-del-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+  const { dictionaryIds, byOwner } = groupBulkTargets(unique);
+
+  let deleted = 0;
+  let failed = 0;
+  const revisions: RecordRevisionInput[] = [];
+
+  if (dictionaryIds.length) {
+    const wordsCollection = await collection(DICTIONARY_COLLECTION);
+    if (!wordsCollection) {
+      failed += dictionaryIds.length;
+    } else {
+      const docs = await wordsCollection
+        .find({ id: { $in: dictionaryIds } }, { projection: { _id: 0 } })
+        .toArray();
+      if (docs.length) {
+        await wordsCollection.deleteMany({ id: { $in: dictionaryIds } });
+      }
+      for (const doc of docs) {
+        revisions.push({
+          wordId: String(doc.id),
+          collection: "dictionary",
+          action: "delete",
+          actor,
+          before: doc as unknown as Word,
+          after: null,
+          groupId,
+        });
+      }
+      deleted += docs.length;
+      failed += dictionaryIds.length - docs.length;
+    }
+  }
+
+  for (const [ownerId, ids] of byOwner) {
+    const personal = await collection(USER_WORDS_COLLECTION);
+    if (!personal) {
+      failed += ids.length;
+      continue;
+    }
+    const docs = await personal
+      .find({ userId: ownerId, id: { $in: ids } }, { projection: { _id: 0, userId: 0 } })
+      .toArray();
+    if (docs.length) {
+      await personal.deleteMany({ userId: ownerId, id: { $in: ids } });
+      await UserProgressModel.deleteMany({ userId: ownerId, wordId: { $in: ids } });
+    }
+    for (const doc of docs) {
+      revisions.push({
+        wordId: String(doc.id),
+        collection: "personal",
+        ownerId,
+        action: "delete",
+        actor,
+        before: doc as unknown as Word,
+        after: null,
+        groupId,
+      });
+    }
+    deleted += docs.length;
+    failed += ids.length - docs.length;
+  }
+
+  await recordWordRevisions(revisions);
+  return { deleted, failed, groupId };
+}
+
+/** Puts a word back to the snapshot saved in a history row. */
+export async function restoreWordRevision(
+  revisionId: string,
+  ownerId: string | undefined,
+  actor?: RevisionActor
+): Promise<Word | null> {
+  const revision = await getWordRevision(revisionId);
+  if (!revision) return null;
+  if (ownerId && revision.ownerId !== ownerId) return null;
+  if (!ownerId && revision.collection !== "dictionary") return null;
+
+  // Undoing a create means the word should disappear again.
+  if (!revision.before && revision.after) {
+    await deleteAdminWord(revision.wordId, revision.ownerId, actor);
+    return null;
+  }
+
+  const target = restorableSnapshot(revision.before);
+  if (!target) return null;
+
+  const current = await readAdminWordDoc(revision.wordId, revision.ownerId);
+  if (current) {
+    const restored = revision.ownerId
+      ? await updateUserWord(revision.ownerId, revision.wordId, target as Partial<Word>)
+      : await updateWord(revision.wordId, target as Partial<Word>);
+    if (restored) {
+      await recordWordRevision({
+        wordId: revision.wordId,
+        collection: revision.collection,
+        ownerId: revision.ownerId,
+        action: "restore",
+        actor,
+        before: current.word,
+        after: restored,
+        summary: `restored ${revision.action} revision`,
+      });
+      await syncProgressMetadata(revision.wordId, revision.ownerId, restored);
+    }
+    return restored;
+  }
+
+  // The word was deleted after this revision; recreate it from the snapshot.
+  const snapshot = wordSnapshot(revision.before);
+  if (!snapshot?.word || !snapshot.meaning) return null;
+  const created = revision.ownerId
+    ? await insertUserWord(revision.ownerId, snapshot as Word)
+    : await createWord(snapshot as Word);
+  await recordWordRevision({
+    wordId: revision.wordId,
+    collection: revision.collection,
+    ownerId: revision.ownerId,
+    action: "restore",
+    actor,
+    before: null,
+    after: created,
+    summary: "restored deleted word",
+  });
+  return created;
 }
 
 /* ------------------------------------------------------------- spreadsheet */
@@ -396,7 +871,10 @@ function escapeRegexText(value: string) {
  * file can be imported twice while editing it in between. Only the cells the
  * sheet actually carries are written; blanks keep the stored value.
  */
-export async function importAdminWords(rows: WordImportRow[]): Promise<AdminWordImportSummary> {
+export async function importAdminWords(
+  rows: WordImportRow[],
+  actor?: RevisionActor
+): Promise<AdminWordImportSummary> {
   await ensureSeeded();
   const wordsCollection = await collection(DICTIONARY_COLLECTION);
   if (!wordsCollection) throw new Error("MONGODB_URI is not configured");
@@ -430,7 +908,7 @@ export async function importAdminWords(rows: WordImportRow[]): Promise<AdminWord
         if (row.example) patch.example = row.example;
         if (row.exampleTranslation) patch.exampleTranslation = row.exampleTranslation;
         if (row.imageUrl) patch.imageUrl = row.imageUrl;
-        await updateAdminWord(String(existing.id), patch);
+        await updateAdminWord(String(existing.id), patch, undefined, actor);
         summary.updated += 1;
       } else {
         await createAdminWord({
@@ -449,7 +927,7 @@ export async function importAdminWords(rows: WordImportRow[]): Promise<AdminWord
           synonyms: row.synonyms,
           antonyms: row.antonyms,
           collocations: row.collocations,
-        });
+        }, actor);
         summary.created += 1;
       }
     } catch (error) {

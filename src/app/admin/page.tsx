@@ -8,6 +8,8 @@ import {
   FileDown,
   FileSpreadsheet,
   FileUp,
+  History,
+  Layers,
   Loader2,
   Pencil,
   Plus,
@@ -15,6 +17,8 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Undo2,
+  X,
 } from "lucide-react";
 import { useAuth, useSettings } from "@/components/providers";
 import { FormSkeleton, WordGridSkeleton } from "@/components/skeletons";
@@ -35,8 +39,12 @@ import AdminWordEditorModal from "@/components/AdminWordEditorModal";
 import {
   deleteAdminWord,
   adminWordsExportUrl,
+  bulkDeleteAdminWords,
+  bulkUpdateAdminWords,
+  fetchAdminWordHistory,
   fetchAdminWords,
   importAdminWords,
+  restoreAdminWordRevision,
   type AdminWordImportSummary,
 } from "@/lib/api";
 import {
@@ -44,8 +52,10 @@ import {
   type AdminWordScope,
   type AdminWordsResponse,
   type Level,
+  type WordRevision,
 } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-words";
+import { formatDateTime } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 
@@ -89,6 +99,35 @@ export default function AdminPage() {
   const [importResult, setImportResult] = useState<AdminWordImportSummary | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Bulk editing works on a selection of rows; "select all matching" widens it
+  // from the visible page to the whole filtered result set.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectAllMatching, setSelectAllMatching] = useState(false);
+  // Rows explicitly unchecked after "select all matching" — kept as a
+  // subtraction so the action still covers rows on pages we never loaded.
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [bulkField, setBulkField] = useState<"level" | "topic">("level");
+  const [bulkValue, setBulkValue] = useState("A1");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  // Version history drawer.
+  const [historyWord, setHistoryWord] = useState<AdminWord | null>(null);
+  const [historyRevisions, setHistoryRevisions] = useState<WordRevision[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyBusy, setHistoryBusy] = useState("");
+
+  const words = data?.words ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const rowKey = useCallback(
+    (word: Pick<AdminWord, "id" | "collection" | "ownerId">) =>
+      `${word.collection}-${word.ownerId ?? "root"}-${word.id}`,
+    []
+  );
+
   const debouncedQ = useDebouncedValue(q);
 
   // A silent pass refetches the current page without swapping it for the
@@ -107,6 +146,10 @@ export default function AdminPage() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setError("");
+    // A filter or page change invalidates the old selection.
+    setSelected(new Set());
+    setExcluded(new Set());
+    setSelectAllMatching(false);
     fetchAdminWords({ q: debouncedQ, scope, level, topic, source, sort, page, limit: PAGE_SIZE })
       .then((response) => {
         if (!alive) return;
@@ -230,6 +273,202 @@ export default function AdminPage() {
     }
   };
 
+  const isWordSelected = (word: AdminWord) => {
+    const key = rowKey(word);
+    return selectAllMatching ? !excluded.has(key) : selected.has(key);
+  };
+  const allPageSelected = words.length > 0 && words.every(isWordSelected);
+  const selectedCount = selectAllMatching
+    ? Math.max(0, total - excluded.size)
+    : selected.size;
+
+  const toggleWord = (word: AdminWord) => {
+    const key = rowKey(word);
+    if (selectAllMatching) {
+      setExcluded((current) => {
+        const next = new Set(current);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+      return;
+    }
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const togglePage = () => {
+    if (selectAllMatching) {
+      const pageKeys = words.map(rowKey);
+      const everySelected = pageKeys.every((key) => !excluded.has(key));
+      setExcluded((current) => {
+        const next = new Set(current);
+        for (const key of pageKeys) {
+          if (everySelected) next.add(key);
+          else next.delete(key);
+        }
+        return next;
+      });
+      return;
+    }
+    setSelected((current) => {
+      if (words.length && words.every((word) => current.has(rowKey(word)))) {
+        return new Set();
+      }
+      return new Set(words.map(rowKey));
+    });
+  };
+
+  const clearSelection = () => {
+    setSelected(new Set());
+    setExcluded(new Set());
+    setSelectAllMatching(false);
+  };
+
+  const applyBulk = async () => {
+    const value = bulkValue.trim();
+    if (!value) {
+      setError(t("admin.bulkNoValue"));
+      return;
+    }
+    if (!selectedCount) return;
+
+    setBulkBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await bulkUpdateAdminWords({
+        patch: bulkField === "level" ? { level: value as Level } : { topic: value },
+        targets: selectAllMatching
+          ? undefined
+          : words
+              .filter((word) => selected.has(rowKey(word)))
+              .map((word) => ({ id: word.id, ownerId: word.ownerId })),
+        exclude: selectAllMatching
+          ? words
+              .filter((word) => excluded.has(rowKey(word)))
+              .map((word) => ({ id: word.id, ownerId: word.ownerId }))
+          : undefined,
+        selectAll: selectAllMatching,
+        filter: selectAllMatching
+          ? { q: debouncedQ, level, topic, source, scope }
+          : undefined,
+      });
+      clearSelection();
+      refresh(t("admin.bulkDone", { count: result.updated }), 1);
+    } catch (cause) {
+      setError(errorMessage(cause, t("admin.bulkFailed"), t("common.rateLimited")));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const confirmBulkDelete = async () => {
+    if (!selectedCount) return;
+    setBulkDeleting(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await bulkDeleteAdminWords({
+        targets: selectAllMatching
+          ? undefined
+          : words
+              .filter((word) => selected.has(rowKey(word)))
+              .map((word) => ({ id: word.id, ownerId: word.ownerId })),
+        exclude: selectAllMatching
+          ? words
+              .filter((word) => excluded.has(rowKey(word)))
+              .map((word) => ({ id: word.id, ownerId: word.ownerId }))
+          : undefined,
+        selectAll: selectAllMatching,
+        filter: selectAllMatching
+          ? { q: debouncedQ, level, topic, source, scope }
+          : undefined,
+      });
+      setBulkDeleteOpen(false);
+      clearSelection();
+      refresh(t("admin.bulkDeleteDone", { count: result.deleted }), 1);
+    } catch (cause) {
+      setError(
+        errorMessage(cause, t("admin.bulkDeleteFailed"), t("common.rateLimited"))
+      );
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const openHistory = async (word: AdminWord) => {
+    setHistoryWord(word);
+    setHistoryRevisions([]);
+    setHistoryLoading(true);
+    setError("");
+    try {
+      setHistoryRevisions(await fetchAdminWordHistory(word.id, word.ownerId));
+    } catch (cause) {
+      setError(errorMessage(cause, t("admin.historyLoadFailed"), t("common.rateLimited")));
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const undoRevision = async (revision: WordRevision) => {
+    if (!historyWord) return;
+    setHistoryBusy(revision.id);
+    setError("");
+    try {
+      const restored = await restoreAdminWordRevision(
+        historyWord.id,
+        revision.id,
+        historyWord.ownerId
+      );
+      if (restored) {
+        setData((current) =>
+          current
+            ? {
+                ...current,
+                words: current.words.map((word) =>
+                  rowKey(word) === rowKey(historyWord)
+                    ? {
+                        ...word,
+                        ...restored,
+                        collection: word.collection,
+                        ownerId: word.ownerId,
+                      }
+                    : word
+                ),
+              }
+            : current
+        );
+        setHistoryRevisions(
+          await fetchAdminWordHistory(historyWord.id, historyWord.ownerId)
+        );
+      } else {
+        // Undoing a create removes the word again.
+        setData((current) =>
+          current
+            ? {
+                ...current,
+                words: current.words.filter(
+                  (word) => rowKey(word) !== rowKey(historyWord)
+                ),
+                total: Math.max(0, current.total - 1),
+              }
+            : current
+        );
+        setHistoryWord(null);
+      }
+      refresh(t("admin.undoDone"));
+    } catch (cause) {
+      setError(errorMessage(cause, t("admin.undoFailed"), t("common.rateLimited")));
+    } finally {
+      setHistoryBusy("");
+    }
+  };
+
   const levelOptions = useMemo(
     () => [{ value: "all", label: `${t("common.level")}: ${t("common.all")}` }, ...LEVEL_ORDER.map((item) => ({ value: item, label: item }))],
     [t]
@@ -262,16 +501,41 @@ export default function AdminPage() {
     ],
     [t]
   );
+  const bulkFieldOptions = useMemo(
+    () => [
+      { value: "level", label: t("admin.bulkLevel") },
+      { value: "topic", label: t("admin.bulkTopic") },
+    ],
+    [t]
+  );
+  const bulkValueOptions = useMemo(() => {
+    if (bulkField === "level") {
+      return LEVEL_ORDER.map((item) => ({ value: item, label: item }));
+    }
+    return TOPIC_KEYS.map((key) => ({
+      value: key,
+      label: topicName(key, language),
+      icon: topicInfo(key).icon,
+    }));
+  }, [bulkField, language]);
+
+  const dateLocale =
+    language === "zh" ? "zh-CN" : language === "en" ? "en-US" : "vi-VN";
+
+  const revisionTone = (
+    action: WordRevision["action"]
+  ): "primary" | "mint" | "coral" | "sun" => {
+    if (action === "create") return "mint";
+    if (action === "delete") return "coral";
+    if (action === "restore") return "sun";
+    return "primary";
+  };
 
   if (!ready) return <FormSkeleton />;
 
   if (!isAdmin) {
     notFound();
   }
-
-  const words = data?.words ?? [];
-  const total = data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="space-y-5">
@@ -391,6 +655,75 @@ export default function AdminPage() {
         <div className="rounded-2xl bg-coral-soft px-4 py-3 text-sm font-bold text-[#b4442a]">{error}</div>
       )}
 
+      {selectedCount > 0 && (
+        <Card className="relative z-20 flex flex-wrap items-center gap-2 border-primary/30 bg-primary-soft/40 p-3">
+          <Badge tone="primary">
+            <Layers size={12} /> {t("admin.selected", { count: selectedCount })}
+          </Badge>
+          <Select
+            value={bulkField}
+            options={bulkFieldOptions}
+            onChange={(value) => {
+              const next = value as "level" | "topic";
+              setBulkField(next);
+              setBulkValue(next === "level" ? LEVEL_ORDER[0] : TOPIC_KEYS[0]);
+            }}
+            ariaLabel={t("admin.bulkField")}
+            size="sm"
+            className="w-36"
+          />
+          <Select
+            value={bulkValue}
+            options={bulkValueOptions}
+            onChange={setBulkValue}
+            ariaLabel={t("admin.bulkValue")}
+            size="sm"
+            className="w-44"
+            searchable={bulkField === "topic"}
+            searchPlaceholder={t("common.searchTopic")}
+            emptyLabel={t("common.noResults")}
+          />
+          <Button
+            size="sm"
+            onClick={() => void applyBulk()}
+            disabled={bulkBusy || !bulkValue}
+          >
+            {bulkBusy ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Layers size={14} />
+            )}
+            {t("admin.bulkApply")}
+          </Button>
+          {!selectAllMatching && total > words.length && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setExcluded(new Set());
+                setSelectAllMatching(true);
+              }}
+            >
+              {t("admin.bulkSelectAll", { count: total })}
+            </Button>
+          )}
+          {selectAllMatching && (
+            <Badge tone="sun">{t("admin.bulkAllMatching")}</Badge>
+          )}
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => setBulkDeleteOpen(true)}
+            disabled={bulkBusy || bulkDeleting}
+          >
+            <Trash2 size={14} /> {t("admin.bulkDelete")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={clearSelection} className="ml-auto">
+            <X size={14} /> {t("admin.bulkClear")}
+          </Button>
+        </Card>
+      )}
+
       {loading ? (
         <WordGridSkeleton count={6} />
       ) : words.length === 0 ? (
@@ -410,7 +743,16 @@ export default function AdminPage() {
             <table className="w-full table-fixed border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-cream/70 text-2xs font-extrabold uppercase tracking-[0.12em] text-muted">
-                  <th className="w-[38%] px-4 py-3">{t("common.word")}</th>
+                  <th className="w-[4%] px-3 py-3">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={togglePage}
+                      aria-label={t("admin.selectAll")}
+                      className="h-4 w-4 accent-primary"
+                    />
+                  </th>
+                  <th className="w-[34%] px-2 py-3">{t("common.word")}</th>
                   <th className="w-[12%] px-3 py-3">{t("common.level")}</th>
                   <th className="w-[20%] px-3 py-3">{t("common.topic")}</th>
                   <th className="w-[14%] px-3 py-3">{t("admin.collection")}</th>
@@ -419,8 +761,17 @@ export default function AdminPage() {
               </thead>
               <tbody>
                 {words.map((word) => (
-                  <tr key={`${word.collection}-${word.ownerId ?? "root"}-${word.id}`} className="border-b border-line/70 last:border-0 align-top">
-                    <td className="px-4 py-3">
+                  <tr key={rowKey(word)} className="border-b border-line/70 last:border-0 align-top">
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        checked={isWordSelected(word)}
+                        onChange={() => toggleWord(word)}
+                        aria-label={t("admin.selectWord")}
+                        className="h-4 w-4 accent-primary"
+                      />
+                    </td>
+                    <td className="px-2 py-3">
                       <p className="truncate font-display text-sm font-extrabold text-ink">{word.word}</p>
                       <p className="line-clamp-2 text-xs font-semibold text-muted">{word.meaning}</p>
                       <p className="mt-0.5 truncate text-2xs font-bold text-muted/70">
@@ -445,6 +796,14 @@ export default function AdminPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void openHistory(word)}
+                          title={t("admin.history")}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-cream text-muted transition-colors hover:bg-sun-soft hover:text-[#a67800]"
+                        >
+                          <History size={15} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEdit(word)}
@@ -472,8 +831,15 @@ export default function AdminPage() {
           {/* Mobile cards */}
           <div className="space-y-2 md:hidden">
             {words.map((word) => (
-              <Card key={`${word.collection}-${word.ownerId ?? "root"}-${word.id}`} className="p-3.5">
+              <Card key={rowKey(word)} className="p-3.5">
                 <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={isWordSelected(word)}
+                    onChange={() => toggleWord(word)}
+                    aria-label={t("admin.selectWord")}
+                    className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <LevelBadge level={word.level} />
@@ -489,6 +855,14 @@ export default function AdminPage() {
                     )}
                   </div>
                   <div className="flex shrink-0 flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void openHistory(word)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-muted transition-colors hover:bg-sun-soft hover:text-[#a67800]"
+                      aria-label={t("admin.history")}
+                    >
+                      <History size={16} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEdit(word)}
@@ -582,6 +956,104 @@ export default function AdminPage() {
       />
 
       <Modal
+        open={Boolean(historyWord)}
+        onClose={() => setHistoryWord(null)}
+        title={t("admin.historyTitle")}
+        wide
+      >
+        {historyWord && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-cream px-4 py-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="font-display text-lg font-extrabold text-ink">
+                  {historyWord.word}
+                </p>
+                <LevelBadge level={historyWord.level} />
+                <TopicBadge topic={historyWord.topic} />
+              </div>
+              <p className="text-sm font-semibold text-muted">{historyWord.meaning}</p>
+              <p className="mt-1 text-2xs font-bold text-muted">
+                {historyWord.collection === "personal"
+                  ? t("admin.collection.personal")
+                  : t("admin.collection.dictionary")}
+                {historyWord.ownerEmail ? ` · ${historyWord.ownerEmail}` : ""} ·{" "}
+                {historyWord.id}
+              </p>
+            </div>
+
+            <p className="text-xs font-medium leading-relaxed text-muted">
+              {t("admin.historyDesc")}
+            </p>
+
+            {historyLoading ? (
+              <div className="flex items-center justify-center py-10">
+                <Spinner className="h-7 w-7" />
+              </div>
+            ) : historyRevisions.length === 0 ? (
+              <EmptyState
+                emoji="🕘"
+                title={t("admin.historyEmpty")}
+                description={t("admin.historyEmptyDesc")}
+              />
+            ) : (
+              <ul className="space-y-2">
+                {historyRevisions.map((revision) => (
+                  <li
+                    key={revision.id}
+                    className="rounded-2xl border border-line bg-paper p-3"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={revisionTone(revision.action)}>
+                        {t(`admin.historyAction.${revision.action}`)}
+                      </Badge>
+                      <span className="text-2xs font-bold text-muted">
+                        {formatDateTime(revision.createdAt, dateLocale)}
+                      </span>
+                      <span
+                        className="ml-auto max-w-[16rem] truncate text-2xs font-bold text-muted"
+                        title={revision.actorEmail}
+                      >
+                        {revision.actorEmail || t("admin.historyNoActor")}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-semibold text-ink">
+                      {revision.summary}
+                    </p>
+                    {revision.changedFields.length > 0 && (
+                      <p className="mt-0.5 text-2xs font-bold text-muted/80">
+                        {revision.changedFields.join(" · ")}
+                      </p>
+                    )}
+                    <div className="mt-2 flex justify-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void undoRevision(revision)}
+                        disabled={Boolean(historyBusy)}
+                      >
+                        {historyBusy === revision.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Undo2 size={14} />
+                        )}
+                        {t("admin.undo")}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex justify-end border-t border-line pt-3">
+              <Button variant="ghost" onClick={() => setHistoryWord(null)}>
+                {t("common.close")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
         open={Boolean(pendingDelete)}
         onClose={() => setPendingDelete(null)}
         title={t("admin.deleteTitle")}
@@ -615,6 +1087,40 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={bulkDeleteOpen}
+        onClose={() => {
+          if (!bulkDeleting) setBulkDeleteOpen(false);
+        }}
+        title={t("admin.bulkDeleteTitle")}
+      >
+        <div className="space-y-4">
+          <p className="text-sm font-medium leading-relaxed text-muted">
+            {t("admin.bulkDeleteDesc", { count: selectedCount })}
+          </p>
+          <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold text-[#b4442a]">
+            {t("admin.bulkDeleteWarning")}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setBulkDeleteOpen(false)}
+              disabled={bulkDeleting}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void confirmBulkDelete()}
+              disabled={bulkDeleting}
+            >
+              {bulkDeleting ? <Spinner className="text-white" /> : <Trash2 size={16} />}
+              {t("admin.bulkDeleteConfirm")}
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Spreadsheet import: template + file picker + a per-row result summary. */}

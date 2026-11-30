@@ -17,7 +17,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const ownerId = requireOwnerId(body.ownerId);
     const patch = parseWordPatch(body);
 
-    const updated = await updateAdminWord(id, patch, ownerId);
+    const updated = await updateAdminWord(id, patch, ownerId, {
+      id: user.id,
+      email: user.email,
+    });
     if (!updated) return Response.json({ error: "Word not found" }, { status: 404 });
     return Response.json({ word: updated });
   } catch (error) {
@@ -34,7 +37,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const { id } = await params;
     const ownerId = requireOwnerId(request.headers.get("x-owner-id"));
-    const deleted = await deleteAdminWord(id, ownerId);
+    const deleted = await deleteAdminWord(id, ownerId, {
+      id: user.id,
+      email: user.email,
+    });
     if (!deleted) return Response.json({ error: "Word not found" }, { status: 404 });
     return Response.json({ ok: true });
   } catch (error) {
