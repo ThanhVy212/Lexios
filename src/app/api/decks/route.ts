@@ -6,12 +6,14 @@ import { InputError, errorResponse } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 export async function GET() {
   const user = await getAuthUser();
   if (!user) return unauthorized();
 
   const decks = await getUserDecks(user.id);
-  return Response.json({ decks });
+  return Response.json({ decks }, { headers: NO_STORE });
 }
 
 export async function POST(request: NextRequest) {

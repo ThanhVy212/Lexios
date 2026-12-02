@@ -1,4 +1,11 @@
 import type { NextRequest } from "next/server";
+import { requestIdentifier } from "@/lib/rate-limit";
+import {
+  consumeWindow,
+  positiveIntFromEnv,
+  quotaRejected,
+  reserveDaily,
+} from "@/lib/usage-limit";
 import { voiceOption } from "@/lib/voices";
 
 export const runtime = "nodejs";
@@ -110,6 +117,14 @@ export async function GET(request: NextRequest) {
   const accent = request.nextUrl.searchParams.get("accent") === "uk" ? "uk" : "us";
   if (!text) return Response.json({ error: "text is required" }, { status: 400 });
 
+  const ipQuota = await consumeWindow(
+    "tts:ip",
+    requestIdentifier(request.headers),
+    positiveIntFromEnv("TTS_IP_PER_MINUTE", 30),
+    60
+  );
+  if (!ipQuota.allowed) return quotaRejected("tts_rate_limited", ipQuota);
+
   const clipped = text.slice(0, 220);
 
   // The voice key is the only thing the client sends; the actual ElevenLabs
@@ -131,6 +146,14 @@ export async function GET(request: NextRequest) {
   // example when a prefetch and a tap race each other).
   let task = inFlight.get(key);
   if (!task) {
+    // Only unique, uncached clips spend the daily character budget.
+    const budget = await reserveDaily(
+      "tts:chars",
+      clipped.length,
+      positiveIntFromEnv("TTS_DAILY_CHAR_BUDGET", 200_000)
+    );
+    if (!budget.allowed) return quotaRejected("tts_daily_budget_exceeded", budget);
+
     task = synthesize(clipped, accent, voiceId)
       .then((clip) => {
         if (clip) remember(key, clip);

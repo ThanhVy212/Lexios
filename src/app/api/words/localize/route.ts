@@ -2,7 +2,15 @@ import { getAuthUser } from "@/lib/auth/session";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { dictionaryDefinitions, isDictionaryWord } from "@/lib/dictionary";
 import { WordModel } from "@/lib/models/Word";
-import { translateMany } from "@/lib/translate";
+import { requestIdentifier } from "@/lib/rate-limit";
+import { MAX_TRANSLATE_CHARS, translateMany } from "@/lib/translate";
+import {
+  consumeWindow,
+  positiveIntFromEnv,
+  quotaHeaders,
+  quotaRejected,
+  reserveDaily,
+} from "@/lib/usage-limit";
 import type { PosClass } from "@/lib/types";
 import { bulkWriteUserWords, findUserWords } from "@/lib/user-words";
 
@@ -50,6 +58,15 @@ export async function POST(request: Request) {
   const target: Target = body.target === "zh" ? "zh" : "en";
   const ids = Array.from(new Set((body.ids ?? []).filter(Boolean))).slice(0, MAX_IDS);
   if (!ids.length) return Response.json({ meanings: {} });
+
+  const ipQuota = await consumeWindow(
+    "localize:ip",
+    requestIdentifier(request.headers),
+    positiveIntFromEnv("LOCALIZE_IP_PER_MINUTE", 20),
+    60
+  );
+  if (!ipQuota.allowed) return quotaRejected("localize_rate_limited", ipQuota);
+
   if (!isDbConfigured()) return Response.json({ meanings: {} });
 
   try {
@@ -57,6 +74,15 @@ export async function POST(request: Request) {
     if (!db) return Response.json({ meanings: {} });
 
     const user = await getAuthUser();
+    if (user) {
+      const userQuota = await consumeWindow(
+        "localize:user",
+        user.id,
+        positiveIntFromEnv("LOCALIZE_USER_PER_MINUTE", 60),
+        60
+      );
+      if (!userQuota.allowed) return quotaRejected("localize_rate_limited", userQuota);
+    }
     const [sharedDocs, personalDocs] = await Promise.all([
       WordModel.find(
         { id: { $in: ids } },
@@ -129,6 +155,32 @@ export async function POST(request: Request) {
     }
 
     if (pending.length) {
+      const characters = pending.reduce(
+        (sum, entry) => sum + Math.min(entry.text.length, MAX_TRANSLATE_CHARS),
+        0
+      );
+      const budget = await reserveDaily(
+        "translate:chars",
+        characters,
+        positiveIntFromEnv("TRANSLATE_DAILY_CHAR_BUDGET", 500_000)
+      );
+      if (!budget.allowed) {
+        // Return the meanings that were already cached; the page keeps working
+        // with Vietnamese text for the entries that still need a translation.
+        console.warn(
+          `[lexio] translate budget exhausted; skipped ${pending.length} localize entries`
+        );
+        return Response.json(
+          { meanings, budgetExceeded: true },
+          {
+            headers: {
+              ...quotaHeaders(budget),
+              "Cache-Control": "no-store",
+            },
+          }
+        );
+      }
+
       const translated = await translateMany(
         pending.map((entry) => entry.text),
         target,

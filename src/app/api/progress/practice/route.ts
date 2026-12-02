@@ -1,6 +1,6 @@
 import { logPracticeForUser } from "@/lib/user-progress";
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
-import { readCorrect, readCount, readHour } from "@/app/api/progress/body";
+import { readCorrect, readHour } from "@/app/api/progress/body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +11,8 @@ export async function POST(request: Request) {
   if (!user) return unauthorized();
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  await logPracticeForUser(user.id, readCorrect(body), readCount(body), readHour(body));
+  // One answer per request: the client's `count` is ignored so a single call
+  // cannot inflate the calendar or the achievements.
+  await logPracticeForUser(user.id, readCorrect(body), 1, readHour(body));
   return Response.json({ ok: true });
 }

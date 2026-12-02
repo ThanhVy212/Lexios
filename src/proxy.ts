@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/auth/tokens";
+import { crossOriginRejected, isCrossOriginWrite } from "@/lib/csrf";
 import { limitRequest, requestIdentifier, resolveRateLimitTier } from "@/lib/rate-limit";
 
 const ACCESS_COOKIE = "lexio_access";
@@ -44,6 +45,10 @@ function redirectTo(url: URL) {
  * clients can back off before they are rejected.
  */
 async function rateLimitApi(request: NextRequest) {
+  // A write from another origin is rejected before it spends rate-limit budget
+  // or reaches a route handler. Safe methods (GET/HEAD) stay readable.
+  if (isCrossOriginWrite(request)) return crossOriginRejected();
+
   const { pathname } = request.nextUrl;
   const tier = resolveRateLimitTier(pathname, request.method);
   const result = await limitRequest(tier, requestIdentifier(request.headers));

@@ -1,24 +1,44 @@
 /** Shared input parsing for the progress endpoints. */
+import { ID_PATTERN } from "@/lib/validation";
+
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+const MAX_TOPIC = 80;
+const MAX_WORD = 160;
+
+/**
+ * Word ids come from the client. Reject anything that is not shaped like an id
+ * so fake values cannot create progress rows or inflate the activity counters.
+ */
 export function readWordId(body: Record<string, unknown> | null) {
   const value = body?.wordId;
-  return typeof value === "string" && value.trim() ? value.trim() : "";
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  return ID_PATTERN.test(id) ? id : "";
 }
 
+/**
+ * Optional metadata cached on the progress row for dashboards. Only known
+ * levels and bounded text are kept; an invalid value is dropped instead of
+ * failing the whole answer.
+ */
 export function readWordMeta(body: Record<string, unknown> | null) {
   const meta: { level?: string; topic?: string; word?: string } = {};
-  if (typeof body?.level === "string" && body.level) meta.level = body.level;
-  if (typeof body?.topic === "string" && body.topic) meta.topic = body.topic;
-  if (typeof body?.word === "string" && body.word) meta.word = body.word;
+  if (typeof body?.level === "string" && LEVELS.includes(body.level as (typeof LEVELS)[number])) {
+    meta.level = body.level;
+  }
+  if (typeof body?.topic === "string") {
+    const topic = body.topic.trim();
+    if (topic) meta.topic = topic.slice(0, MAX_TOPIC);
+  }
+  if (typeof body?.word === "string") {
+    const word = body.word.trim();
+    if (word) meta.word = word.slice(0, MAX_WORD);
+  }
   return meta;
 }
 
 export function readCorrect(body: Record<string, unknown> | null) {
   return body?.correct === true;
-}
-
-export function readCount(body: Record<string, unknown> | null) {
-  const value = Number(body?.count);
-  return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
 /**

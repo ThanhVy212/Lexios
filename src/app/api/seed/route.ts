@@ -14,11 +14,9 @@ function providedSecret(request: NextRequest) {
   if (authorization.toLowerCase().startsWith("bearer ")) {
     return authorization.slice(7).trim();
   }
-  return (
-    request.headers.get("x-seed-secret")?.trim() ||
-    request.nextUrl.searchParams.get("secret")?.trim() ||
-    ""
-  );
+  // Header only: a `?secret=` query would leak into access logs, browser
+  // history, and the Referer of any link followed from the response.
+  return request.headers.get("x-seed-secret")?.trim() || "";
 }
 
 function secretMatches(provided: string, expected: string) {

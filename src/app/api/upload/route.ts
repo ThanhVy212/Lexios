@@ -1,10 +1,15 @@
 import { v2 as cloudinary } from "cloudinary";
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
+import { rememberUploadedAsset } from "@/lib/uploaded-assets";
+import { positiveIntFromEnv } from "@/lib/usage-limit";
+import {
+  releaseUpload,
+  reserveUpload,
+  type UploadQuota,
+} from "@/lib/upload-quota";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_BYTES = 8 * 1024 * 1024;
 
 /**
  * The browser's `file.type` can lie, so the first bytes decide whether this is
@@ -39,6 +44,21 @@ function detectImageType(buffer: Buffer): string | null {
   return null;
 }
 
+function perFileLimit() {
+  return positiveIntFromEnv("UPLOAD_MAX_BYTES", 8 * 1024 * 1024);
+}
+
+function quotaRejected(quota: UploadQuota) {
+  return Response.json(
+    {
+      error: "upload_quota_exceeded",
+      code: "upload_quota_exceeded",
+      quota,
+    },
+    { status: 429, headers: { "Cache-Control": "no-store" } }
+  );
+}
+
 export async function POST(request: Request) {
   const user = await getAuthUser();
   if (!user) return unauthorized();
@@ -52,32 +72,60 @@ export async function POST(request: Request) {
       {
         error:
           "Cloudinary is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET to .env.local, or paste an image URL instead.",
+        code: "cloudinary_not_configured",
       },
       { status: 400 }
     );
   }
 
+  let reservedBytes = 0;
   try {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {
-      return Response.json({ error: "file is required" }, { status: 400 });
+      return Response.json(
+        { error: "file is required", code: "file_required" },
+        { status: 400 }
+      );
     }
 
     if (file.size === 0) {
-      return Response.json({ error: "file is empty" }, { status: 400 });
+      return Response.json({ error: "file is empty", code: "file_empty" }, { status: 400 });
     }
 
-    if (file.size > MAX_BYTES) {
-      return Response.json({ error: "Image must be smaller than 8MB" }, { status: 413 });
+    const maxBytes = perFileLimit();
+    if (file.size > maxBytes) {
+      return Response.json(
+        {
+          error: "The image is too large",
+          code: "file_too_large",
+          maxBytes,
+        },
+        { status: 413 }
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     if (!detectImageType(buffer)) {
       return Response.json(
-        { error: "Only JPEG, PNG, GIF, WebP, or AVIF images are accepted" },
+        {
+          error: "Only JPEG, PNG, GIF, WebP, or AVIF images are accepted",
+          code: "unsupported_type",
+        },
         { status: 415 }
       );
+    }
+
+    // Admins manage the shared dictionary, so their uploads do not spend the
+    // per-account quota. The per-file size limit still applies to everyone.
+    const quotaApplies = user.role !== "admin";
+    let reservation: { allowed: boolean; quota: UploadQuota } | null = null;
+
+    // Reserve before the paid upload, and release again if Cloudinary fails.
+    if (quotaApplies) {
+      reservation = await reserveUpload(user.id, file.size);
+      if (!reservation.allowed) return quotaRejected(reservation.quota);
+      reservedBytes = file.size;
     }
 
     cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret });
@@ -97,9 +145,26 @@ export async function POST(request: Request) {
       stream.end(buffer);
     });
 
-    return Response.json({ url: result.secure_url, publicId: result.public_id });
+    // Record the server-side mapping used to clean up the image later. Failing
+    // to remember it must not fail the upload or roll back a valid reservation.
+    try {
+      await rememberUploadedAsset(user.id, result.public_id, result.secure_url, file.size);
+    } catch (error) {
+      console.error("[lexio] could not record uploaded asset:", error);
+    }
+
+    return Response.json({
+      url: result.secure_url,
+      publicId: result.public_id,
+      ...(reservation ? { quota: reservation.quota } : {}),
+    });
   } catch (error) {
+    if (reservedBytes > 0) {
+      await releaseUpload(user.id, reservedBytes).catch((releaseError) => {
+        console.error("[lexio] could not release upload quota:", releaseError);
+      });
+    }
     console.error("[lexio] image upload failed:", error);
-    return Response.json({ error: "Upload failed" }, { status: 500 });
+    return Response.json({ error: "Upload failed", code: "upload_failed" }, { status: 500 });
   }
 }

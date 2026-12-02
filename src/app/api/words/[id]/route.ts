@@ -6,12 +6,14 @@ import { parseWordPatch } from "@/lib/word-input";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getAuthUser();
   const word = await getWordById(id, user?.id);
   if (!word) return Response.json({ error: "Word not found" }, { status: 404 });
-  return Response.json({ word });
+  return Response.json({ word }, { headers: NO_STORE });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

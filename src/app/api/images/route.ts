@@ -124,7 +124,8 @@ function withResults(promise: Promise<ImageResult[]>) {
 }
 
 export async function GET(request: NextRequest) {
-  const q = request.nextUrl.searchParams.get("q")?.trim();
+  // Bound the query before it reaches a third-party search API.
+  const q = (request.nextUrl.searchParams.get("q")?.trim() ?? "").slice(0, 100);
   if (!q) return Response.json({ images: [] });
 
   // Providers disagree on availability; take the first one that answers with

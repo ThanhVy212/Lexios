@@ -156,12 +156,49 @@ export async function searchImages(q: string): Promise<ImageResult[]> {
   return data.images ?? [];
 }
 
+export interface UploadQuota {
+  images: number;
+  bytes: number;
+  maxImages: number;
+  maxBytes: number;
+}
+
+/** Carries the server's error code so the UI can translate limit messages. */
+export class UploadError extends Error {
+  readonly code: string;
+  readonly quota?: UploadQuota;
+  readonly maxBytes?: number;
+
+  constructor(
+    code: string,
+    message: string,
+    extra: { quota?: UploadQuota; maxBytes?: number } = {}
+  ) {
+    super(message);
+    this.name = "UploadError";
+    this.code = code;
+    this.quota = extra.quota;
+    this.maxBytes = extra.maxBytes;
+  }
+}
+
 export async function uploadImage(file: File) {
   const form = new FormData();
   form.append("file", file);
   const response = await apiFetch("/api/upload", { method: "POST", body: form });
-  const data = (await response.json()) as { url?: string; error?: string };
-  if (!response.ok) throw new Error(data.error ?? "Upload failed");
+  const data = (await response.json().catch(() => ({}))) as {
+    url?: string;
+    error?: string;
+    code?: string;
+    quota?: UploadQuota;
+    maxBytes?: number;
+  };
+  if (!response.ok) {
+    throw new UploadError(data.code ?? "upload_failed", data.error ?? "Upload failed", {
+      quota: data.quota,
+      maxBytes: data.maxBytes,
+    });
+  }
   return data.url ?? "";
 }
 

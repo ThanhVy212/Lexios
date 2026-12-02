@@ -43,8 +43,10 @@ export async function GET(request: Request) {
   if (!code) return fail("google_code");
 
   try {
-    const profile = await exchangeGoogleCode(code, request);
-    if (!profile) return fail("google_failed");
+    const result = await exchangeGoogleCode(code, request);
+    if (result.status === "unverified") return fail("google_unverified");
+    if (result.status === "failed") return fail("google_failed");
+    const profile = result.profile;
 
     await connectDB();
 

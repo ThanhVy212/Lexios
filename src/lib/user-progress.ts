@@ -1,7 +1,14 @@
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { StudyLogModel } from "@/lib/models/StudyLog";
 import { UserProgressModel } from "@/lib/models/UserProgress";
-import { isOnTimeReview, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
+import { WordModel } from "@/lib/models/Word";
+import {
+  isDue,
+  isOnTimeReview,
+  newWordProgress,
+  reviewWordProgress,
+  type WordMeta,
+} from "@/lib/schedule";
 import {
   isProgressCollection,
   type ProgressCollection,
@@ -9,6 +16,8 @@ import {
   type StudyLog,
   type WordProgress,
 } from "@/lib/types";
+import { findUserWord } from "@/lib/user-words";
+import { ID_PATTERN } from "@/lib/validation";
 import { dateKey } from "@/lib/utils";
 import { recordReviewAnswerStreak } from "@/lib/user-stats";
 
@@ -157,6 +166,21 @@ async function incrementLog(userId: string, patch: Partial<Omit<StudyLog, "date"
   await StudyLogModel.updateOne({ userId, date }, { $inc: inc }, { upsert: true });
 }
 
+/**
+ * A progress write is only valid for a real word the account can see: either a
+ * dictionary entry or one of the account's own words. Without this check a
+ * client could invent ids and inflate the new-word/review counters.
+ */
+export async function progressWordExists(userId: string, wordId: string) {
+  if (!ID_PATTERN.test(wordId) || !isDbConfigured()) return false;
+  await connectDB();
+  const [dictionary, personal] = await Promise.all([
+    WordModel.exists({ id: wordId }),
+    findUserWord(userId, wordId),
+  ]);
+  return Boolean(dictionary || personal);
+}
+
 /** Adds a word to the schedule the first time it is learned. */
 export async function learnWordForUser(userId: string, wordId: string, meta: WordMeta = {}, hour?: number) {
   await connectDB();
@@ -177,14 +201,21 @@ export async function learnWordForUser(userId: string, wordId: string, meta: Wor
   }
 }
 
-/** Applies one Golden-round answer to a word. Returns false for unknown words. */
+/** What one review attempt did to the schedule. */
+export type ReviewOutcome = "learned" | "reviewed" | "not_due";
+
+/**
+ * Applies one Golden-round answer to a word. A word may only advance when it is
+ * actually due, so repeated requests cannot skip the schedule or farm the
+ * review counters. The route checks that the word exists first.
+ */
 export async function reviewWordForUser(
   userId: string,
   wordId: string,
   correct: boolean,
   meta: WordMeta = {},
   hour?: number
-) {
+): Promise<ReviewOutcome> {
   await connectDB();
   const existing = await UserProgressModel.findOne({ userId, wordId }).lean<StoredProgress | null>();
 
@@ -213,14 +244,17 @@ export async function reviewWordForUser(
         hour
       );
     }
-    return;
+    return "learned";
   }
+
+  const current = toWordProgress(existing);
+  if (!isDue(current)) return "not_due";
 
   // A word counts as on-time only when its review was due and answered
   // within the on-time window (not too early, and not overdue).
-  const onTime = isOnTimeReview(toWordProgress(existing));
+  const onTime = isOnTimeReview(current);
 
-  const updated = reviewWordProgress(toWordProgress(existing), correct, new Date(), meta);
+  const updated = reviewWordProgress(current, correct, new Date(), meta);
   await UserProgressModel.updateOne(
     { userId, wordId },
     {
@@ -250,6 +284,7 @@ export async function reviewWordForUser(
     hour
   );
   await recordReviewAnswerStreak(userId, correct);
+  return "reviewed";
 }
 
 export async function logPracticeForUser(userId: string, correct: boolean, count = 1, hour?: number) {

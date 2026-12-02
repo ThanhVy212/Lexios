@@ -12,6 +12,7 @@ import {
   updateUserWord,
 } from "@/lib/user-words";
 import { forgetWordProgress } from "@/lib/user-progress";
+import { forgetUploadedAsset, forgetUploadedAssets } from "@/lib/uploaded-assets";
 import type { WordImportRow } from "@/lib/admin-word-excel";
 import { InputError, clampInteger, searchText } from "@/lib/validation";
 import { parseWordCreate, parseWordPatch, requireWordCore } from "@/lib/word-input";
@@ -439,10 +440,12 @@ export async function deleteAdminWord(
   actor?: RevisionActor
 ) {
   const before = await readAdminWordDoc(id, ownerId);
+  const imageUrl = before?.word.imageUrl;
   if (ownerId) {
     const deleted = await deleteUserWord(ownerId, id);
     if (deleted) await forgetWordProgress(ownerId, id);
     if (deleted) {
+      await forgetUploadedAsset(ownerId, imageUrl);
       await recordWordRevision({
         wordId: id,
         collection: "personal",
@@ -459,6 +462,7 @@ export async function deleteAdminWord(
   if (!wordsCollection) throw new Error("MONGODB_URI is not configured");
   const result = await wordsCollection.deleteOne({ id });
   if (result.deletedCount > 0) {
+    await forgetUploadedAsset(undefined, imageUrl);
     await recordWordRevision({
       wordId: id,
       collection: "dictionary",
@@ -692,6 +696,7 @@ export async function bulkDeleteAdminWords(
   let deleted = 0;
   let failed = 0;
   const revisions: RecordRevisionInput[] = [];
+  const assets: Array<{ userId?: string; imageUrl?: string }> = [];
 
   if (dictionaryIds.length) {
     const wordsCollection = await collection(DICTIONARY_COLLECTION);
@@ -705,6 +710,7 @@ export async function bulkDeleteAdminWords(
         await wordsCollection.deleteMany({ id: { $in: dictionaryIds } });
       }
       for (const doc of docs) {
+        assets.push({ imageUrl: typeof doc.imageUrl === "string" ? doc.imageUrl : undefined });
         revisions.push({
           wordId: String(doc.id),
           collection: "dictionary",
@@ -734,6 +740,10 @@ export async function bulkDeleteAdminWords(
       await UserProgressModel.deleteMany({ userId: ownerId, wordId: { $in: ids } });
     }
     for (const doc of docs) {
+      assets.push({
+        userId: ownerId,
+        imageUrl: typeof doc.imageUrl === "string" ? doc.imageUrl : undefined,
+      });
       revisions.push({
         wordId: String(doc.id),
         collection: "personal",
@@ -749,6 +759,7 @@ export async function bulkDeleteAdminWords(
     failed += ids.length - docs.length;
   }
 
+  await forgetUploadedAssets(assets);
   await recordWordRevisions(revisions);
   return { deleted, failed, groupId };
 }

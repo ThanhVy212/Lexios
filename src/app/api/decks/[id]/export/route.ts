@@ -24,6 +24,7 @@ export async function GET(
       headers: {
         "Content-Type": "text/tab-separated-values; charset=utf-8",
         "Content-Disposition": `attachment; filename="${encodeURIComponent(cleanDeckName)}_anki.txt"`,
+        "Cache-Control": "no-store",
       },
     });
   }
@@ -34,6 +35,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="${encodeURIComponent(cleanDeckName)}.xlsx"`,
+      "Cache-Control": "no-store",
     },
   });
 }

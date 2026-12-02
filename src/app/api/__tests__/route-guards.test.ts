@@ -101,6 +101,20 @@ describe("POST /api/seed", () => {
     expect(wordMocks.seedWordsToMongo).not.toHaveBeenCalled();
   });
 
+  it("does not accept the secret from the query string", async () => {
+    authMocks.getAdminUser.mockResolvedValue(null);
+    const secret = "d".repeat(24);
+    vi.stubEnv("SEED_SECRET", secret);
+
+    const request = new Request(`http://localhost/api/seed?secret=${secret}`, {
+      method: "POST",
+    }) as unknown as NextRequest;
+    const response = await seedPOST(request);
+
+    expect(response.status).toBe(401);
+    expect(wordMocks.seedWordsToMongo).not.toHaveBeenCalled();
+  });
+
   it("allows a configured secret", async () => {
     authMocks.getAdminUser.mockResolvedValue(null);
     vi.stubEnv("SEED_SECRET", "c".repeat(24));

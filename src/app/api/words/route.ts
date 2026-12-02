@@ -8,6 +8,8 @@ import { parseWordCreate, requireWordCore } from "@/lib/word-input";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 const LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export async function GET(request: NextRequest) {
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest) {
     user?.id
   );
 
-  return Response.json(result);
+  return Response.json(result, { headers: NO_STORE });
 }
 
 export async function POST(request: Request) {

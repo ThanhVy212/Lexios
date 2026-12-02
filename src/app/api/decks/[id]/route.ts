@@ -6,6 +6,8 @@ import { InputError, errorResponse } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -17,7 +19,7 @@ export async function GET(
   const result = await getUserDeck(user.id, id, true);
   if (!result) return Response.json({ error: "Deck not found" }, { status: 404 });
 
-  return Response.json(result);
+  return Response.json(result, { headers: NO_STORE });
 }
 
 export async function PATCH(

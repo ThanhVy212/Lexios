@@ -66,6 +66,69 @@ interface Misspelled {
   answer: string;
 }
 
+type WordQuery = NonNullable<Parameters<typeof fetchWords>[0]>;
+
+/** The API pages at 200 rows; a topic is often larger than that. */
+const WORDS_PAGE_SIZE = 200;
+const MAX_WORD_PAGES = 100;
+
+/**
+ * Reads every page of a word query. Level badges and "learned it all" checks
+ * must count the whole topic — a single 200-row page silently hides the rest
+ * and makes untouched levels look finished.
+ */
+async function fetchEveryWord(query: WordQuery): Promise<Word[]> {
+  const words: Word[] = [];
+  for (let page = 1; page <= MAX_WORD_PAGES; page += 1) {
+    const response = await fetchWords({ ...query, page, limit: WORDS_PAGE_SIZE });
+    words.push(...response.words);
+    if (!response.hasMore || response.words.length === 0) break;
+  }
+  return words;
+}
+
+/** Collects unseen words page by page until the requested session is full. */
+async function fetchUnlearnedWords(
+  query: WordQuery,
+  requested: number,
+  learned: Record<string, unknown>
+): Promise<Word[]> {
+  const fresh: Word[] = [];
+  const seen = new Set<string>();
+  const add = (words: Word[]) => {
+    for (const word of words) {
+      if (seen.has(word.id)) continue;
+      seen.add(word.id);
+      if (!learned[word.id]) fresh.push(word);
+    }
+  };
+
+  // A multi-level package is sampled first so the session mixes its levels
+  // instead of filling up from the easiest one.
+  if ((query.levels?.length ?? 0) > 1) {
+    const sample = await fetchWords({
+      ...query,
+      random: true,
+      count: WORDS_PAGE_SIZE,
+      limit: WORDS_PAGE_SIZE,
+    });
+    add(sample.words);
+  }
+
+  for (let page = 1; fresh.length < requested && page <= MAX_WORD_PAGES; page += 1) {
+    const response = await fetchWords({
+      ...query,
+      sort: query.sort ?? "level",
+      page,
+      limit: WORDS_PAGE_SIZE,
+    });
+    add(response.words);
+    if (!response.hasMore || response.words.length === 0) break;
+  }
+
+  return fresh.slice(0, requested);
+}
+
 function LearnInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -144,22 +207,17 @@ function LearnInner() {
       setPhase("path");
       try {
         const selected = levels?.filter(Boolean) ?? [];
-        // A custom package should mix its levels instead of filling the whole
-        // session from the easiest one, so sample across the union. A single
-        // level (or the whole topic) keeps the easiest-first ramp.
-        const mixLevels = selected.length > 1;
-        const response = await fetchWords({
-          topic,
-          levels: selected.length ? selected : undefined,
-          collection: settings.studyCollection,
-          sort: mixLevels ? undefined : "level",
-          random: mixLevels,
-          count: mixLevels ? Math.min(200, Math.max(requested * 10, 120)) : undefined,
-          limit: 200,
-        });
-        const fresh = response.words
-          .filter((word) => !progress.wordProgress[word.id])
-          .slice(0, requested);
+        // Read past the first page: a level can hold more than 200 words, and
+        // the unseen ones are not always at the top of the alphabetical list.
+        const fresh = await fetchUnlearnedWords(
+          {
+            topic,
+            levels: selected.length ? selected : undefined,
+            collection: settings.studyCollection,
+          },
+          requested,
+          progress.wordProgress
+        );
         if (!fresh.length) {
           setNotice(t("learn.noWords"));
           setLoading(false);
@@ -189,16 +247,13 @@ function LearnInner() {
       setNotice("");
       setPhase("path");
       try {
-        const response = await fetchWords({
-          deck: deckId,
-          limit: 200,
-        });
-        if (!response.words.length) {
+        const words = await fetchEveryWord({ deck: deckId });
+        if (!words.length) {
           setNotice(t("learn.noWords"));
           setLoading(false);
           return;
         }
-        const unlearned = response.words.filter((w) => !progress.wordProgress[w.id]);
+        const unlearned = words.filter((w) => !progress.wordProgress[w.id]);
         if (unlearned.length === 0) {
           setNotice("Tất cả các từ trong bộ từ này đều đã được học! Bạn có thể chuyển sang phần Ôn tập.");
           setLoading(false);
@@ -275,16 +330,15 @@ function LearnInner() {
     }
     let alive = true;
     setLoadingLevels(true);
-    fetchWords({
+    fetchEveryWord({
       topic: selectedTopicForLevel,
       collection: settings.studyCollection,
-      limit: 500,
     })
-      .then((res) => {
+      .then((words) => {
         if (!alive) return;
         const stats: Record<string, { total: number; learned: number; completed: boolean }> = {};
         for (const lvl of LEVEL_ORDER) {
-          const lvlWords = res.words.filter((w) => w.level === lvl);
+          const lvlWords = words.filter((w) => w.level === lvl);
           const learned = lvlWords.filter((w) => Boolean(progress.wordProgress[w.id])).length;
           stats[lvl] = {
             total: lvlWords.length,
@@ -428,12 +482,16 @@ function LearnInner() {
   const startSelectedLevels = () => {
     const targetTopic = selectedTopicForLevel;
     if (!targetTopic || !selectedLevels.length) return;
-    const hasUnlearned = selectedLevels.some(
-      (lvl) => (topicLevelStats?.[lvl]?.total ?? 0) > 0 && !topicLevelStats?.[lvl]?.completed
-    );
-    if (!hasUnlearned) {
-      setNotice("Tất cả các cấp độ bạn chọn đều đã học hết! Vui lòng chọn thêm cấp độ khác chưa học.");
-      return;
+    // Only enforce the "already finished" guard once the per-level counts are
+    // known; before that let the session fetch decide.
+    if (topicLevelStats) {
+      const hasUnlearned = selectedLevels.some(
+        (lvl) => (topicLevelStats[lvl]?.total ?? 0) > 0 && !topicLevelStats[lvl]?.completed
+      );
+      if (!hasUnlearned) {
+        setNotice("Tất cả các cấp độ bạn chọn đều đã học hết! Vui lòng chọn thêm cấp độ khác chưa học.");
+        return;
+      }
     }
     const levels = [...selectedLevels];
     setSelectedTopicForLevel(null);
@@ -877,7 +935,7 @@ function LearnInner() {
                 )}
                 <Button
                   className="w-full"
-                  disabled={!selectedLevels.length}
+                  disabled={!selectedLevels.length || loadingLevels}
                   onClick={startSelectedLevels}
                 >
                   <ArrowRight size={16} /> {t("learn.startSelected")}

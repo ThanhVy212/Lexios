@@ -17,6 +17,7 @@ import {
   updateUserWord,
 } from "@/lib/user-words";
 import { forgetWordProgress, getProgressWordIds } from "@/lib/user-progress";
+import { forgetUploadedAsset } from "@/lib/uploaded-assets";
 import { clampInteger, searchText } from "@/lib/validation";
 import { parseWordStorePatch } from "@/lib/word-input";
 
@@ -437,10 +438,13 @@ export async function updateWord(id: string, patch: Partial<Word>, userId?: stri
 
 /** Personal words are deleted from the owner's collection, never the dictionary. */
 export async function deleteWord(id: string, userId?: string) {
-  if (userId && isValidUserId(userId) && (await deleteUserWord(userId, id))) {
-    await forgetWordProgress(userId, id);
+  const ownerId = userId && isValidUserId(userId) ? userId : undefined;
+  const personal = ownerId ? await findUserWord(ownerId, id) : null;
+  if (ownerId && personal && (await deleteUserWord(ownerId, id))) {
+    await forgetUploadedAsset(ownerId, personal.imageUrl);
+    await forgetWordProgress(ownerId, id);
     try {
-      await UserDeckModel.updateMany({ userId, wordIds: id }, { $pull: { wordIds: id } });
+      await UserDeckModel.updateMany({ userId: ownerId, wordIds: id }, { $pull: { wordIds: id } });
     } catch {
       // non-fatal
     }
@@ -448,7 +452,13 @@ export async function deleteWord(id: string, userId?: string) {
   }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
+  // Dictionary rows have no owner; read the image first so its uploaded asset
+  // can be removed after the row is gone.
+  const existing = await WordModel.findOne({ id }, { imageUrl: 1 }).lean();
   const result = await WordModel.deleteOne({ id });
+  if (result.deletedCount > 0) {
+    await forgetUploadedAsset(undefined, existing?.imageUrl ?? undefined);
+  }
   return result.deletedCount > 0;
 }
 

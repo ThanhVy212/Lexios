@@ -67,3 +67,38 @@ describe("proxy auth redirects", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy CSRF guard", () => {
+  it("rejects a cross-origin write before the route runs", async () => {
+    const response = await proxy(
+      new NextRequest("https://lexio.test/api/progress/practice", {
+        method: "POST",
+        headers: { origin: "https://evil.test" },
+      })
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ code: "cross_origin_request" });
+  });
+
+  it("allows a same-origin write", async () => {
+    const response = await proxy(
+      new NextRequest("https://lexio.test/api/progress/practice", {
+        method: "POST",
+        headers: { origin: "https://lexio.test" },
+      })
+    );
+
+    expect(response.status).toBe(200);
+  });
+
+  it("keeps cross-origin reads readable", async () => {
+    const response = await proxy(
+      new NextRequest("https://lexio.test/api/words", {
+        headers: { origin: "https://evil.test" },
+      })
+    );
+
+    expect(response.status).toBe(200);
+  });
+});

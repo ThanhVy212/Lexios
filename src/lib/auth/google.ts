@@ -13,6 +13,15 @@ export interface GoogleProfile {
   avatar: string;
 }
 
+/**
+ * Explicit result instead of `null`, so the callback can tell an unverified
+ * address apart from a network/configuration failure.
+ */
+export type GoogleExchangeResult =
+  | { status: "ok"; profile: GoogleProfile }
+  | { status: "unverified" }
+  | { status: "failed" };
+
 export function googleConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
@@ -43,7 +52,10 @@ export function googleAuthUrl(request: Request, state: string) {
   return `${AUTH_ENDPOINT}?${params.toString()}`;
 }
 
-export async function exchangeGoogleCode(code: string, request: Request): Promise<GoogleProfile | null> {
+export async function exchangeGoogleCode(
+  code: string,
+  request: Request
+): Promise<GoogleExchangeResult> {
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -59,11 +71,11 @@ export async function exchangeGoogleCode(code: string, request: Request): Promis
 
   if (!response.ok) {
     console.error("[lexio] Google token exchange failed:", response.status, await response.text());
-    return null;
+    return { status: "failed" };
   }
 
   const tokens = (await response.json()) as { access_token?: string };
-  if (!tokens.access_token) return null;
+  if (!tokens.access_token) return { status: "failed" };
 
   const profileResponse = await fetch(USERINFO_ENDPOINT, {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
@@ -71,7 +83,7 @@ export async function exchangeGoogleCode(code: string, request: Request): Promis
   });
   if (!profileResponse.ok) {
     console.error("[lexio] Google userinfo failed:", profileResponse.status);
-    return null;
+    return { status: "failed" };
   }
 
   const profile = (await profileResponse.json()) as {
@@ -79,15 +91,25 @@ export async function exchangeGoogleCode(code: string, request: Request): Promis
     email?: string;
     name?: string;
     picture?: string;
-    email_verified?: boolean;
+    email_verified?: boolean | string;
   };
 
-  if (!profile.sub || !profile.email) return null;
+  if (!profile.sub || !profile.email) return { status: "failed" };
+
+  // Fail closed. Signing in with an unverified address would let someone claim
+  // an existing password account that uses the same email.
+  if (profile.email_verified !== true && profile.email_verified !== "true") {
+    console.warn("[lexio] Google sign-in refused: email is not verified");
+    return { status: "unverified" };
+  }
 
   return {
-    googleId: profile.sub,
-    email: profile.email.toLowerCase(),
-    name: profile.name?.trim() || profile.email.split("@")[0],
-    avatar: profile.picture ?? "",
+    status: "ok",
+    profile: {
+      googleId: profile.sub,
+      email: profile.email.toLowerCase(),
+      name: profile.name?.trim() || profile.email.split("@")[0],
+      avatar: profile.picture ?? "",
+    },
   };
 }

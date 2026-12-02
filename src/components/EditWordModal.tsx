@@ -6,6 +6,7 @@ import { useSettings } from "@/components/providers";
 import { Button, Modal, Select, Spinner } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { updateWord, uploadImage } from "@/lib/api";
+import { uploadErrorText } from "@/lib/upload-error";
 import type { Level, Word, WordType } from "@/lib/types";
 
 interface EditWordModalProps {
@@ -62,7 +63,7 @@ export default function EditWordModal({ open, word, onClose, onSaved }: EditWord
       const url = await uploadImage(file);
       update("imageUrl", url);
     } catch (cause) {
-      setUploadError(cause instanceof Error ? cause.message : t("add.uploadFailed") || "Tải ảnh thất bại");
+      setUploadError(uploadErrorText(cause, t));
     } finally {
       setUploading(false);
     }

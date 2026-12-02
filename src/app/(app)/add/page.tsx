@@ -22,6 +22,7 @@ import { FormSkeleton, ImageGridSkeleton } from "@/components/skeletons";
 import { Badge, Button, Card, LevelBadge, Modal, Select, Spinner, TopicBadge, WordImage } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { createDeck, createWord, fetchDecks, searchImages, translateText, updateDeckWords, uploadImage, type ImageResult } from "@/lib/api";
+import { uploadErrorText } from "@/lib/upload-error";
 import type { Level, UserDeck, Word, WordType } from "@/lib/types";
 
 const EMPTY_FORM = {
@@ -186,7 +187,7 @@ export default function AddWordPage() {
       update("imageUrl", url);
       update("imageCredit", "Cloudinary");
     } catch (cause) {
-      setUploadError(cause instanceof Error ? cause.message : t("add.uploadFailed"));
+      setUploadError(uploadErrorText(cause, t));
     }
     setUploading(false);
   };

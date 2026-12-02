@@ -40,6 +40,7 @@ const ERROR_KEYS: Record<string, string> = {
   google_state: "auth.failed",
   google_code: "auth.failed",
   google_failed: "auth.failed",
+  google_unverified: "auth.googleUnverified",
   login_failed: "auth.failed",
   register_failed: "auth.failed",
   rate_limited: "common.rateLimited",
