@@ -147,6 +147,9 @@ export async function rotateSession(
     {
       $set: {
         tokenHash: hash,
+        // Remember the token we just replaced. A request that was already in
+        // flight with the old cookie can still be recognised as this account.
+        previousTokenHash: currentHash,
         expiresAt: refreshExpiry(),
         lastUsedAt: now,
         userAgent: meta.userAgent,
@@ -184,6 +187,48 @@ export async function rotateSession(
   };
 }
 
+/**
+ * How long a just-rotated token still resolves to its account. A page load can
+ * fire the session probe and an authenticated page request at the same moment;
+ * only one response rotates the refresh cookie, and the loser must not report a
+ * guest while the browser already holds the winner's fresh cookies.
+ */
+const ROTATION_GRACE_MS = 15_000;
+
+export interface ResumedSession {
+  user: AuthUser;
+  accessToken: string;
+}
+
+/**
+ * Resolves the account for a refresh token that another request rotated within
+ * the last few seconds. Only an access token is minted: the winning response
+ * already stored the new refresh cookie, so writing our stale one here would
+ * undo its rotation.
+ */
+export async function resumeRotatedSession(rawToken: string): Promise<ResumedSession | null> {
+  if (!rawToken || !isDbConfigured()) return null;
+  await connectDB();
+
+  const session = await RefreshSessionModel.findOne({
+    previousTokenHash: hashRefreshToken(rawToken),
+    lastUsedAt: { $gt: new Date(Date.now() - ROTATION_GRACE_MS) },
+  }).lean();
+  if (!session) return null;
+
+  const user = (await UserModel.findById(session.userId).lean()) as StoredUser | null;
+  if (!user) return null;
+
+  const accessToken = await signAccessToken({
+    sub: user._id.toString(),
+    email: user.email,
+    name: user.name ?? "",
+    role: user.role === "admin" ? "admin" : "user",
+  });
+
+  return { user: toAuthUser(user), accessToken };
+}
+
 export async function revokeSession(rawToken: string | undefined) {
   if (!rawToken || !isDbConfigured()) return;
   await connectDB();
@@ -200,6 +245,18 @@ export function setAuthCookies(response: NextResponse, tokens: SessionTokens, re
   response.cookies.set(REFRESH_COOKIE, tokens.refreshToken, {
     ...base,
     maxAge: REFRESH_TTL_DAYS * 86_400,
+  });
+}
+
+/**
+ * Refreshes only the access cookie. Used when a concurrent request already
+ * rotated the refresh token: the browser keeps that winner's refresh cookie.
+ */
+export function setAccessCookie(response: NextResponse, accessToken: string, request: Request) {
+  response.headers.set("Cache-Control", "no-store");
+  response.cookies.set(ACCESS_COOKIE, accessToken, {
+    ...cookieBase(request),
+    maxAge: ACCESS_TTL_MINUTES * 60,
   });
 }
 

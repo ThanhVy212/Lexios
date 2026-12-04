@@ -29,12 +29,16 @@ import {
 } from "@/components/ui";
 import {
   GOLDEN_STEPS,
+  filterReviewStep,
   getReviewTiming,
-  sortForReview,
+  reviewDirection,
+  reviewRounds,
+  reviewStep,
   stepDelayLabel,
   stepDescription,
   stepInfo,
   stepTitle,
+  type ReviewDirection,
 } from "@/lib/schedule";
 import { fetchDecks, fetchWords, fetchWordsByIds } from "@/lib/api";
 import type { UserDeck, Word } from "@/lib/types";
@@ -45,7 +49,7 @@ import { cn, isAnswerCorrect, posLabel, relativeTime, sample, shuffle, uniqueBy 
 import CompletionScreen from "@/components/CompletionScreen";
 import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 
-type Direction = "word-meaning" | "meaning-word" | "listen" | "retype";
+type Direction = ReviewDirection;
 
 interface Question {
   word: Word;
@@ -57,27 +61,14 @@ interface Question {
 
 function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string, { step: number }>): Question[] {
   return words.map((word) => {
-    const step = progressMap[word.id]?.step ?? 1;
-    let direction: Direction;
-    const rand = Math.random();
-    if (step <= 2) {
-      if (rand < 0.4) direction = "word-meaning";
-      else if (rand < 0.75) direction = "meaning-word";
-      else direction = "retype";
-    } else if (step === 3) {
-      if (rand < 0.35) direction = "meaning-word";
-      else if (rand < 0.7) direction = "retype";
-      else direction = "listen";
-    } else {
-      if (rand < 0.35) direction = "retype";
-      else if (rand < 0.7) direction = "listen";
-      else direction = "word-meaning";
-    }
-    const answer = direction === "word-meaning" ? word.meaning : word.word;
+    const step = reviewStep({ step: progressMap[word.id]?.step ?? 1 });
+    const direction = reviewDirection(step);
+    const asksForMeaning = direction === "word-meaning";
+    const answer = asksForMeaning ? word.meaning : word.word;
     const candidates = uniqueBy(
       pool
         .filter((item) => item.id !== word.id)
-        .map((item) => (direction === "word-meaning" ? item.meaning : item.word))
+        .map((item) => (asksForMeaning ? item.meaning : item.word))
         .filter((value) => value && value !== answer),
       (value) => value
     );
@@ -100,6 +91,8 @@ function ReviewInner() {
   const [fetchedDueWords, setFetchedDueWords] = useState<Word[]>([]);
   const [loadedDueKey, setLoadedDueKey] = useState("");
   const [mode, setMode] = useState<"overview" | "quiz" | "done">("overview");
+  /** "all" reviews the whole due queue; 1–5 narrow it to one milestone. */
+  const [stepFilter, setStepFilter] = useState<number | "all">("all");
   /** Time spent in the active quiz, frozen when the quiz finishes. */
   const [sessionDurationMs, setSessionDurationMs] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -136,7 +129,10 @@ function ReviewInner() {
   const [lastLinkDeck, setLastLinkDeck] = useState(linkDeck);
   if (linkDeck !== lastLinkDeck) {
     setLastLinkDeck(linkDeck);
-    if (linkDeck) setSelectedDeckId(linkDeck);
+    if (linkDeck) {
+      setSelectedDeckId(linkDeck);
+      setStepFilter("all");
+    }
   }
 
   useEffect(() => {
@@ -159,11 +155,20 @@ function ReviewInner() {
     return new Date();
   }, [nowTick]);
 
-  // Hardest, most-forgotten words are reviewed first.
-  const dueIds = useMemo(
-    () => sortForReview(records, now).map((record) => record.wordId),
+  // Hardest, most-forgotten words are reviewed first. The learner can narrow
+  // the queue to one milestone so a big backlog does not become one huge round.
+  const { due: allDueRecords, counts: stepCounts } = useMemo(
+    () => reviewRounds(records, now),
     [records, now]
   );
+  const dueRecords = useMemo(
+    () => filterReviewStep(allDueRecords, stepFilter),
+    [allDueRecords, stepFilter]
+  );
+  // Fetch the whole due queue once; the milestone filter only narrows the
+  // in-memory list, so switching rounds does not spend another request.
+  const dueIds = useMemo(() => allDueRecords.map((record) => record.wordId), [allDueRecords]);
+  const dueCount = dueRecords.length;
 
   const dueKey = dueIds.join(",");
 
@@ -178,7 +183,10 @@ function ReviewInner() {
         setLoadedDueKey(dueKey);
       })
       .catch(() => {
-        if (alive) setLoadedDueKey(dueKey);
+        if (!alive) return;
+        // Do not let the previous queue reappear under the new step filter.
+        setFetchedDueWords([]);
+        setLoadedDueKey(dueKey);
       });
     return () => {
       alive = false;
@@ -192,17 +200,13 @@ function ReviewInner() {
   // Quiz prompts, options and list labels come from the language fields stored
   // on the word record; no translation request is made when the app language
   // changes.
-  const localizedDue = useMemo(() => wordsInLanguage(dueWords, language), [dueWords, language]);
+  const localizedAllDue = useMemo(() => wordsInLanguage(dueWords, language), [dueWords, language]);
+  const localizedDue = useMemo(() => {
+    if (stepFilter === "all") return localizedAllDue;
+    const ids = new Set(dueRecords.map((record) => record.wordId));
+    return localizedAllDue.filter((word) => ids.has(word.id));
+  }, [localizedAllDue, dueRecords, stepFilter]);
   const loading = Boolean(dueKey) && loadedDueKey !== dueKey;
-
-  const stepCounts = useMemo(() => {
-    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    for (const record of records) {
-      const step = Math.max(1, Math.min(5, record.step));
-      counts[step] = (counts[step] ?? 0) + 1;
-    }
-    return counts;
-  }, [records]);
 
   const nextDue = useMemo(() => {
     const upcoming = records
@@ -215,10 +219,11 @@ function ReviewInner() {
   const current = questions[index];
 
   const startQuiz = async () => {
-    if (!localizedDue.length) return;
+    if (!localizedDue.length || starting) return;
+    setStarting(true);
     let pool = localizedDue;
     try {
-      const extra = await fetchWords({ random: true, count: 40, collection: settings.studyCollection });
+      const extra = await fetchWords({ random: true, count: 40 });
       // Extra words are only distractors, but they still have to be read in the
       // same language as the due words.
       pool = uniqueBy([...localizedDue, ...wordsInLanguage(extra.words, language)], (word) => word.id);
@@ -255,6 +260,7 @@ function ReviewInner() {
       setSelected(option);
       setResult(correct ? "correct" : "wrong");
       resultRef.current = correct ? "correct" : "wrong";
+      playSfx(correct ? "correct" : "incorrect");
       setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
       setReviewHistory((prev) => [
         ...prev,
@@ -312,6 +318,8 @@ function ReviewInner() {
         correctAnswer: active.word.word,
         isCorrect: correct,
         meaning: active.word.meaning,
+        // The meaning was the prompt, so the result view should not repeat it.
+        showMeaning: false,
       },
     ]);
     reviewWord(active.word.id, correct, {
@@ -474,7 +482,7 @@ function ReviewInner() {
 
             {current.direction === "listen" && (
               <div className="text-center">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.typeWord")}</p>
+                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.listenChoose")}</p>
                 <button
                   onClick={() =>
                     pronounceWord(current.word.word, {
@@ -524,6 +532,8 @@ function ReviewInner() {
                     label={t("learn.retypePlaceholder")}
                   />
                   <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                    {/* The single action for a retype card: check, then continue.
+                        The sticky feedback below stays text-only for this mode. */}
                     <Button
                       type="button"
                       disabled={!typed.trim() && !result}
@@ -581,7 +591,7 @@ function ReviewInner() {
             {result && (current.direction === "listen" || current.direction === "word-meaning") && (
               <div className="mt-4 rounded-2xl border border-primary/15 bg-primary-soft/30 px-4 py-3 text-left">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-primary">
-                  Nghĩa của từ
+                  {t("review.meaningOfWord")}
                 </p>
                 <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
                   {current.word.word} — {current.word.meaning}
@@ -601,14 +611,20 @@ function ReviewInner() {
           >
             <span className="leading-relaxed">
               {result === "correct"
-                ? t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
+                ? current.step >= 5
+                  ? t("review.answerMastered")
+                  : t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
                 : current.direction === "retype"
                   ? t("learn.retypeWrong", { answer: selected || typed, word: current.word.word })
                   : t("review.answerWrong", { answer: current.answer })}
             </span>
-            <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
-              {t("learn.continueNext")} <ArrowRight size={14} />
-            </Button>
+            {/* Retype cards already have their own Continue button under the
+                input, so the feedback panel stays informational there. */}
+            {current.direction !== "retype" && (
+              <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
+                {t("learn.continueNext")} <ArrowRight size={14} />
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -623,16 +639,20 @@ function ReviewInner() {
     const remainSec = elapsedSec % 60;
     const durationLabel =
       elapsedSec < 60
-        ? `${elapsedSec} giây`
+        ? t("common.seconds", { count: elapsedSec })
         : remainSec > 0
-        ? `${elapsedMinutes}p ${remainSec}s`
-        : `${elapsedMinutes} phút`;
+        ? t("common.minutesSeconds", { minutes: elapsedMinutes, seconds: remainSec })
+        : t("common.minutesCount", { count: elapsedMinutes });
 
     return (
       <CompletionScreen
         type="review"
-        categoryLabel={matchedDeck ? `BỘ TỪ: ${matchedDeck.name.toUpperCase()}` : "ÔN TẬP ĐẾN HẠN"}
-        breadcrumbText={matchedDeck?.name || "Ôn tập"}
+        categoryLabel={
+          matchedDeck
+            ? t("review.categoryDeck", { name: matchedDeck.name.toUpperCase() })
+            : t("review.categoryDue")
+        }
+        breadcrumbText={matchedDeck?.name || t("nav.review")}
         score={score.correct}
         total={score.correct + score.wrong}
         accuracy={accuracy}
@@ -643,21 +663,21 @@ function ReviewInner() {
           playSfx("button");
           setMode("overview");
         }}
-        primaryActionLabel="Tiếp tục ôn tập"
+        primaryActionLabel={t("review.continueReview")}
         onSecondaryAction={
-          dueWords.length > 0
+          dueCount > 0
             ? () => {
                 playSfx("button");
                 void startQuiz();
               }
             : undefined
         }
-        secondaryActionLabel={dueWords.length > 0 ? "Ôn lại lượt này" : undefined}
+        secondaryActionLabel={dueCount > 0 ? t("review.reviewRemaining") : undefined}
         onExit={() => {
           playSfx("button");
           setMode("overview");
         }}
-        exitLabel="Về lịch ôn tập"
+        exitLabel={t("review.backToSchedule")}
       />
     );
   }
@@ -684,12 +704,15 @@ function ReviewInner() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
             <Folder size={14} className="text-primary" />
-            <span>Nguồn từ ôn tập:</span>
+            <span>{t("review.reviewSource")}</span>
           </span>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => setSelectedDeckId("all")}
+              onClick={() => {
+                setSelectedDeckId("all");
+                setStepFilter("all");
+              }}
               className={cn(
                 "rounded-xl px-3 py-1.5 text-xs font-extrabold transition",
                 selectedDeckId === "all"
@@ -697,7 +720,7 @@ function ReviewInner() {
                   : "bg-paper text-muted border border-line hover:text-ink hover:bg-cream"
               )}
             >
-              Tất cả từ đã học ({allRecords.length})
+              {t("review.allLearned", { count: allRecords.length })}
             </button>
             {userDecks.map((d) => {
               const active = selectedDeckId === d.id;
@@ -706,7 +729,10 @@ function ReviewInner() {
                 <button
                   key={d.id}
                   type="button"
-                  onClick={() => setSelectedDeckId(d.id)}
+                  onClick={() => {
+                    setSelectedDeckId(d.id);
+                    setStepFilter("all");
+                  }}
                   className={cn(
                     "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition",
                     active
@@ -727,29 +753,62 @@ function ReviewInner() {
       )}
 
       {/* Today's checkpoint: one line, one action */}
-      <section className="card-surface rounded-[24px] p-5 sm:p-6">
+      <section id="review-checkpoint" className="card-surface rounded-[24px] p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-4 sm:gap-5">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center">
             {/* Round artwork owns its tinted tile, so it is not wrapped in another chip. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={GOLDEN_STEPS[0].icon} alt="" loading="lazy" className="h-14 w-14" />
+            <img
+              src={stepInfo(stepFilter === "all" ? 1 : stepFilter).icon}
+              alt=""
+              loading="lazy"
+              className="h-14 w-14"
+            />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-xl font-extrabold leading-tight text-ink sm:text-2xl">
-              {dueWords.length > 0 ? t("review.ctaDueTitle", { count: dueWords.length }) : t("review.ctaNothingTitle")}
+              {dueCount > 0
+                ? stepFilter === "all"
+                  ? t("review.ctaDueTitle", { count: dueCount })
+                  : t("review.stepDueTitle", { round: stepTitle(stepFilter, t), count: dueCount })
+                : t("review.ctaNothingTitle")}
             </p>
             <p className="mt-1.5 max-w-2xl text-sm font-semibold leading-relaxed text-muted">
-              {dueWords.length > 0 ? t("review.ctaDueDesc") : t("review.ctaNothingDesc")}
+              {dueCount > 0
+                ? stepFilter === "all"
+                  ? t("review.ctaDueDesc")
+                  : t("review.stepDueDesc")
+                : t("review.ctaNothingDesc")}
             </p>
             <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.14em] text-muted">
-              {t("review.dueCountLabel", { count: dueWords.length })}
+              {t("review.dueCountLabel", { count: dueCount })}
               {nextDue ? ` · ${t("review.nextSlot", { time: relativeTime(nextDue, language) })}` : ""}
             </p>
           </div>
-          {dueWords.length > 0 ? (
-            <Button onClick={startQuiz} disabled={loading || starting} size="lg" className="w-full sm:w-auto">
-              {starting ? <Spinner className="text-white" /> : t("review.start")}
+          {dueCount > 0 ? (
+            <Button
+              onClick={startQuiz}
+              disabled={loading || starting || !localizedDue.length}
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              {starting ? (
+                <Spinner className="text-white" />
+              ) : stepFilter === "all" ? (
+                t("review.start")
+              ) : (
+                t("review.startStep")
+              )}
               <ArrowRight size={16} />
+            </Button>
+          ) : stepFilter !== "all" ? (
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              onClick={() => setStepFilter("all")}
+            >
+              {t("review.allRounds")} <ArrowRight size={16} />
             </Button>
           ) : (
             <Link href="/learn" className="block w-full sm:w-auto">
@@ -762,12 +821,12 @@ function ReviewInner() {
       </section>
 
       {/* Words that are due right now */}
-      {(loading || dueWords.length > 0) && (
+      {(loading || dueCount > 0) && (
         <section className="card-surface rounded-[24px] p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-xl font-extrabold text-ink">{t("review.dueListTitle")}</h2>
             <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted">
-              {t("review.dueCountLabel", { count: dueWords.length })}
+              {t("review.dueCountLabel", { count: dueCount })}
             </span>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -802,9 +861,9 @@ function ReviewInner() {
               })
             )}
           </div>
-          {dueWords.length > 12 && (
+          {dueCount > 12 && (
             <p className="mt-4 text-center text-xs font-bold text-muted">
-              {t("review.moreWaiting", { count: dueWords.length - 12 })}
+              {t("review.moreWaiting", { count: dueCount - 12 })}
             </p>
           )}
         </section>
@@ -816,41 +875,80 @@ function ReviewInner() {
           <div>
             <h2 className="font-display text-xl font-extrabold text-ink">{t("review.journeyTitle")}</h2>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-muted">{t("review.journeySubtitle")}</p>
+            <p className="mt-1 text-xs font-bold text-primary">{t("review.pickRoundHint")}</p>
           </div>
+          {stepFilter !== "all" && (
+            <button
+              type="button"
+              onClick={() => setStepFilter("all")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-extrabold text-muted transition hover:bg-cream hover:text-ink"
+            >
+              <X size={13} /> {t("review.allRounds")}
+            </button>
+          )}
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {GOLDEN_STEPS.map((step) => {
             const count = stepCounts[step.step] ?? 0;
+            const active = stepFilter === step.step;
             return (
-              <div
+              <button
                 key={step.step}
+                type="button"
+                aria-pressed={active}
+                disabled={count === 0}
+                onClick={() => {
+                  const next = active ? "all" : step.step;
+                  setStepFilter(next);
+                  // The start action lives above the journey, so bring it back
+                  // into view instead of leaving the learner at the bottom.
+                  if (next !== "all") {
+                    document
+                      .getElementById("review-checkpoint")
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }
+                }}
                 className={cn(
-                  "flex flex-col rounded-[20px] border bg-paper p-4",
-                  step.step === 1 ? "border-sun ring-1 ring-sun/40 shadow-soft" : "border-line/80"
+                  "flex flex-col rounded-[20px] border bg-paper p-4 text-left transition-all",
+                  active
+                    ? "border-primary ring-2 ring-primary/25 shadow-soft"
+                    : "border-line/80 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-cream/60 hover:shadow-sm",
+                  count === 0 &&
+                    "cursor-not-allowed opacity-55 hover:translate-y-0 hover:border-line/80 hover:bg-paper hover:shadow-none"
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
+                <span className="flex items-start justify-between gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={step.icon} alt="" loading="lazy" className="h-12 w-12 shrink-0" />
                   <span
                     className={cn(
                       "rounded-lg px-2 py-1 text-2xs font-extrabold",
-                      step.step === 1 ? "bg-sun-soft text-[#a67800]" : "bg-primary-soft text-primary"
+                      active ? "bg-primary text-white" : "bg-primary-soft text-primary"
                     )}
                   >
                     {String(step.step).padStart(2, "0")}
                   </span>
-                </div>
-                <p className="mt-3 text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
+                </span>
+                <span className="mt-3 block text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
                   {stepTitle(step.step, t)}
-                </p>
-                <p className="mt-1 font-display text-lg font-extrabold leading-tight text-ink">{stepDelayLabel(step.step, t)}</p>
-                <p className="mt-1 text-xs font-bold text-muted">{t(`review.round${step.step}.tag`)}</p>
-                <p className="mt-2.5 flex-1 text-xs font-medium leading-relaxed text-muted">{stepDescription(step.step, t)}</p>
-                <p className="mt-4 border-t border-line/70 pt-3 text-xs font-bold text-muted">
+                </span>
+                <span className="mt-1 block font-display text-lg font-extrabold leading-tight text-ink">
+                  {stepDelayLabel(step.step, t)}
+                </span>
+                <span className="mt-1 block text-xs font-bold text-muted">{t(`review.round${step.step}.tag`)}</span>
+                <span className="mt-2.5 block flex-1 text-xs font-medium leading-relaxed text-muted">
+                  {stepDescription(step.step, t)}
+                </span>
+                <span className="mt-4 flex items-center gap-1.5 border-t border-line/70 pt-3 text-xs font-bold text-muted">
+                  {active && (
+                    <>
+                      <CheckCircle2 size={13} className="shrink-0 text-primary" />
+                      <span className="text-primary">{t("review.selectedRound")} ·</span>
+                    </>
+                  )}
                   {t("review.wordsWaiting", { count })}
-                </p>
-              </div>
+                </span>
+              </button>
             );
           })}
         </div>

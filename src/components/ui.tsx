@@ -277,6 +277,9 @@ export function AudioButton({
       onFocus={() => {
         void prefetchTTS(word.word, { accent: settings.accent, voice: settings.voice });
       }}
+      // Do not steal focus from a spelling/retype input: the keyboard and caret
+      // must stay exactly where the learner was typing.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => {
         event.stopPropagation();
         pronounceWord(word.word, {
@@ -792,6 +795,21 @@ export function CharInput({
     inputRef.current?.focus({ preventScroll: true });
   }, [autoFocus, disabled, focusKey]);
 
+  /**
+   * The boxes fill from left to right and are append-only. If a tap lands the
+   * caret in the middle (or pressing an audio button re-focuses the field), the
+   * next letter would be inserted in front of the answer instead of after it.
+   * Snap the caret to the end on every way back into the field.
+   */
+  const moveCaretToEnd = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    const end = input.value.length;
+    if (input.selectionStart !== end || input.selectionEnd !== end) {
+      input.setSelectionRange(end, end);
+    }
+  };
+
   const boxTone = (index: number, filled: boolean) => {
     if (state === "correct" && filled) return "border-mint bg-mint-soft/50 text-[#178f86]";
     if (state === "wrong" && filled) return "border-coral bg-coral-soft/60 text-[#d95736]";
@@ -842,6 +860,9 @@ export function CharInput({
         ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value.slice(0, length))}
+        onFocus={moveCaretToEnd}
+        onClick={moveCaretToEnd}
+        onPointerUp={moveCaretToEnd}
         onKeyDown={(event) => {
           if (event.key === "Enter" && submitOnEnter) {
             event.preventDefault();

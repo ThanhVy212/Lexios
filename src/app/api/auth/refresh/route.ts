@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { REFRESH_COOKIE, rotateSession, setAuthCookies } from "@/lib/auth/session";
+import {
+  REFRESH_COOKIE,
+  resumeRotatedSession,
+  rotateSession,
+  setAccessCookie,
+  setAuthCookies,
+} from "@/lib/auth/session";
 import { ACCESS_TTL_MINUTES } from "@/lib/auth/tokens";
 
 export const runtime = "nodejs";
@@ -16,6 +22,19 @@ export async function POST(request: Request) {
 
   const rotated = await rotateSession(token, request);
   if (!rotated) {
+    // A parallel session probe may have rotated this token a moment ago. It is
+    // still the same account, and the browser already holds the new cookie, so
+    // answer with a fresh access token instead of failing the page's request.
+    const resumed = await resumeRotatedSession(token);
+    if (resumed) {
+      const response = NextResponse.json({
+        user: resumed.user,
+        expiresIn: ACCESS_TTL_MINUTES * 60,
+      });
+      setAccessCookie(response, resumed.accessToken, request);
+      return response;
+    }
+
     // Do not clear cookies here: another tab may have rotated the token while
     // this request was in flight, and clearing would wipe its fresh session.
     return NextResponse.json({ error: "invalid_session" }, { status: 401 });

@@ -57,21 +57,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
 
+  const applySession = useCallback((session: AuthUser | null) => {
+    setUser(session);
+    setReady(true);
+  }, []);
+
   // The server answers with the account and silently rotates an expired
   // access token into a fresh one, so a reload never signs the user out.
   useEffect(() => {
     let alive = true;
     fetchSession()
       .then((session) => {
-        if (alive) setUser(session);
+        if (alive) applySession(session);
       })
-      .finally(() => {
+      .catch(() => {
+        // Do not leave the skeleton up forever; the foreground probe retries.
         if (alive) setReady(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [applySession]);
+
+  // A tab can stay open past the access token's lifetime, and a tab restored
+  // from the back/forward cache never re-runs the effect above. Probe again
+  // when it becomes active so the header reflects the account without a reload.
+  useEffect(() => {
+    let alive = true;
+    let lastProbe = Date.now();
+    const revalidate = () => {
+      if (!alive || document.visibilityState !== "visible") return;
+      if (Date.now() - lastProbe < 30_000) return;
+      lastProbe = Date.now();
+      fetchSession()
+        .then((session) => {
+          if (alive) applySession(session);
+        })
+        .catch(() => {
+          // Keep the last known account; the next foreground event retries.
+        });
+    };
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("pageshow", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("pageshow", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
+  }, [applySession]);
 
   const signOut = useCallback(async () => {
     await signOutRequest();

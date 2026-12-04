@@ -94,7 +94,11 @@ Phase 1 hardens the session layer:
   cannot be replayed. A new sign-in also revokes the browser's previous refresh
   session instead of orphaning it.
 - A refresh request that loses a concurrent rotation no longer clears cookies,
-  so another tab's freshly rotated session is not wiped.
+  so another tab's freshly rotated session is not wiped. The session stores the
+  hash it just replaced, so the losing request can resolve the account for 15
+  seconds and return a fresh access cookie. Opening the app after the access
+  token expired therefore hydrates on the first paint instead of showing a
+  signed-out header until a manual reload.
 - Session cookies are always `httpOnly`, `SameSite=Lax`, `Priority=High`, and
   `Secure` in production or when the forwarded protocol is HTTPS. Cookie-mutating
   auth responses send `Cache-Control: no-store`.

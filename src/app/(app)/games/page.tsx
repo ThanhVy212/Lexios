@@ -294,7 +294,7 @@ function buildDistributedRound(
 }
 
 function GamesInner() {
-  const { t, language, settings } = useSettings();
+  const { t, language } = useSettings();
   const { user } = useAuth();
   const searchParams = useSearchParams();
 
@@ -373,7 +373,7 @@ function GamesInner() {
     }
 
     const collection: CollectionScope =
-      source === "random" ? settings.studyCollection : source === "deck" ? "all" : source;
+      source === "learned" || source === "due" ? source : "all";
     const base = { topic, collection, limit: 200 };
 
     if (source === "random" && level === "all") {
@@ -428,7 +428,7 @@ function GamesInner() {
     return () => {
       alive = false;
     };
-  }, [level, topic, source, settings.studyCollection, roundSeed, selectedDeckId]);
+  }, [level, topic, source, roundSeed, selectedDeckId]);
 
   const rawWords = useMemo(
     () => (levelPools ? Object.values(levelPools).flat() : sourceWords),

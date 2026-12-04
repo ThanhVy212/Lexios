@@ -1634,6 +1634,8 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true })}
+            // Keep the caret in the spelling boxes while the clip plays.
+            onMouseDown={(event) => event.preventDefault()}
             aria-label={t("games.tapToHear")}
             className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_14px_28px_-16px_rgba(108,76,241,0.9)] transition-transform hover:scale-105 active:scale-95"
           >
@@ -1670,7 +1672,13 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
           {!result && (
             <>
-              <Button variant="outline" className="w-full sm:w-auto" onClick={revealHint} disabled={hintsUsed >= maxHints}>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={revealHint}
+                onMouseDown={(event) => event.preventDefault()}
+                disabled={hintsUsed >= maxHints}
+              >
                 <Lightbulb size={16} /> {t("games.hint")}
               </Button>
               <span className="rounded-xl bg-cream px-3 py-2 text-center text-xs font-extrabold text-muted">
@@ -1707,6 +1715,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
               <button
                 type="button"
                 onClick={() => pronounceWord(current.word, { audioUs: current.audioUs, audioUk: current.audioUk, preferTts: true })}
+                onMouseDown={(event) => event.preventDefault()}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-sm font-extrabold text-sky-600 hover:bg-sky-100"
               >
                 <Volume2 size={16} /> {t("games.replayWord")}

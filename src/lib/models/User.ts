@@ -16,16 +16,6 @@ const SettingsSchema = new Schema(
     masterVolume: { type: Number, default: DEFAULT_SETTINGS.masterVolume, min: 0, max: 1 },
     voiceVolume: { type: Number, default: DEFAULT_SETTINGS.voiceVolume, min: 0, max: 1 },
     sfxVolume: { type: Number, default: DEFAULT_SETTINGS.sfxVolume, min: 0, max: 1 },
-    dictionaryCollection: {
-      type: String,
-      enum: ["all", "system", "personal", "learned", "mastered", "due"],
-      default: DEFAULT_SETTINGS.dictionaryCollection,
-    },
-    studyCollection: {
-      type: String,
-      enum: ["all", "system", "personal", "learned", "mastered", "due"],
-      default: DEFAULT_SETTINGS.studyCollection,
-    },
   },
   { _id: false }
 );

@@ -4,7 +4,9 @@ import {
   REFRESH_COOKIE,
   clearAuthCookies,
   getAuthUser,
+  resumeRotatedSession,
   rotateSession,
+  setAccessCookie,
   setAuthCookies,
 } from "@/lib/auth/session";
 
@@ -32,8 +34,20 @@ export async function GET(request: Request) {
       setAuthCookies(response, rotated.tokens, request);
       return response;
     }
-    // Another tab may have rotated this token while the request was in flight.
-    // Leave the cookies alone so that tab's fresh session is not wiped.
+
+    // The first paint also fires the page's own API calls. If one of them
+    // refreshed the same cookie first, this request lost the rotation race.
+    // The browser already has the winner's fresh cookies, so resolve the
+    // account instead of leaving the UI signed out until a manual reload.
+    const resumed = await resumeRotatedSession(token);
+    if (resumed) {
+      const response = NextResponse.json({ user: resumed.user }, { headers: NO_STORE });
+      setAccessCookie(response, resumed.accessToken, request);
+      return response;
+    }
+
+    // Nothing was rotated recently: this token is genuinely invalid. Leave the
+    // cookies alone so a concurrent tab's fresh session is not wiped.
     return NextResponse.json({ user: null }, { headers: NO_STORE });
   }
 

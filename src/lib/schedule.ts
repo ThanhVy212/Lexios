@@ -130,6 +130,58 @@ export function sortForReview(records: WordProgress[], now = new Date()) {
     });
 }
 
+export type ReviewStepFilter = number | "all";
+
+/** All five rounds share the same buckets, even for unexpected stored steps. */
+export function reviewStep(record: Pick<WordProgress, "step">) {
+  return Math.max(1, Math.min(5, record.step));
+}
+
+/** Exercise format used by the review quiz. */
+export type ReviewDirection = "word-meaning" | "meaning-word" | "listen" | "retype";
+
+/**
+ * Each milestone has a fixed exercise format:
+ * - Round 1: hear the word and choose it.
+ * - Rounds 2–3: recall either word → meaning or meaning → word.
+ * - Rounds 4–5: retype the word from its meaning.
+ *
+ * The random source is injectable so the mapping stays easy to test.
+ */
+export function reviewDirection(step: number, random: () => number = Math.random): ReviewDirection {
+  const bucket = reviewStep({ step });
+  if (bucket === 1) return "listen";
+  if (bucket <= 3) return random() < 0.5 ? "word-meaning" : "meaning-word";
+  return "retype";
+}
+
+export interface ReviewRounds {
+  /** Due records, hardest and most overdue first. */
+  due: WordProgress[];
+  /** How many due words sit at each round. */
+  counts: Record<number, number>;
+}
+
+/**
+ * One pass over the schedule for the review overview: the sorted due queue and
+ * the number of words waiting at each milestone.
+ */
+export function reviewRounds(records: WordProgress[], now = new Date()): ReviewRounds {
+  const due = sortForReview(records, now);
+  const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const record of due) counts[reviewStep(record)] += 1;
+  return { due, counts };
+}
+
+/**
+ * Narrows an already-sorted due queue to one milestone. The caller passes the
+ * output of `reviewRounds`/`sortForReview`, so this stays a pure list filter.
+ */
+export function filterReviewStep(due: WordProgress[], step: ReviewStepFilter) {
+  if (step === "all") return due;
+  return due.filter((record) => reviewStep(record) === step);
+}
+
 /**
  * Grace period (in milliseconds) after `nextReviewAt` during which
  * a review is considered "on time" (đúng hạn).

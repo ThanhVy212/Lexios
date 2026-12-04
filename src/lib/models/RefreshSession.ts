@@ -9,6 +9,12 @@ const RefreshSessionSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     tokenHash: { type: String, required: true, unique: true, index: true },
+    /**
+     * The hash this session used before its last rotation. Kept briefly so a
+     * request that raced with the rotation can still resolve the account
+     * instead of reporting a guest session.
+     */
+    previousTokenHash: { type: String, default: "", index: true },
     expiresAt: { type: Date, required: true },
     createdAt: { type: Date, default: () => new Date() },
     lastUsedAt: { type: Date, default: () => new Date() },

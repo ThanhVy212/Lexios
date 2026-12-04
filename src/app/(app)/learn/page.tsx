@@ -207,13 +207,16 @@ function LearnInner() {
       setPhase("path");
       try {
         const selected = levels?.filter(Boolean) ?? [];
+        // Topic learning always reads the whole topic (dictionary + personal
+        // words). The "study source" setting narrows games and reviews, and
+        // applying it here made a topic show only the handful of personal
+        // words while its card still counted the full dictionary.
         // Read past the first page: a level can hold more than 200 words, and
         // the unseen ones are not always at the top of the alphabetical list.
         const fresh = await fetchUnlearnedWords(
           {
             topic,
             levels: selected.length ? selected : undefined,
-            collection: settings.studyCollection,
           },
           requested,
           progress.wordProgress
@@ -238,7 +241,7 @@ function LearnInner() {
       }
       setLoading(false);
     },
-    [progress.wordProgress, resetCard, settings.studyCollection, t]
+    [progress.wordProgress, resetCard, t]
   );
 
   const startDeckSession = useCallback(
@@ -332,7 +335,6 @@ function LearnInner() {
     setLoadingLevels(true);
     fetchEveryWord({
       topic: selectedTopicForLevel,
-      collection: settings.studyCollection,
     })
       .then((words) => {
         if (!alive) return;
@@ -358,7 +360,7 @@ function LearnInner() {
     return () => {
       alive = false;
     };
-  }, [progress.wordProgress, selectedTopicForLevel, settings.studyCollection]);
+  }, [progress.wordProgress, selectedTopicForLevel]);
 
   /**
    * Finishes the current pass. If any word was misspelled, the words from that

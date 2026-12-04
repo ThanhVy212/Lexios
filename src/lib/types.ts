@@ -107,10 +107,6 @@ export interface AppSettings {
   voiceVolume: number;
   /** Level of interface sound effects. */
   sfxVolume: number;
-  /** Word pool used by the dictionary screen. */
-  dictionaryCollection: CollectionScope;
-  /** Word pool used by learning sessions and games. */
-  studyCollection: CollectionScope;
 }
 
 /** Device-independent defaults; the server stores one copy per account. */
@@ -124,8 +120,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   masterVolume: 1,
   voiceVolume: 1,
   sfxVolume: 1,
-  dictionaryCollection: "all",
-  studyCollection: "all",
 };
 
 /** The signed-in account as the client sees it (never includes secrets). */

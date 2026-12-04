@@ -3,20 +3,12 @@
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlarmClock,
-  Award,
-  BookMarked,
-  BookOpen,
-  BookOpenCheck,
   BookOpenText,
   Check,
   ChevronRight,
   Globe2,
-  GraduationCap,
   Info,
   Languages,
-  Layers,
-  LibraryBig,
   Loader2,
   LogIn,
   LogOut,
@@ -41,8 +33,6 @@ import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
 import { pronounceWord } from "@/lib/audio";
 import { streakBadgeIcon } from "@/lib/streak";
-import { isDue } from "@/lib/schedule";
-import { isProgressCollection, type CollectionScope } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
 import { VOICES } from "@/lib/voices";
 import { cn } from "@/lib/utils";
@@ -154,14 +144,6 @@ export default function SettingsPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    // The collections card only mounts once the session resolves, which is after
-    // the browser's own fragment jump, so a link to /settings#collections has to
-    // scroll again here.
-    if (!user || window.location.hash !== "#collections") return;
-    document.getElementById("collections")?.scrollIntoView({ block: "start" });
-  }, [user]);
-
   // Countdown for the voice-preview cooldown. One timeout per second keeps the
   // button label in sync without a permanent interval.
   useEffect(() => {
@@ -209,99 +191,6 @@ export default function SettingsPage() {
   const claimableAchievements = achievementCatalogue.filter((def) =>
     isClaimable(achievementStates[def.id])
   ).length;
-
-  // The three progress collections live in the schedule the client already
-  // holds, so their counts cost no extra request.
-  const progressTotals = { learned: 0, mastered: 0, due: 0 };
-  for (const record of Object.values(progress.wordProgress)) {
-    progressTotals.learned += 1;
-    if (record.mastered) progressTotals.mastered += 1;
-    else if (isDue(record)) progressTotals.due += 1;
-  }
-
-  const collectionOptions: Array<{
-    value: CollectionScope;
-    label: string;
-    hint: string;
-    icon: typeof Layers;
-    count: number;
-    /** Word-data counts wait for the stats request; progress counts do not. */
-    fromStats: boolean;
-  }> = [
-    {
-      value: "all",
-      label: t("collection.all"),
-      hint: t("collection.allHint"),
-      icon: Layers,
-      count: stats?.total ?? 0,
-      fromStats: true,
-    },
-    {
-      value: "system",
-      label: t("collection.system"),
-      hint: t("collection.systemHint"),
-      icon: LibraryBig,
-      count: stats?.systemTotal ?? 0,
-      fromStats: true,
-    },
-    {
-      value: "personal",
-      label: t("collection.personal"),
-      hint: t("collection.personalHint"),
-      icon: BookMarked,
-      count: stats?.personalTotal ?? 0,
-      fromStats: true,
-    },
-    {
-      value: "learned",
-      label: t("collection.learned"),
-      hint: t("collection.learnedHint"),
-      icon: BookOpenCheck,
-      count: progressTotals.learned,
-      fromStats: false,
-    },
-    {
-      value: "mastered",
-      label: t("collection.mastered"),
-      hint: t("collection.masteredHint"),
-      icon: Award,
-      count: progressTotals.mastered,
-      fromStats: false,
-    },
-    {
-      value: "due",
-      label: t("collection.due"),
-      hint: t("collection.dueHint"),
-      icon: AlarmClock,
-      count: progressTotals.due,
-      fromStats: false,
-    },
-  ];
-  const collectionGroups: Array<{
-    key: string;
-    title: string;
-    icon: typeof Layers;
-    value: CollectionScope;
-    apply: (value: CollectionScope) => void;
-  }> = [
-    {
-      key: "dictionary",
-      title: t("settings.dictionarySource"),
-      icon: BookOpen,
-      value: settings.dictionaryCollection,
-      apply: (value) => updateSettings({ dictionaryCollection: value }),
-    },
-    {
-      key: "study",
-      title: t("settings.studySource"),
-      icon: GraduationCap,
-      value: settings.studyCollection,
-      apply: (value) => updateSettings({ studyCollection: value }),
-    },
-  ];
-  // A progress pool has no unseen words, so the learn path falls back to games
-  // and reviews; say so instead of letting the session come up empty.
-  const studyUsesProgress = isProgressCollection(settings.studyCollection);
 
   return (
     <div className="space-y-6">
@@ -555,76 +444,6 @@ export default function SettingsPage() {
           </Link>
         </div>
       </Card>
-      )}
-
-      {user && (
-        <Card id="collections" className="scroll-mt-24 p-5 sm:p-6">
-          <div className="flex items-center gap-2">
-            <Layers size={18} className="text-primary" />
-            <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.collections")}</h2>
-          </div>
-          <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">
-            {t("settings.collectionsDesc")}
-          </p>
-          <div className="mt-5 grid gap-3 lg:grid-cols-2">
-            {collectionGroups.map((group) => {
-              const GroupIcon = group.icon;
-              const selected =
-                collectionOptions.find((option) => option.value === group.value) ?? collectionOptions[0];
-              return (
-                <div
-                  key={group.key}
-                  className="rounded-2xl border border-line/70 bg-cream/50 p-3.5 sm:p-4"
-                >
-                  <span className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-muted">
-                    <GroupIcon size={13} /> {group.title}
-                  </span>
-                  <div role="group" aria-label={group.title} className="mt-2.5 flex flex-wrap gap-1.5">
-                    {collectionOptions.map((option) => {
-                      const OptionIcon = option.icon;
-                      const active = option.value === group.value;
-                      const pending = option.fromStats && statsLoading;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={active}
-                          title={option.hint}
-                          onClick={() => group.apply(option.value)}
-                          className={cn(
-                            "flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold transition-all",
-                            active
-                              ? "border-primary bg-primary text-white shadow-sm"
-                              : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-cream"
-                          )}
-                        >
-                          <OptionIcon size={14} className={active ? "text-white" : "text-muted"} />
-                          {option.label}
-                          <span
-                            className={cn(
-                              "text-[10px] font-extrabold tabular-nums",
-                              active ? "text-white/75" : "text-muted"
-                            )}
-                          >
-                            {pending ? "…" : option.count.toLocaleString()}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-2 text-2xs font-semibold leading-relaxed text-muted">{selected.hint}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {studyUsesProgress && (
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-sun-soft px-3.5 py-3 text-2xs font-bold leading-relaxed text-[#8a6200]">
-              <Info size={14} className="mt-px shrink-0" />
-              {t("settings.studyProgressNote")}
-            </p>
-          )}
-        </Card>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">

@@ -462,10 +462,20 @@ export interface AuthResult {
 
 /** Current account, refreshing the access token transparently when needed. */
 export async function fetchSession(): Promise<AuthUser | null> {
-  const response = await apiFetch("/api/auth/session");
-  if (!response.ok) return null;
-  const data = (await response.json().catch(() => ({}))) as { user?: AuthUser };
-  return data.user ?? null;
+  // A device waking from sleep can lose the first request. Retry once so the
+  // header hydrates instead of waiting for a manual page reload.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await apiFetch("/api/auth/session", { cache: "no-store" });
+      if (!response.ok) throw new Error(`session probe failed: ${response.status}`);
+      const data = (await response.json().catch(() => ({}))) as { user?: AuthUser };
+      return data.user ?? null;
+    } catch (error) {
+      if (attempt === 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  return null;
 }
 
 export function signIn(email: string, password: string) {
