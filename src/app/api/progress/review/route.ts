@@ -1,7 +1,14 @@
 import { getAuthUser, unauthorized } from "@/lib/auth/session";
 import type { WordMeta } from "@/lib/schedule";
 import { progressWordExists, reviewWordForUser } from "@/lib/user-progress";
-import { readCorrect, readWordId, readWordMeta, readHour } from "@/app/api/progress/body";
+import { runProgressMutation } from "@/lib/progress-mutations";
+import {
+  readCorrect,
+  readWordId,
+  readWordMeta,
+  readHour,
+  readMutationId,
+} from "@/app/api/progress/body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,14 +24,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "word_not_found" }, { status: 404 });
   }
 
-  const outcome = await reviewWordForUser(
-    user.id,
-    wordId,
-    readCorrect(body),
-    readWordMeta(body) as WordMeta,
-    readHour(body)
+  const mutation = await runProgressMutation(user.id, readMutationId(body), () =>
+    reviewWordForUser(
+      user.id,
+      wordId,
+      readCorrect(body),
+      readWordMeta(body) as WordMeta,
+      readHour(body)
+    )
   );
-  if (outcome === "not_due") {
+  if (!mutation.applied) return Response.json({ ok: true, duplicate: true });
+
+  if (mutation.result === "not_due") {
     return Response.json({ error: "review_not_due" }, { status: 409 });
   }
   return Response.json({ ok: true });

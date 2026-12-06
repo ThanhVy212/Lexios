@@ -1,4 +1,13 @@
 import type { AchievementState, AchievementView, AdminAchievement, GameProgress } from "@/lib/achievements";
+import {
+  OFFLINE_GUEST,
+  deleteMutation,
+  listMutations,
+  pendingMutationCount,
+  queueMutation,
+  readCache,
+  writeCache,
+} from "@/lib/offline-db";
 import type {
   AdminBulkDeleteResult,
   AdminBulkWordPatch,
@@ -24,6 +33,36 @@ import type {
 } from "@/lib/types";
 
 let refreshPromise: Promise<boolean> | null = null;
+
+/**
+ * IndexedDB snapshots are namespaced by account. The providers set the scope
+ * as soon as the session resolves; guests keep a separate `guest` scope, so
+ * signing in never mixes one learner's cached deck with another's.
+ */
+let offlineScope = OFFLINE_GUEST;
+
+export function setOfflineUser(userId: string | null) {
+  offlineScope = userId || OFFLINE_GUEST;
+}
+
+export function currentOfflineUser() {
+  return offlineScope;
+}
+
+function remember(key: string, value: unknown) {
+  void writeCache(offlineScope, key, value);
+}
+
+function recall<T>(key: string) {
+  return readCache<T>(offlineScope, key);
+}
+
+function newMutationId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 /** Exchanges the refresh cookie for a new access token, sharing parallel calls. */
 async function refreshAccessToken(): Promise<boolean> {
@@ -59,6 +98,67 @@ async function sendJson<T>(url: string, body?: unknown): Promise<T> {
   return (await response.json().catch(() => ({}))) as T;
 }
 
+/**
+ * A downloaded deck is stored as one record, not as the many query strings the
+ * learn screen asks for. Rebuild a `WordsResponse` from that record so
+ * `/learn?deck=…` keeps working offline, including its page loop.
+ */
+async function cachedDeckWords(
+  params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number }
+): Promise<WordsResponse | null> {
+  if (!params.deck) return null;
+  const cached = await recall<{ deck: UserDeck; words: Word[] }>(`deck:${params.deck}`);
+  if (!cached || !cached.words?.length) return null;
+
+  let words = cached.words.slice();
+  if (params.ids?.length) {
+    const ids = new Set(params.ids);
+    words = words.filter((word) => ids.has(word.id));
+  }
+  const q = params.q?.trim().toLowerCase();
+  if (q) {
+    words = words.filter((word) =>
+      [word.word, word.meaning, word.definition, word.example].some((value) =>
+        value?.toLowerCase().includes(q)
+      )
+    );
+  }
+  if (params.level && params.level !== "all") words = words.filter((word) => word.level === params.level);
+  if (params.levels?.length) {
+    const levels = new Set(params.levels);
+    words = words.filter((word) => levels.has(word.level));
+  }
+  if (params.topic && params.topic !== "all") words = words.filter((word) => word.topic === params.topic);
+  if (params.type && params.type !== "all") words = words.filter((word) => word.type === params.type);
+  if (params.pos && params.pos !== "all") words = words.filter((word) => word.posClass === params.pos);
+
+  if (params.sort === "az") words.sort((a, b) => a.word.localeCompare(b.word));
+  else if (params.sort === "za") words.sort((a, b) => b.word.localeCompare(a.word));
+  else if (params.sort === "level") words.sort((a, b) => a.level.localeCompare(b.level));
+
+  if (params.random) {
+    for (let i = words.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [words[i], words[j]] = [words[j], words[i]];
+    }
+  }
+  if (params.random && params.count) words = words.slice(0, params.count);
+
+  const limit = Math.max(1, Math.min(200, params.limit ?? 200));
+  const page = Math.max(1, params.page ?? 1);
+  const start = (page - 1) * limit;
+  const sliced = words.slice(start, start + limit);
+
+  return {
+    words: sliced,
+    total: words.length,
+    page,
+    limit,
+    hasMore: start + limit < words.length,
+    source: "offline",
+  };
+}
+
 export async function fetchWords(
   params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}
 ): Promise<WordsResponse> {
@@ -79,16 +179,35 @@ export async function fetchWords(
   if (params.random) search.set("random", "1");
   if (params.count) search.set("count", String(params.count));
 
-  const response = await apiFetch(`/api/words?${search.toString()}`);
-  if (!response.ok) throw new Error("Could not load words");
-  return (await response.json()) as WordsResponse;
+  const query = search.toString();
+  try {
+    const response = await apiFetch(`/api/words?${query}`);
+    if (!response.ok) throw new Error("Could not load words");
+    const data = (await response.json()) as WordsResponse;
+    remember(`words:${query}`, data);
+    // Keep each word reachable by id too: review and the home screen rebuild
+    // their lists from ids even when the listing query itself is not cached.
+    for (const word of data.words ?? []) remember(`word:${word.id}`, word);
+    return data;
+  } catch (error) {
+    const cached = await recall<WordsResponse>(`words:${query}`);
+    if (cached) return cached;
+    const deckFallback = await cachedDeckWords(params);
+    if (deckFallback) return deckFallback;
+    throw error;
+  }
 }
 
 export async function fetchWord(id: string): Promise<Word | null> {
-  const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`);
-  if (!response.ok) return null;
-  const data = (await response.json()) as { word: Word };
-  return data.word;
+  try {
+    const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`);
+    if (!response.ok) throw new Error("Could not load word");
+    const data = (await response.json()) as { word: Word };
+    remember(`word:${id}`, data.word);
+    return data.word;
+  } catch {
+    return (await recall<Word>(`word:${id}`)) ?? null;
+  }
 }
 
 /** Fetch words by id in chunks (the API caps a single page at 200 words). */
@@ -98,17 +217,31 @@ export async function fetchWordsByIds(ids: string[]): Promise<Word[]> {
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += 150) chunks.push(unique.slice(i, i + 150));
 
-  const results = await Promise.all(
+  const map = new Map<string, Word>();
+  await Promise.all(
     chunks.map(async (chunk) => {
-      const response = await apiFetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
-      if (!response.ok) return [];
-      const data = (await response.json()) as WordsResponse;
-      return data.words;
+      try {
+        const response = await apiFetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
+        if (!response.ok) return;
+        const data = (await response.json()) as WordsResponse;
+        for (const word of data.words) {
+          map.set(word.id, word);
+          remember(`word:${word.id}`, word);
+        }
+      } catch {
+        // The per-word cache below covers a chunk that failed mid-session.
+      }
     })
   );
 
-  const map = new Map<string, Word>();
-  for (const word of results.flat()) map.set(word.id, word);
+  const missing = unique.filter((id) => !map.has(id));
+  if (missing.length) {
+    const cached = await Promise.all(missing.map((id) => recall<Word>(`word:${id}`)));
+    for (const word of cached) {
+      if (word) map.set(word.id, word);
+    }
+  }
+
   return unique.map((id) => map.get(id)).filter((word): word is Word => Boolean(word));
 }
 
@@ -127,9 +260,17 @@ export interface WordStatsResponse {
 }
 
 export async function fetchWordStats(): Promise<WordStatsResponse> {
-  const response = await apiFetch("/api/stats");
-  if (!response.ok) throw new Error("Could not load word stats");
-  return (await response.json()) as WordStatsResponse;
+  try {
+    const response = await apiFetch("/api/stats");
+    if (!response.ok) throw new Error("Could not load word stats");
+    const data = (await response.json()) as WordStatsResponse;
+    remember("stats", data);
+    return data;
+  } catch (error) {
+    const cached = await recall<WordStatsResponse>("stats");
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 export async function translateText(text: string, target = "vi") {
@@ -510,17 +651,105 @@ function localHour() {
 }
 
 export async function fetchProgress(): Promise<ProgressState> {
-  const response = await apiFetch("/api/progress");
-  if (!response.ok) return EMPTY_PROGRESS;
-  return (await response.json().catch(() => EMPTY_PROGRESS)) as ProgressState;
+  try {
+    const response = await apiFetch("/api/progress");
+    if (!response.ok) throw new Error("Could not load progress");
+    const state = (await response.json().catch(() => EMPTY_PROGRESS)) as ProgressState;
+    remember("progress", state);
+    return state;
+  } catch {
+    const cached = await recall<ProgressState>("progress");
+    return cached ?? EMPTY_PROGRESS;
+  }
+}
+
+interface ProgressWriteResult {
+  ok: boolean;
+  /** True when the answer was stored on the device for the next sync. */
+  queued?: boolean;
+}
+
+function announceQueuedAnswer() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("lexio:progress-queued"));
+  }
+}
+
+/**
+ * Sends one progress answer with a mutation id. A network failure (or a
+ * server-side 5xx) parks the exact payload in IndexedDB, so the reconnect
+ * flush can replay it and the idempotent API counts it once.
+ */
+async function postProgress(
+  path: string,
+  body: Record<string, unknown>
+): Promise<ProgressWriteResult> {
+  const mutationId = newMutationId();
+  const payload = { ...body, mutationId };
+  try {
+    const response = await apiFetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (response.status >= 500) {
+      await queueMutation(offlineScope, { mutationId, url: path, body: payload });
+      announceQueuedAnswer();
+      return { ok: false, queued: true };
+    }
+    // 4xx answers (bad id, word no longer visible) are final; retrying would
+    // only replay the same rejection.
+    return { ok: response.ok };
+  } catch {
+    await queueMutation(offlineScope, { mutationId, url: path, body: payload });
+    announceQueuedAnswer();
+    return { ok: false, queued: true };
+  }
+}
+
+/** Number of answers waiting for a connection, for the offline banner. */
+export function queuedProgressCount(userId: string) {
+  return pendingMutationCount(userId);
+}
+
+/**
+ * Replays queued answers in order. Stops at the first network failure (or 401)
+ * so later answers never overtake an earlier one. A 4xx is dropped because the
+ * server will never accept that payload.
+ */
+export async function flushProgressMutations(userId: string) {
+  const queued = await listMutations(userId);
+  let synced = 0;
+
+  for (const item of queued) {
+    try {
+      const response = await apiFetch(item.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item.body),
+      });
+      if (response.status === 401) break;
+      if (!response.ok && response.status < 500) {
+        if (item.id !== undefined) await deleteMutation(item.id);
+        continue;
+      }
+      if (!response.ok) break;
+      if (item.id !== undefined) await deleteMutation(item.id);
+      synced += 1;
+    } catch {
+      break;
+    }
+  }
+
+  return { synced, remaining: await pendingMutationCount(userId) };
 }
 
 export function learnWordOnServer(wordId: string, meta: Record<string, string> = {}) {
-  return sendJson<{ ok?: boolean }>("/api/progress/learn", { wordId, ...meta, hour: localHour() });
+  return postProgress("/api/progress/learn", { wordId, ...meta, hour: localHour() });
 }
 
 export function reviewWordOnServer(wordId: string, correct: boolean, meta: Record<string, string> = {}) {
-  return sendJson<{ ok?: boolean }>("/api/progress/review", {
+  return postProgress("/api/progress/review", {
     wordId,
     correct,
     ...meta,
@@ -529,15 +758,16 @@ export function reviewWordOnServer(wordId: string, correct: boolean, meta: Recor
 }
 
 export function logPracticeOnServer(correct: boolean, count = 1) {
-  return sendJson<{ ok?: boolean }>("/api/progress/practice", { correct, count, hour: localHour() });
+  return postProgress("/api/progress/practice", { correct, count, hour: localHour() });
 }
 
 export function logSpellingOnServer(correct: boolean) {
-  return sendJson<{ ok?: boolean }>("/api/progress/spelling", { correct, hour: localHour() });
+  return postProgress("/api/progress/spelling", { correct, hour: localHour() });
 }
 
 export async function resetProgressOnServer() {
   await apiFetch("/api/progress", { method: "DELETE" });
+  remember("progress", EMPTY_PROGRESS);
 }
 
 /* ----------------------------------------------------------- achievements */
@@ -633,16 +863,33 @@ export async function restoreAdminAchievement(id: string) {
 /* ------------------------------------------------------ user decks & folders */
 
 export async function fetchDecks(): Promise<UserDeck[]> {
-  const response = await apiFetch("/api/decks");
-  if (!response.ok) throw new Error("Could not load decks");
-  const data = (await response.json()) as { decks: UserDeck[] };
-  return data.decks ?? [];
+  try {
+    const response = await apiFetch("/api/decks");
+    if (!response.ok) throw new Error("Could not load decks");
+    const data = (await response.json()) as { decks: UserDeck[] };
+    const decks = data.decks ?? [];
+    remember("decks", decks);
+    return decks;
+  } catch (error) {
+    const cached = await recall<UserDeck[]>("decks");
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 export async function fetchDeck(id: string): Promise<{ deck: UserDeck; words: Word[] }> {
-  const response = await apiFetch(`/api/decks/${encodeURIComponent(id)}`);
-  if (!response.ok) throw new Error("Could not load deck");
-  return (await response.json()) as { deck: UserDeck; words: Word[] };
+  try {
+    const response = await apiFetch(`/api/decks/${encodeURIComponent(id)}`);
+    if (!response.ok) throw new Error("Could not load deck");
+    const data = (await response.json()) as { deck: UserDeck; words: Word[] };
+    remember(`deck:${id}`, data);
+    for (const word of data.words ?? []) remember(`word:${word.id}`, word);
+    return data;
+  } catch (error) {
+    const cached = await recall<{ deck: UserDeck; words: Word[] }>(`deck:${id}`);
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 export async function createDeck(input: {

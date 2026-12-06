@@ -157,18 +157,13 @@ function ReviewInner() {
 
   // Hardest, most-forgotten words are reviewed first. The learner can narrow
   // the queue to one milestone so a big backlog does not become one huge round.
-  const { due: allDueRecords, counts: stepCounts } = useMemo(
-    () => reviewRounds(records, now),
-    [records, now]
-  );
-  const dueRecords = useMemo(
-    () => filterReviewStep(allDueRecords, stepFilter),
-    [allDueRecords, stepFilter]
-  );
+  const { due: scheduledDueRecords } = useMemo(() => reviewRounds(records, now), [records, now]);
   // Fetch the whole due queue once; the milestone filter only narrows the
   // in-memory list, so switching rounds does not spend another request.
-  const dueIds = useMemo(() => allDueRecords.map((record) => record.wordId), [allDueRecords]);
-  const dueCount = dueRecords.length;
+  const dueIds = useMemo(
+    () => scheduledDueRecords.map((record) => record.wordId),
+    [scheduledDueRecords]
+  );
 
   const dueKey = dueIds.join(",");
 
@@ -197,6 +192,31 @@ function ReviewInner() {
     () => (loadedDueKey === dueKey ? fetchedDueWords : []),
     [dueKey, fetchedDueWords, loadedDueKey]
   );
+  const loading = Boolean(dueKey) && loadedDueKey !== dueKey;
+
+  // A schedule row can outlive its word (for example a personal word that was
+  // deleted later). Such a row can never become a quiz question, so it must not
+  // inflate the "due" counts while the list below can only render loaded words.
+  const dueWordsLoaded = Boolean(dueKey) && loadedDueKey === dueKey;
+  const availableDueIds = useMemo(() => new Set(dueWords.map((word) => word.id)), [dueWords]);
+  const allDueRecords = useMemo(
+    () =>
+      dueWordsLoaded
+        ? scheduledDueRecords.filter((record) => availableDueIds.has(record.wordId))
+        : scheduledDueRecords,
+    [availableDueIds, dueWordsLoaded, scheduledDueRecords]
+  );
+  const stepCounts = useMemo(() => {
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const record of allDueRecords) counts[reviewStep(record)] += 1;
+    return counts;
+  }, [allDueRecords]);
+  const dueRecords = useMemo(
+    () => filterReviewStep(allDueRecords, stepFilter),
+    [allDueRecords, stepFilter]
+  );
+  const dueCount = dueRecords.length;
+
   // Quiz prompts, options and list labels come from the language fields stored
   // on the word record; no translation request is made when the app language
   // changes.
@@ -206,7 +226,6 @@ function ReviewInner() {
     const ids = new Set(dueRecords.map((record) => record.wordId));
     return localizedAllDue.filter((word) => ids.has(word.id));
   }, [localizedAllDue, dueRecords, stepFilter]);
-  const loading = Boolean(dueKey) && loadedDueKey !== dueKey;
 
   const nextDue = useMemo(() => {
     const upcoming = records

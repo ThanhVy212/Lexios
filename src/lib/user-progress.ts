@@ -16,7 +16,7 @@ import {
   type StudyLog,
   type WordProgress,
 } from "@/lib/types";
-import { findUserWord } from "@/lib/user-words";
+import { findUserWord, findUserWords } from "@/lib/user-words";
 import { ID_PATTERN } from "@/lib/validation";
 import { dateKey } from "@/lib/utils";
 import { recordReviewAnswerStreak } from "@/lib/user-stats";
@@ -122,6 +122,36 @@ export async function getProgressWordIds(userId: string, scope: ProgressCollecti
   }
 }
 
+/**
+ * Schedule rows can outlive their word (a personal word deleted after it was
+ * learned), and a row without its word can never become a review question.
+ * Returns the ids that still exist; `null` means the lookup was not reliable,
+ * in which case the caller keeps every row instead of deleting data.
+ */
+async function existingWordIds(userId: string, records: StoredProgress[]) {
+  const ids = Array.from(new Set(records.map((record) => record.wordId).filter(Boolean)));
+  if (!ids.length) return new Set<string>();
+
+  const [dictionary, personal] = await Promise.all([
+    WordModel.find({ id: { $in: ids } }, { _id: 0, id: 1 }).lean(),
+    findUserWords(userId, ids),
+  ]);
+  const existing = new Set<string>([
+    ...(dictionary as unknown as { id: string }[]).map((word) => word.id),
+    ...(personal as unknown as { id: string }[]).map((word) => word.id),
+  ]);
+
+  // An empty catalogue means the lookup cannot be trusted (fresh or offline
+  // database), so it must never wipe a whole schedule.
+  if (!existing.size) return null;
+
+  const orphans = ids.filter((id) => !existing.has(id));
+  if (orphans.length) {
+    await UserProgressModel.deleteMany({ userId, wordId: { $in: orphans } });
+  }
+  return existing;
+}
+
 /** Reads the whole Golden-review state and activity calendar of one account. */
 export async function getUserProgress(userId: string): Promise<ProgressState> {
   if (!isDbConfigured()) return EMPTY;
@@ -132,8 +162,17 @@ export async function getUserProgress(userId: string): Promise<ProgressState> {
       StudyLogModel.find({ userId }).lean<StoredLog[]>(),
     ]);
 
+    // Drop rows whose word no longer exists, both from the payload and from the
+    // stored schedule, so the review counts match the words that can load.
+    const existing = await existingWordIds(userId, records).catch((error) => {
+      console.error("[lexio] progress cleanup failed:", error);
+      return null;
+    });
+
     const wordProgress: Record<string, WordProgress> = {};
-    for (const record of records) wordProgress[record.wordId] = toWordProgress(record);
+    for (const record of records) {
+      if (!existing || existing.has(record.wordId)) wordProgress[record.wordId] = toWordProgress(record);
+    }
 
     const logMap: Record<string, StudyLog> = {};
     for (const log of logs) logMap[log.date] = toStudyLog(log);

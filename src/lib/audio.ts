@@ -26,7 +26,8 @@ function ttsKey(text: string, accent: "us" | "uk", voice: VoiceId) {
   return `${voice}|${accent}|${text}`;
 }
 
-function ttsUrl(text: string, accent: "us" | "uk", voice: VoiceId) {
+/** Public so the offline downloader can warm the exact URL the player uses. */
+export function ttsRequestUrl(text: string, accent: "us" | "uk", voice: VoiceId) {
   const params = new URLSearchParams({ text, accent, voice });
   return `/api/tts?${params.toString()}`;
 }
@@ -55,7 +56,7 @@ export function prefetchTTS(
   const pending = ttsPending.get(key);
   if (pending) return pending;
 
-  const task = fetch(ttsUrl(text, accent, voice))
+  const task = fetch(ttsRequestUrl(text, accent, voice))
     .then((response) => {
       if (!response.ok) throw new Error(`TTS ${response.status}`);
       return response.blob();
@@ -225,7 +226,7 @@ export async function playTTS(
     // handled so the caller does not fall back to the previous word.
     return true;
   }
-  if (!src) src = ttsUrl(text, accent, voice);
+  if (!src) src = ttsRequestUrl(text, accent, voice);
 
   const audio = new Audio(src);
   audio.volume = voiceGain();

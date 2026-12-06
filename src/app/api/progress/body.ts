@@ -49,3 +49,15 @@ export function readHour(body: Record<string, unknown> | null) {
   const value = Number(body?.hour);
   return Number.isFinite(value) && value >= 0 && value < 24 ? Math.floor(value) : undefined;
 }
+
+/**
+ * Optional client id for a progress answer. The client puts one on every write
+ * so a queued offline answer replayed after reconnect remains a single event.
+ * Anything not shaped like a uuid is dropped rather than rejecting the answer.
+ */
+export function readMutationId(body: Record<string, unknown> | null) {
+  const value = body?.mutationId;
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  return /^[A-Za-z0-9_-]{8,80}$/.test(id) ? id : "";
+}

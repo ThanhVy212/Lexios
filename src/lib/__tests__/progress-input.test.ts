@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCorrect, readHour, readWordId, readWordMeta } from "@/app/api/progress/body";
+import { readCorrect, readHour, readMutationId, readWordId, readWordMeta } from "@/app/api/progress/body";
 
 describe("readWordId", () => {
   it("accepts dictionary-style ids", () => {
@@ -59,5 +59,20 @@ describe("readCorrect and readHour", () => {
     expect(readHour({ hour: -1 })).toBeUndefined();
     expect(readHour({ hour: "5" })).toBe(5);
     expect(readHour(null)).toBeUndefined();
+  });
+});
+
+describe("readMutationId", () => {
+  it("keeps uuid-shaped ids used by the offline queue", () => {
+    const id = "3f0c6a9e-7d1b-4a55-9b2e-6a0f9f8b1c2d";
+    expect(readMutationId({ mutationId: id })).toBe(id);
+    expect(readMutationId({ mutationId: "  abcdef12  " })).toBe("abcdef12");
+  });
+
+  it("drops malformed or missing ids", () => {
+    expect(readMutationId({ mutationId: "short" })).toBe("");
+    expect(readMutationId({ mutationId: "two words" })).toBe("");
+    expect(readMutationId({ mutationId: 42 })).toBe("");
+    expect(readMutationId(null)).toBe("");
   });
 });

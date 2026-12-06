@@ -19,8 +19,16 @@ import {
   resetProgressOnServer,
   reviewWordOnServer,
   saveAccount,
+  setOfflineUser,
   signOut as signOutRequest,
 } from "@/lib/api";
+import {
+  OFFLINE_GUEST,
+  clearMutations,
+  clearOfflineUser,
+  readCache,
+  writeCache,
+} from "@/lib/offline-db";
 import { translate, type Language } from "@/lib/i18n";
 import { isDue, isOnTimeReview, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
 import { longestStreak } from "@/lib/streak";
@@ -58,6 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const applySession = useCallback((session: AuthUser | null) => {
+    // The cache scope has to change before the state, so the first render of a
+    // restored offline session already reads the right account's data.
+    setOfflineUser(session?.id ?? null);
+    void writeCache(OFFLINE_GUEST, "session", session);
     setUser(session);
     setReady(true);
   }, []);
@@ -70,9 +82,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((session) => {
         if (alive) applySession(session);
       })
-      .catch(() => {
-        // Do not leave the skeleton up forever; the foreground probe retries.
-        if (alive) setReady(true);
+      .catch(async () => {
+        // The connection is gone (or the API is unreachable). An installed app
+        // still opens with the account it last used; the API calls below fall
+        // back to the same account's cached deck.
+        const cached = await readCache<AuthUser | null>(OFFLINE_GUEST, "session");
+        if (!alive) return;
+        if (cached) applySession(cached);
+        else setReady(true);
       });
     return () => {
       alive = false;
@@ -109,12 +126,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession]);
 
   const signOut = useCallback(async () => {
-    await signOutRequest();
+    // A failed request (offline, expired token) must not trap the user in the
+    // account: the local session is cleared either way.
+    await signOutRequest().catch(() => {});
+    // Signing out is also the shared-device boundary: remove the account's
+    // offline deck, queued answers and the cached profile.
+    const previousId = user?.id;
+    setOfflineUser(null);
+    void writeCache(OFFLINE_GUEST, "session", null);
+    if (previousId) void clearOfflineUser(previousId);
     setUser(null);
     router.replace("/signin");
     // The shell still holds the previous route's trees; refresh drops them.
     router.refresh();
-  }, [router]);
+  }, [router, user?.id]);
 
   const value = useMemo(() => ({ user, ready, setUser, signOut }), [user, ready, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -310,6 +335,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<ProgressState>(EMPTY_PROGRESS);
   const [hydrated, setHydrated] = useState(false);
 
+  // Every accepted answer (including one waiting for sync) is mirrored to
+  // IndexedDB, so a cold start with no connection shows the same schedule.
+  useEffect(() => {
+    if (!userId || !hydrated) return;
+    void writeCache(userId, "progress", progress);
+  }, [userId, hydrated, progress]);
+
   useEffect(() => {
     let alive = true;
     if (!userId) {
@@ -420,6 +452,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const resetProgress = useCallback(() => {
     setProgress(EMPTY_PROGRESS);
     if (!userId) return;
+    // A queued answer from before the reset must not repopulate the server
+    // schedule after this point.
+    void clearMutations(userId).then(() => {
+      window.dispatchEvent(new Event("lexio:progress-queued"));
+    });
     resetProgressOnServer().catch(() => {});
     // The server wipes the collection with the progress, so the achievements
     // provider is told to refetch instead of showing stale claims.

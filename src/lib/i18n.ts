@@ -1374,6 +1374,18 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["admin.analytics.coverageDesc", "Số tài khoản đã có ít nhất một từ trong lịch ôn tập.", "Accounts with at least one word in the review schedule.", "至少有一个单词进入复习计划的账户数。"],
   ["admin.analytics.coverageDetail", "trên {learners} người học đã hoạt động", "out of {learners} active learners", "在 {learners} 位活跃学习者中"],
 
+  ["offline.offline", "Ngoại tuyến · đang dùng dữ liệu đã tải", "Offline · using downloaded data", "离线 · 正在使用已下载的数据"],
+  ["offline.offlinePending", "Ngoại tuyến · {count} câu trả lời chờ đồng bộ", "Offline · {count} answers waiting to sync", "离线 · {count} 个答案等待同步"],
+  ["offline.pending", "{count} câu trả lời chờ đồng bộ", "{count} answers waiting to sync", "{count} 个答案等待同步"],
+  ["offline.syncing", "Đang đồng bộ {count} câu trả lời...", "Syncing {count} answers...", "正在同步 {count} 个答案..."],
+  ["offline.syncNow", "Đồng bộ", "Sync now", "立即同步"],
+  ["offline.download", "Tải offline", "Download offline", "离线下载"],
+  ["offline.downloading", "Đang tải {done}/{total}", "Downloading {done}/{total}", "正在下载 {done}/{total}"],
+  ["offline.downloaded", "Đã tải offline", "Available offline", "已可离线使用"],
+  ["offline.retryDownload", "Tải lại", "Try again", "重试"],
+  ["offline.needNetwork", "Cần mạng để tải", "Connect to download", "需要网络下载"],
+  ["offline.downloadHint", "Lưu bộ từ, ảnh và phát âm để học khi không có mạng", "Save this deck, its photos and pronunciations for studying without a connection", "保存该词库、图片和发音，以便无网络时学习"],
+
 ];
 
 for (const [key, viValue, enValue, zhValue] of EXTRA) {

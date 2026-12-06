@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import AddToDeckModal from "@/components/AddToDeckModal";
 import EditWordModal from "@/components/EditWordModal";
+import OfflineDeckButton from "@/components/OfflineDeckButton";
 import ReportWordModal from "@/components/ReportWordModal";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import {
@@ -480,6 +481,8 @@ export default function DecksPage() {
                       <Gamepad2 size={15} /> {t("nav.games")}
                     </Button>
                   </Link>
+
+                  <OfflineDeckButton deck={activeDeck} words={deckWords} />
                 </>
               )}
 

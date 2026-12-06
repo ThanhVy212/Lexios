@@ -511,7 +511,7 @@ function GamesInner() {
         <section className="overflow-hidden rounded-[30px] border border-line/70 bg-paper/70 shadow-card max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
           <div
             className="relative flex h-40 w-full items-end overflow-hidden p-5 sm:h-48 sm:p-6 max-sm:hidden"
-            style={{ background: "#11131F" }}
+            style={{ background: "#FAF7F2" }}
           >
             {/* SVG Background illustration */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -521,23 +521,23 @@ function GamesInner() {
               aria-hidden="true"
               className="absolute inset-0 h-full w-full object-cover object-right"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#11131F]/95 via-[#11131F]/50 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FAF7F2] via-[#FAF7F2]/60 to-transparent" />
 
             {/* Left text */}
             <div className="relative z-10 max-w-[55%]">
-              <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-[#B6A4F5] drop-shadow-sm">
+              <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-primary">
                 {t("games.tagCategory", { number: activeGame.categoryNumber })}
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-black leading-tight text-white drop-shadow-md">
+              <h2 className="font-display text-2xl sm:text-3xl font-black leading-tight text-ink">
                 {t(activeGame.titleKey)}
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm font-semibold leading-relaxed text-white/85 drop-shadow-sm">
+              <p className="mt-1.5 text-xs sm:text-sm font-semibold leading-relaxed text-muted">
                 {t(activeGame.descKey)}
               </p>
             </div>
 
             {/* Action tag at top right */}
-            <span className="absolute right-5 top-5 z-10 rounded-full border border-[#B6A4F5]/30 bg-[#B6A4F5]/15 px-3 py-1 text-2xs font-black uppercase tracking-wider text-[#B6A4F5] backdrop-blur-md">
+            <span className="absolute right-5 top-5 z-10 rounded-full border border-primary/20 bg-primary-soft/90 px-3 py-1 text-2xs font-black uppercase tracking-wider text-primary backdrop-blur-md">
               {t(activeGame.tagKey)}
             </span>
           </div>
@@ -689,7 +689,7 @@ function GamesInner() {
               <button
                 key={game.id}
                 onClick={() => startGame(game.id)}
-                className="group relative flex min-h-[200px] sm:min-h-[220px] aspect-[16/10] sm:aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#11131F] p-5 sm:p-6 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_36px_-12px_rgba(108,76,241,0.35)] hover:border-[#B6A4F5]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="group relative flex min-h-[200px] sm:min-h-[220px] aspect-[16/10] sm:aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[26px] border border-line bg-[#FAF7F2] p-5 sm:p-6 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_36px_-12px_rgba(108,76,241,0.35)] hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {/* SVG Artwork filling the whole 16:9 banner */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -701,33 +701,33 @@ function GamesInner() {
                   className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
                 />
 
-                {/* Dark gradient overlay from left so text is crisp and readable */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#11131F] via-[#11131F]/60 to-transparent" />
+                {/* Cream wash from the left so the text stays crisp over the artwork */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FAF7F2] via-[#FAF7F2]/55 to-transparent" />
 
                 {/* Top: Category Number + Word count badge */}
                 <div className="relative z-10 flex items-center justify-between">
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#B6A4F5] drop-shadow-sm">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">
                     {t("games.tagCategory", { number: game.categoryNumber })}
                   </p>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-3xs font-bold text-white/70 backdrop-blur-sm">
+                  <span className="rounded-full border border-primary/15 bg-paper/80 px-2.5 py-0.5 text-3xs font-bold text-primary backdrop-blur-sm">
                     {t("games.wordsAvailable", { count: words.length })}
                   </span>
                 </div>
 
                 {/* Middle: Title + Description */}
                 <div className="relative z-10 max-w-[62%]">
-                  <h2 className="font-display text-xl sm:text-2xl font-black leading-tight text-white drop-shadow-md">
+                  <h2 className="font-display text-xl sm:text-2xl font-black leading-tight text-ink">
                     {t(game.titleKey)}
                   </h2>
-                  <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm font-semibold leading-relaxed text-white/85 drop-shadow-sm">
+                  <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm font-semibold leading-relaxed text-muted">
                     {t(game.descKey)}
                   </p>
                 </div>
 
                 {/* Bottom: Action Tag (e.g. NGHE -> VIET) in purple */}
-                <div className="relative z-10 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#B6A4F5] transition-colors group-hover:text-[#D5C8FF]">
+                <div className="relative z-10 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-primary transition-colors group-hover:text-primary-deep">
                   <span>{t(game.tagKey)}</span>
-                  <ArrowRight size={13} className="text-[#B6A4F5] transition-transform group-hover:translate-x-1" />
+                  <ArrowRight size={13} className="text-primary transition-transform group-hover:translate-x-1" />
                 </div>
               </button>
             );

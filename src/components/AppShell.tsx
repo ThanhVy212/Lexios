@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { AchievementCelebration, AchievementToaster } from "@/components/achievements";
 import Logo from "@/components/Logo";
+import { OfflineBanner } from "@/components/offline";
 import StreakBadge from "@/components/StreakBadge";
 import { AvatarContent } from "@/components/ui";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
@@ -565,6 +566,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           Both are mounted once, so any screen can raise them. */}
       <AchievementToaster />
       <AchievementCelebration />
+      <OfflineBanner />
     </div>
   );
 }
