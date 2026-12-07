@@ -35,6 +35,23 @@ export function contentSecurityPolicy(isDev: boolean): string {
   ].join("; ");
 }
 
+/**
+ * The worker script carries its own CSP, which applies to fetches the worker
+ * makes while answering `fetch` events. It has to reach cross-origin photos
+ * (Cloudinary word images, Google avatars) or every image it proxies fails
+ * with a 504. The page itself keeps the stricter `connect-src 'self'`.
+ */
+export function serviceWorkerContentSecurityPolicy(): string {
+  return [
+    "default-src 'self'",
+    "connect-src 'self' https:",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob: https:",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join("; ");
+}
+
 export function buildSecurityHeaders({ isDev = false }: { isDev?: boolean } = {}): HeaderEntry[] {
   const headers: HeaderEntry[] = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(isDev) },

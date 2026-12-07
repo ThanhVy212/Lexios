@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildSecurityHeaders, contentSecurityPolicy } from "@/lib/security-headers";
+import {
+  buildSecurityHeaders,
+  contentSecurityPolicy,
+  serviceWorkerContentSecurityPolicy,
+} from "@/lib/security-headers";
 
 function toMap(entries: ReturnType<typeof buildSecurityHeaders>) {
   return new Map(entries.map((entry) => [entry.key.toLowerCase(), entry.value]));
@@ -49,5 +53,16 @@ describe("buildSecurityHeaders", () => {
     expect(scriptSrc).toBe("script-src 'self' 'unsafe-inline'");
     expect(directives).toContain("object-src 'none'");
     expect(directives).toContain("frame-src 'none'");
+  });
+
+  it("lets the service worker fetch remote photos without relaxing the page", () => {
+    const worker = serviceWorkerContentSecurityPolicy()
+      .split(";")
+      .map((directive) => directive.trim());
+
+    expect(worker).toContain("connect-src 'self' https:");
+    expect(worker).toContain("object-src 'none'");
+    // The page CSP stays strict: only the worker may reach remote images.
+    expect(contentSecurityPolicy(false)).toContain("connect-src 'self';");
   });
 });

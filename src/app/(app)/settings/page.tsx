@@ -622,8 +622,10 @@ export default function SettingsPage() {
             >
               <span
                 className={cn(
-                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
-                  settings.dataSaver ? "translate-x-6" : "translate-x-1"
+                  // Anchor the knob to the track: without `left-*` it falls to
+                  // the centred static position and slides past the track.
+                  "absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
+                  settings.dataSaver ? "translate-x-5" : "translate-x-0"
                 )}
               />
             </button>

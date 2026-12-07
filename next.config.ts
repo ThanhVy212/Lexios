@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { buildSecurityHeaders } from "./src/lib/security-headers";
+import { buildSecurityHeaders, serviceWorkerContentSecurityPolicy } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Local builds go to .build, but Vercel reads the default .next directory.
@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
         // otherwise a new deploy keeps running the previous cache strategy.
         source: "/sw.js",
         headers: [
+          // The worker proxies remote images; its own CSP must allow them or
+          // each cross-origin photo resolves to the worker's 504 fallback.
+          { key: "Content-Security-Policy", value: serviceWorkerContentSecurityPolicy() },
           { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
           { key: "Service-Worker-Allowed", value: "/" },
         ],

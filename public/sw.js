@@ -6,7 +6,7 @@
  * removes every older bucket.
  */
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const PRECACHE = `lexio-precache-${CACHE_VERSION}`;
 const RUNTIME = `lexio-runtime-${CACHE_VERSION}`;
 // Shared with the page downloader; not version-suffixed so a worker update
@@ -283,26 +283,29 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(handle(request));
 });
 
+/** Copies one media URL into the shared bucket; true when it is available. */
+async function cacheOneMedia(url) {
+  const cache = await caches.open(MEDIA);
+  try {
+    if (await cache.match(url)) return true;
+    const response = await fetch(url, {
+      mode: url.startsWith("/") ? "same-origin" : "no-cors",
+    });
+    if (response && (response.ok || response.type === "opaque")) {
+      await cache.put(url, response);
+      return true;
+    }
+  } catch {
+    // A missing photo never fails the whole deck.
+  }
+  return false;
+}
+
 /** The deck downloader asks the worker to warm the shared media bucket. */
 async function cacheUrls(urls) {
-  const cache = await caches.open(MEDIA);
   let done = 0;
   for (const url of urls) {
-    try {
-      if (await cache.match(url)) {
-        done += 1;
-        continue;
-      }
-      const response = await fetch(url, {
-        mode: url.startsWith("/") ? "same-origin" : "no-cors",
-      });
-      if (response && (response.ok || response.type === "opaque")) {
-        await cache.put(url, response);
-        done += 1;
-      }
-    } catch {
-      // The page reports a partial download; the deck still works.
-    }
+    if (await cacheOneMedia(url)) done += 1;
   }
   return done;
 }
@@ -317,6 +320,16 @@ self.addEventListener("message", (event) => {
     event.waitUntil(
       cacheUrls(data.urls).then((count) => {
         event.source?.postMessage({ type: "CACHE_URLS_DONE", count });
+      })
+    );
+  }
+  // Cross-origin photos cannot be fetched by the page itself: the page CSP
+  // keeps `connect-src 'self'`, while this worker is allowed to reach https.
+  if (data.type === "CACHE_URL" && typeof data.url === "string") {
+    const port = event.ports?.[0];
+    event.waitUntil(
+      cacheOneMedia(data.url).then((ok) => {
+        port?.postMessage({ type: "CACHE_URL_DONE", id: data.id, ok });
       })
     );
   }

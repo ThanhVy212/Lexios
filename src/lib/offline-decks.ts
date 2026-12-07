@@ -22,6 +22,42 @@ export interface DeckDownloadResult {
 
 type Progress = (done: number, total: number) => void;
 
+/**
+ * The page CSP only lets the page itself fetch same-origin URLs, so remote
+ * photos are handed to the worker, whose own policy allows https. The worker
+ * answers over a private port so the downloader still knows each result.
+ */
+async function mediaWorker(): Promise<ServiceWorker | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+  const registration = await Promise.race([
+    navigator.serviceWorker.getRegistration().catch(() => undefined),
+    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 1500)),
+  ]);
+  return registration?.active ?? null;
+}
+
+function cacheViaWorker(worker: ServiceWorker, url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 20_000);
+    channel.port1.onmessage = (event: MessageEvent) => {
+      const reply = event.data as { type?: string; id?: string; ok?: boolean };
+      if (reply?.type === "CACHE_URL_DONE" && reply.id === id) finish(Boolean(reply.ok));
+    };
+    worker.postMessage({ type: "CACHE_URL", id, url }, [channel.port2]);
+  });
+}
+
 async function cacheAsset(cache: Cache, url: string) {
   try {
     if (await cache.match(url)) return true;
@@ -77,6 +113,7 @@ export async function downloadDeckOffline(
   }
 
   const cache = await caches.open(MEDIA_CACHE);
+  const worker = list.some((url) => !url.startsWith("/")) ? await mediaWorker() : null;
   let done = 0;
   let assets = 0;
   let failed = 0;
@@ -87,7 +124,10 @@ export async function downloadDeckOffline(
   const workers = Array.from({ length: Math.min(6, list.length) }, async () => {
     while (cursor < list.length) {
       const url = list[cursor++];
-      const ok = await cacheAsset(cache, url);
+      const ok =
+        !url.startsWith("/") && worker
+          ? await cacheViaWorker(worker, url)
+          : await cacheAsset(cache, url);
       if (ok) assets += 1;
       else failed += 1;
       done += 1;
