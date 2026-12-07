@@ -6,7 +6,7 @@ import { useSettings } from "@/components/providers";
 import { LEVELS, topicInfo, topicName } from "@/data/topics";
 import type { Level, Word } from "@/lib/types";
 import { prefetchTTS, pronounceWord } from "@/lib/audio";
-import { cn, percent } from "@/lib/utils";
+import { cn, percent, sanitizeSpellingInput, spellingTokens } from "@/lib/utils";
 
 export function Button({
   children,
@@ -218,9 +218,13 @@ export function WordImage({
   word: Pick<Word, "word" | "topic" | "imageUrl">;
   className?: string;
 }) {
+  const { settings } = useSettings();
   const info = topicInfo(word.topic);
   // Word photos first, then the very same flat topic glyph the pickers use.
-  const candidates = [word.imageUrl, info.icon].filter(Boolean) as string[];
+  // Data saver skips the remote photo entirely, so no image bytes are fetched.
+  const candidates = (settings.dataSaver ? [info.icon] : [word.imageUrl, info.icon]).filter(
+    Boolean
+  ) as string[];
   const [attempt, setAttempt] = useState({ key: "", index: 0 });
   const key = candidates.join("|");
   const index = attempt.key === key ? attempt.index : 0;
@@ -758,6 +762,7 @@ export function CharInput({
   value,
   onChange,
   length,
+  pattern,
   disabled = false,
   state = "idle",
   autoFocus = false,
@@ -770,7 +775,13 @@ export function CharInput({
 }: {
   value: string;
   onChange: (next: string) => void;
-  length: number;
+  /** Fillable box count. Derived from `pattern` when that is provided. */
+  length?: number;
+  /**
+   * The full expected word. Spaces, hyphens and apostrophes are rendered as
+   * fixed separators, so the learner only types the letters.
+   */
+  pattern?: string;
   disabled?: boolean;
   state?: CharInputState;
   autoFocus?: boolean;
@@ -783,8 +794,11 @@ export function CharInput({
   label?: string;
   className?: string;
 }) {
-  const chars = value.split("");
-  const activeIndex = chars.length >= length ? -1 : chars.length;
+  const tokens = useMemo(() => (pattern ? spellingTokens(pattern) : []), [pattern]);
+  const fillCount = pattern ? tokens.filter((token) => token.fill).length : length ?? 0;
+  const safeValue = pattern ? sanitizeSpellingInput(value) : value;
+  const chars = safeValue.split("");
+  const activeIndex = chars.length >= fillCount ? -1 : chars.length;
   const inputRef = useRef<HTMLInputElement>(null);
 
   // The same input is reused across questions, so the browser only honours
@@ -818,6 +832,54 @@ export function CharInput({
     return "border-line bg-cream/70 text-ink";
   };
 
+  const renderBox = (index: number) => {
+    const typed = chars[index] ?? "";
+    const hint = revealed?.[index] ?? "";
+    const shown = typed || hint;
+    const isActive = index === activeIndex && !disabled && state === "idle";
+    return (
+      <span
+        key={`box-${index}`}
+        className={cn(
+          "flex h-12 w-9 items-center justify-center rounded-xl border-b-4 font-display text-xl font-extrabold transition-all sm:h-14 sm:w-10 sm:text-2xl",
+          boxTone(index, Boolean(shown)),
+          isActive && "ring-4 ring-primary/15",
+          hint && !typed && "opacity-80"
+        )}
+      >
+        {shown ? (
+          shown === " " ? (
+            <span className="text-base text-muted/60">·</span>
+          ) : (
+            shown
+          )
+        ) : isActive ? (
+          <span className="h-6 w-0.5 animate-pulse rounded-full bg-primary/70 sm:h-7" />
+        ) : null}
+      </span>
+    );
+  };
+
+  // With a pattern, the row is token-by-token: fixed separators are drawn in
+  // place and only letter tokens consume the learner's typed characters.
+  let letterIndex = 0;
+  const boxes = pattern
+    ? tokens.map((token, tokenIndex) => {
+        if (token.fill) return renderBox(letterIndex++);
+        if (/\s/.test(token.char)) {
+          return <span key={`sep-${tokenIndex}`} className="w-2 shrink-0 sm:w-3" />;
+        }
+        return (
+          <span
+            key={`sep-${tokenIndex}`}
+            className="flex h-12 shrink-0 items-center justify-center px-0.5 font-display text-xl font-extrabold text-muted/70 sm:h-14 sm:text-2xl"
+          >
+            {token.char === "'" ? "’" : token.char}
+          </span>
+        );
+      })
+    : Array.from({ length: fillCount }).map((_, index) => renderBox(index));
+
   return (
     <div className={cn("relative", className)}>
       <div
@@ -827,39 +889,16 @@ export function CharInput({
         )}
         aria-hidden="true"
       >
-        {Array.from({ length }).map((_, index) => {
-          const typed = chars[index] ?? "";
-          const hint = revealed?.[index] ?? "";
-          const shown = typed || hint;
-          const isActive = index === activeIndex && !disabled && state === "idle";
-          return (
-            <span
-              key={index}
-              className={cn(
-                "flex h-12 w-9 items-center justify-center rounded-xl border-b-4 font-display text-xl font-extrabold transition-all sm:h-14 sm:w-10 sm:text-2xl",
-                boxTone(index, Boolean(shown)),
-                isActive && "ring-4 ring-primary/15",
-                hint && !typed && "opacity-80"
-              )}
-            >
-              {shown ? (
-                shown === " " ? (
-                  <span className="text-base text-muted/60">·</span>
-                ) : (
-                  shown
-                )
-              ) : isActive ? (
-                <span className="h-6 w-0.5 animate-pulse rounded-full bg-primary/70 sm:h-7" />
-              ) : null}
-            </span>
-          );
-        })}
+        {boxes}
       </div>
 
       <input
         ref={inputRef}
-        value={value}
-        onChange={(event) => onChange(event.target.value.slice(0, length))}
+        value={safeValue}
+        onChange={(event) => {
+          const next = pattern ? sanitizeSpellingInput(event.target.value) : event.target.value;
+          onChange(next.slice(0, fillCount));
+        }}
         onFocus={moveCaretToEnd}
         onClick={moveCaretToEnd}
         onPointerUp={moveCaretToEnd}

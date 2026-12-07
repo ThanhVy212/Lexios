@@ -6,7 +6,7 @@
  * removes every older bucket.
  */
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const PRECACHE = `lexio-precache-${CACHE_VERSION}`;
 const RUNTIME = `lexio-runtime-${CACHE_VERSION}`;
 // Shared with the page downloader; not version-suffixed so a worker update
@@ -211,6 +211,27 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
+/**
+ * Images are network-first. Cross-origin image responses are opaque, so a
+ * blocked or failed request looks successful to the worker; caching it
+ * cache-first would pin that broken image forever, even after the network
+ * recovers. The cached copy is still the offline fallback.
+ */
+async function networkFirstImage(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response && (response.ok || response.type === "opaque")) {
+      cache.put(request, response.clone()).catch(() => undefined);
+    }
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return new Response("", { status: 504 });
+  }
+}
+
 async function handle(request) {
   const url = new URL(request.url);
 
@@ -238,11 +259,7 @@ async function handle(request) {
   }
 
   if (request.destination === "image") {
-    try {
-      return await cacheFirst(request, MEDIA);
-    } catch {
-      return new Response("", { status: 504 });
-    }
+    return networkFirstImage(request, MEDIA);
   }
 
   // Other /api calls carry account data and fall back through IndexedDB in the

@@ -16,6 +16,7 @@ const SettingsSchema = new Schema(
     masterVolume: { type: Number, default: DEFAULT_SETTINGS.masterVolume, min: 0, max: 1 },
     voiceVolume: { type: Number, default: DEFAULT_SETTINGS.voiceVolume, min: 0, max: 1 },
     sfxVolume: { type: Number, default: DEFAULT_SETTINGS.sfxVolume, min: 0, max: 1 },
+    dataSaver: { type: Boolean, default: DEFAULT_SETTINGS.dataSaver },
   },
   { _id: false }
 );

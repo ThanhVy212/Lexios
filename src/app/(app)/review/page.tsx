@@ -45,7 +45,17 @@ import type { UserDeck, Word } from "@/lib/types";
 import { pronounceWord, pronounceWordAsync } from "@/lib/audio";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { wordsInLanguage } from "@/lib/word-meaning";
-import { cn, isAnswerCorrect, posLabel, relativeTime, sample, shuffle, uniqueBy } from "@/lib/utils";
+import {
+  cn,
+  isAnswerCorrect,
+  posLabel,
+  relativeTime,
+  sample,
+  sanitizeSpellingInput,
+  shuffle,
+  spellingLength,
+  uniqueBy,
+} from "@/lib/utils";
 import CompletionScreen from "@/components/CompletionScreen";
 import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 
@@ -530,17 +540,18 @@ function ReviewInner() {
                   <AudioButton word={current.word} label={t("learn.listenBeforeTyping")} />
                   <AudioButton word={current.word} slow label={t("common.slow")} />
                   <span className="text-xs font-extrabold text-muted">
-                    {t("learn.charCount", { count: current.word.word.replace(/[\s,.]/g, "").length })}
+                    {t("learn.charCount", { count: spellingLength(current.word.word) })}
                   </span>
                 </div>
                 <div className="mt-5">
                   <CharInput
                     value={typed}
                     onChange={(next) => {
-                      setTyped(next.replace(/[\s,.]/g, ""));
+                      setTyped(sanitizeSpellingInput(next));
                       if (result) setResult("");
                     }}
-                    length={current.word.word.replace(/[\s,.]/g, "").length}
+                    pattern={current.word.word}
+                    length={spellingLength(current.word.word)}
                     disabled={Boolean(result)}
                     state={result ? (result === "correct" ? "correct" : "wrong") : "idle"}
                     autoFocus

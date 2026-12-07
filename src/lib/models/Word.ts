@@ -34,5 +34,10 @@ const WordSchema = new Schema(
 
 WordSchema.index({ word: "text", meaning: "text", definition: "text", example: "text" });
 WordSchema.index({ level: 1, topic: 1, source: 1 });
+// The list screen filters by level/topic and sorts by word or recency; these
+// keep that read index-backed instead of sorting the whole dictionary.
+WordSchema.index({ level: 1, word: 1 });
+WordSchema.index({ topic: 1, word: 1 });
+WordSchema.index({ createdAt: -1 });
 
 export const WordModel = models.Word || model("Word", WordSchema);

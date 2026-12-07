@@ -44,7 +44,7 @@ export async function downloadDeckOffline(
   userId: string,
   deck: UserDeck,
   words: Word[],
-  settings: Pick<AppSettings, "accent" | "voice">,
+  settings: Pick<AppSettings, "accent" | "voice" | "dataSaver">,
   onProgress?: Progress
 ): Promise<DeckDownloadResult> {
   const scope = userId || OFFLINE_GUEST;
@@ -64,7 +64,9 @@ export async function downloadDeckOffline(
 
   const urls = new Set<string>();
   for (const word of words) {
-    if (word.imageUrl?.trim()) urls.add(word.imageUrl.trim());
+    // Data saver keeps the offline deck light: pronunciation still downloads,
+    // but the word photos are left out and the topic icon is shown instead.
+    if (!settings.dataSaver && word.imageUrl?.trim()) urls.add(word.imageUrl.trim());
     if (word.word?.trim()) urls.add(ttsRequestUrl(word.word, settings.accent, settings.voice));
   }
 

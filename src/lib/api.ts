@@ -1,6 +1,7 @@
 import type { AchievementState, AchievementView, AdminAchievement, GameProgress } from "@/lib/achievements";
 import {
   OFFLINE_GUEST,
+  deleteCachePrefix,
   deleteMutation,
   listMutations,
   pendingMutationCount,
@@ -41,8 +42,54 @@ let refreshPromise: Promise<boolean> | null = null;
  */
 let offlineScope = OFFLINE_GUEST;
 
+/**
+ * Responses already in this tab's memory. Navigating back to a screen can then
+ * paint its last data immediately instead of waiting for the API again; the
+ * entry is refreshed in the background when it gets old.
+ */
+interface MemoryEntry<T> {
+  value: T;
+  at: number;
+}
+
+const memory = new Map<string, MemoryEntry<unknown>>();
+const inflight = new Map<string, Promise<unknown>>();
+
+const WORDS_TTL = 30_000;
+const STATS_TTL = 5 * 60_000;
+const DECKS_TTL = 30_000;
+const WORD_TTL = 5 * 60_000;
+
+function memoryRead<T>(key: string): MemoryEntry<T> | undefined {
+  return memory.get(key) as MemoryEntry<T> | undefined;
+}
+
+function memoryWrite<T>(key: string, value: T, at = Date.now()) {
+  memory.set(key, { value, at });
+  // Keep the map small: word rows are also stored by id and would otherwise
+  // grow with every page the learner visits.
+  if (memory.size > 600) {
+    const oldest = memory.keys().next().value;
+    if (oldest !== undefined) memory.delete(oldest);
+  }
+}
+
+/** Drops matching in-memory and IndexedDB snapshots after a write. */
+function forget(prefix: string) {
+  for (const key of memory.keys()) {
+    if (key.startsWith(prefix)) memory.delete(key);
+  }
+  void deleteCachePrefix(offlineScope, prefix);
+}
+
 export function setOfflineUser(userId: string | null) {
-  offlineScope = userId || OFFLINE_GUEST;
+  const next = userId || OFFLINE_GUEST;
+  if (next !== offlineScope) {
+    // Never let one account's snapshots leak into another's session.
+    memory.clear();
+    inflight.clear();
+  }
+  offlineScope = next;
 }
 
 export function currentOfflineUser() {
@@ -50,11 +97,29 @@ export function currentOfflineUser() {
 }
 
 function remember(key: string, value: unknown) {
+  memoryWrite(key, value);
   void writeCache(offlineScope, key, value);
 }
 
 function recall<T>(key: string) {
   return readCache<T>(offlineScope, key);
+}
+
+/**
+ * Runs a request once per key. Parallel screens asking for the same data (and
+ * a background refresh racing a foreground read) share one network call.
+ */
+function loadOnce<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const existing = inflight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const promise = load()
+    .then((value) => {
+      remember(key, value);
+      return value;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, promise);
+  return promise;
 }
 
 function newMutationId() {
@@ -159,9 +224,7 @@ async function cachedDeckWords(
   };
 }
 
-export async function fetchWords(
-  params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}
-): Promise<WordsResponse> {
+function wordsSearch(params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number }) {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.level && params.level !== "all") search.set("level", params.level);
@@ -178,20 +241,74 @@ export async function fetchWords(
   if (params.ids?.length) search.set("ids", params.ids.join(","));
   if (params.random) search.set("random", "1");
   if (params.count) search.set("count", String(params.count));
+  return search;
+}
 
-  const query = search.toString();
+/** Cache key for a listing query, shared by the hook's synchronous peek. */
+export function wordsCacheKey(params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}) {
+  return `words:${wordsSearch(params).toString()}`;
+}
+
+/** The snapshot already in memory (possibly stale), for an instant first paint. */
+export function peekWords(
+  params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}
+): WordsResponse | null {
+  // A random draw must stay fresh; reusing a snapshot would repeat questions.
+  if (params.random) return null;
+  return memoryRead<WordsResponse>(wordsCacheKey(params))?.value ?? null;
+}
+
+async function requestWords(query: string): Promise<WordsResponse> {
+  const response = await apiFetch(`/api/words?${query}`);
+  if (!response.ok) throw new Error("Could not load words");
+  const data = (await response.json()) as WordsResponse;
+  // Keep each word reachable by id too: review and the home screen rebuild
+  // their lists from ids even when the listing query itself is not cached.
+  for (const word of data.words ?? []) remember(`word:${word.id}`, word);
+  return data;
+}
+
+export async function fetchWords(
+  params: Partial<WordFilters> & { ids?: string[]; random?: boolean; count?: number } = {}
+): Promise<WordsResponse> {
+  const query = wordsSearch(params).toString();
+  const key = `words:${query}`;
+
+  // Random draws are per-call: caching one would repeat the same words in the
+  // next game round. They still fall back to the deck/last snapshot offline.
+  if (params.random) {
+    try {
+      return await loadOnce(key, () => requestWords(query));
+    } catch (error) {
+      const deckFallback = await cachedDeckWords(params);
+      if (deckFallback) return deckFallback;
+      const stored = await recall<WordsResponse>(key);
+      if (stored) return stored;
+      throw error;
+    }
+  }
+
+  const cached = memoryRead<WordsResponse>(key);
+  if (cached) {
+    // A slightly old page is fine to paint; refresh it for the next visit.
+    if (Date.now() - cached.at >= WORDS_TTL) {
+      void loadOnce(key, () => requestWords(query)).catch(() => {});
+    }
+    return cached.value;
+  }
+
+  const stored = await recall<WordsResponse>(key);
+  if (stored) {
+    // An IndexedDB snapshot is stale-but-usable: paint now, refresh in the
+    // background instead of blocking navigation on the network.
+    memoryWrite(key, stored, 0);
+    void loadOnce(key, () => requestWords(query)).catch(() => {});
+    return stored;
+  }
+
   try {
-    const response = await apiFetch(`/api/words?${query}`);
-    if (!response.ok) throw new Error("Could not load words");
-    const data = (await response.json()) as WordsResponse;
-    remember(`words:${query}`, data);
-    // Keep each word reachable by id too: review and the home screen rebuild
-    // their lists from ids even when the listing query itself is not cached.
-    for (const word of data.words ?? []) remember(`word:${word.id}`, word);
-    return data;
+    return await loadOnce(key, () => requestWords(query));
   } catch (error) {
-    const cached = await recall<WordsResponse>(`words:${query}`);
-    if (cached) return cached;
     const deckFallback = await cachedDeckWords(params);
     if (deckFallback) return deckFallback;
     throw error;
@@ -199,14 +316,17 @@ export async function fetchWords(
 }
 
 export async function fetchWord(id: string): Promise<Word | null> {
+  const key = `word:${id}`;
+  const cached = memoryRead<Word>(key);
+  if (cached && Date.now() - cached.at < WORD_TTL) return cached.value;
   try {
     const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`);
     if (!response.ok) throw new Error("Could not load word");
     const data = (await response.json()) as { word: Word };
-    remember(`word:${id}`, data.word);
+    remember(key, data.word);
     return data.word;
   } catch {
-    return (await recall<Word>(`word:${id}`)) ?? null;
+    return cached?.value ?? (await recall<Word>(key));
   }
 }
 
@@ -214,31 +334,42 @@ export async function fetchWord(id: string): Promise<Word | null> {
 export async function fetchWordsByIds(ids: string[]): Promise<Word[]> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
   if (!unique.length) return [];
-  const chunks: string[][] = [];
-  for (let i = 0; i < unique.length; i += 150) chunks.push(unique.slice(i, i + 150));
 
   const map = new Map<string, Word>();
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      try {
-        const response = await apiFetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
-        if (!response.ok) return;
-        const data = (await response.json()) as WordsResponse;
-        for (const word of data.words) {
-          map.set(word.id, word);
-          remember(`word:${word.id}`, word);
-        }
-      } catch {
-        // The per-word cache below covers a chunk that failed mid-session.
-      }
-    })
-  );
+  const missing: string[] = [];
+  const now = Date.now();
+  for (const id of unique) {
+    const cached = memoryRead<Word>(`word:${id}`);
+    if (cached && now - cached.at < WORD_TTL) map.set(id, cached.value);
+    else missing.push(id);
+  }
 
-  const missing = unique.filter((id) => !map.has(id));
   if (missing.length) {
-    const cached = await Promise.all(missing.map((id) => recall<Word>(`word:${id}`)));
-    for (const word of cached) {
-      if (word) map.set(word.id, word);
+    const chunks: string[][] = [];
+    for (let i = 0; i < missing.length; i += 150) chunks.push(missing.slice(i, i + 150));
+
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        try {
+          const response = await apiFetch(`/api/words?ids=${encodeURIComponent(chunk.join(","))}&limit=200`);
+          if (!response.ok) return;
+          const data = (await response.json()) as WordsResponse;
+          for (const word of data.words) {
+            map.set(word.id, word);
+            remember(`word:${word.id}`, word);
+          }
+        } catch {
+          // The per-word cache below covers a chunk that failed mid-session.
+        }
+      })
+    );
+
+    const stillMissing = unique.filter((id) => !map.has(id));
+    if (stillMissing.length) {
+      const cached = await Promise.all(stillMissing.map((id) => recall<Word>(`word:${id}`)));
+      for (const word of cached) {
+        if (word) map.set(word.id, word);
+      }
     }
   }
 
@@ -259,18 +390,33 @@ export interface WordStatsResponse {
   dbConfigured: boolean;
 }
 
+export function peekWordStats(): WordStatsResponse | null {
+  return memoryRead<WordStatsResponse>("stats")?.value ?? null;
+}
+
 export async function fetchWordStats(): Promise<WordStatsResponse> {
-  try {
-    const response = await apiFetch("/api/stats");
-    if (!response.ok) throw new Error("Could not load word stats");
-    const data = (await response.json()) as WordStatsResponse;
-    remember("stats", data);
-    return data;
-  } catch (error) {
-    const cached = await recall<WordStatsResponse>("stats");
-    if (cached) return cached;
-    throw error;
+  const cached = memoryRead<WordStatsResponse>("stats");
+  if (cached) {
+    if (Date.now() - cached.at >= STATS_TTL) {
+      void loadOnce("stats", requestWordStats).catch(() => {});
+    }
+    return cached.value;
   }
+
+  const stored = await recall<WordStatsResponse>("stats");
+  if (stored) {
+    memoryWrite("stats", stored, 0);
+    void loadOnce("stats", requestWordStats).catch(() => {});
+    return stored;
+  }
+
+  return loadOnce("stats", requestWordStats);
+}
+
+async function requestWordStats(): Promise<WordStatsResponse> {
+  const response = await apiFetch("/api/stats");
+  if (!response.ok) throw new Error("Could not load word stats");
+  return (await response.json()) as WordStatsResponse;
 }
 
 export async function translateText(text: string, target = "vi") {
@@ -343,6 +489,13 @@ export async function uploadImage(file: File) {
   return data.url ?? "";
 }
 
+/** A word changed: drop list pages, stats and the stored row. */
+function invalidateWordData(id?: string) {
+  forget("words:");
+  forget("stats");
+  if (id) forget(`word:${id}`);
+}
+
 export async function createWord(word: Partial<Word>) {
   const response = await apiFetch("/api/words", {
     method: "POST",
@@ -351,12 +504,14 @@ export async function createWord(word: Partial<Word>) {
   });
   const data = (await response.json()) as { word?: Word; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not add word");
+  invalidateWordData(data.word?.id);
   return data.word!;
 }
 
 export async function deleteWord(id: string) {
   const response = await apiFetch(`/api/words/${encodeURIComponent(id)}`, { method: "DELETE" });
   if (!response.ok) throw new Error("Could not delete word");
+  invalidateWordData(id);
 }
 
 export async function updateWord(id: string, patch: Partial<Word>): Promise<Word> {
@@ -367,6 +522,7 @@ export async function updateWord(id: string, patch: Partial<Word>): Promise<Word
   });
   const data = (await response.json()) as { word?: Word; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not update word");
+  invalidateWordData(id);
   return data.word!;
 }
 
@@ -407,6 +563,7 @@ export async function createAdminWord(word: Partial<Word>) {
   });
   const data = (await response.json()) as { word?: Word; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not create word");
+  invalidateWordData(data.word?.id);
   return data.word!;
 }
 
@@ -421,6 +578,7 @@ export async function updateAdminWord(
   });
   const data = (await response.json()) as { word?: Word; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not update word");
+  invalidateWordData(id);
   return data.word!;
 }
 
@@ -433,6 +591,7 @@ export async function deleteAdminWord(id: string, ownerId?: string) {
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     throw new Error(data.error ?? "Could not delete word");
   }
+  invalidateWordData(id);
 }
 
 export interface AdminWordImportSummary {
@@ -473,6 +632,7 @@ export async function importAdminWords(file: File): Promise<AdminWordImportSumma
     error?: string;
   };
   if (!response.ok) throw new Error(data.error ?? "Could not import the workbook");
+  invalidateWordData();
   return {
     created: data.created ?? 0,
     updated: data.updated ?? 0,
@@ -514,6 +674,7 @@ export async function restoreAdminWordRevision(
     error?: string;
   };
   if (!response.ok) throw new Error(data.error ?? "Could not restore this revision");
+  invalidateWordData(id);
   return data.word ?? null;
 }
 
@@ -543,6 +704,7 @@ export async function bulkUpdateAdminWords(
     error?: string;
   };
   if (!response.ok) throw new Error(data.error ?? "Could not update the selected words");
+  invalidateWordData();
   return {
     updated: data.updated ?? 0,
     failed: data.failed ?? 0,
@@ -562,6 +724,7 @@ export async function bulkDeleteAdminWords(
     error?: string;
   };
   if (!response.ok) throw new Error(data.error ?? "Could not delete the selected words");
+  invalidateWordData();
   return {
     deleted: data.deleted ?? 0,
     failed: data.failed ?? 0,
@@ -654,9 +817,7 @@ export async function fetchProgress(): Promise<ProgressState> {
   try {
     const response = await apiFetch("/api/progress");
     if (!response.ok) throw new Error("Could not load progress");
-    const state = (await response.json().catch(() => EMPTY_PROGRESS)) as ProgressState;
-    remember("progress", state);
-    return state;
+    return (await response.json().catch(() => EMPTY_PROGRESS)) as ProgressState;
   } catch {
     const cached = await recall<ProgressState>("progress");
     return cached ?? EMPTY_PROGRESS;
@@ -862,19 +1023,34 @@ export async function restoreAdminAchievement(id: string) {
 
 /* ------------------------------------------------------ user decks & folders */
 
+export function peekDecks(): UserDeck[] | null {
+  return memoryRead<UserDeck[]>("decks")?.value ?? null;
+}
+
 export async function fetchDecks(): Promise<UserDeck[]> {
-  try {
-    const response = await apiFetch("/api/decks");
-    if (!response.ok) throw new Error("Could not load decks");
-    const data = (await response.json()) as { decks: UserDeck[] };
-    const decks = data.decks ?? [];
-    remember("decks", decks);
-    return decks;
-  } catch (error) {
-    const cached = await recall<UserDeck[]>("decks");
-    if (cached) return cached;
-    throw error;
+  const cached = memoryRead<UserDeck[]>("decks");
+  if (cached) {
+    if (Date.now() - cached.at >= DECKS_TTL) {
+      void loadOnce("decks", requestDecks).catch(() => {});
+    }
+    return cached.value;
   }
+
+  const stored = await recall<UserDeck[]>("decks");
+  if (stored) {
+    memoryWrite("decks", stored, 0);
+    void loadOnce("decks", requestDecks).catch(() => {});
+    return stored;
+  }
+
+  return loadOnce("decks", requestDecks);
+}
+
+async function requestDecks(): Promise<UserDeck[]> {
+  const response = await apiFetch("/api/decks");
+  if (!response.ok) throw new Error("Could not load decks");
+  const data = (await response.json()) as { decks: UserDeck[] };
+  return data.decks ?? [];
 }
 
 export async function fetchDeck(id: string): Promise<{ deck: UserDeck; words: Word[] }> {
@@ -906,6 +1082,7 @@ export async function createDeck(input: {
   });
   const data = (await response.json()) as { deck?: UserDeck; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not create deck");
+  forget("decks");
   return data.deck!;
 }
 
@@ -920,6 +1097,8 @@ export async function updateDeck(
   });
   const data = (await response.json()) as { deck?: UserDeck; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not update deck");
+  forget("decks");
+  forget(`deck:${id}`);
   return data.deck!;
 }
 
@@ -928,6 +1107,8 @@ export async function deleteDeck(id: string): Promise<void> {
     method: "DELETE",
   });
   if (!response.ok) throw new Error("Could not delete deck");
+  forget("decks");
+  forget(`deck:${id}`);
 }
 
 export async function updateDeckWords(
@@ -942,6 +1123,8 @@ export async function updateDeckWords(
   });
   const data = (await response.json()) as { deck?: UserDeck; error?: string };
   if (!response.ok) throw new Error(data.error ?? "Could not update deck words");
+  forget("decks");
+  forget(`deck:${deckId}`);
   return data.deck!;
 }
 

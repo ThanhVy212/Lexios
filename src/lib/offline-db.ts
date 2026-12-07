@@ -127,6 +127,26 @@ export async function writeCache(userId: string, key: string, value: unknown): P
   }
 }
 
+/** Drops every cached response whose key starts with `prefix` for one account. */
+export async function deleteCachePrefix(userId: string, prefix: string): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  const scope = `${userId || OFFLINE_GUEST}::${prefix}`;
+  try {
+    const transaction = db.transaction(CACHE_STORE, "readwrite");
+    const store = transaction.objectStore(CACHE_STORE);
+    const request = store.getAllKeys();
+    request.onsuccess = () => {
+      for (const key of request.result ?? []) {
+        if (typeof key === "string" && key.startsWith(scope)) store.delete(key);
+      }
+    };
+    await transactionDone(transaction);
+  } catch {
+    // A stale entry is only a fallback; the next response replaces it.
+  }
+}
+
 /** Adds an answer to the sync queue. The same `mutationId` is replayed later. */
 export async function queueMutation(
   userId: string,

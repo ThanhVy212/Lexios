@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchWordStats, fetchWords, type WordStatsResponse } from "@/lib/api";
+import { fetchWordStats, fetchWords, peekWords, peekWordStats, type WordStatsResponse } from "@/lib/api";
 import type { WordFilters, WordsResponse } from "@/lib/types";
 
 type WordQuery = Partial<WordFilters> & {
@@ -12,8 +12,10 @@ type WordQuery = Partial<WordFilters> & {
 
 export function useWords(query: WordQuery = {}, enabled = true) {
   const key = JSON.stringify(query);
-  const [data, setData] = useState<WordsResponse | null>(null);
-  const [loading, setLoading] = useState(enabled);
+  // Paint the last snapshot of this exact query immediately; the effect below
+  // refreshes it in the background when it is missing or old.
+  const [data, setData] = useState<WordsResponse | null>(() => (enabled ? peekWords(query) : null));
+  const [loading, setLoading] = useState(() => enabled && !peekWords(query));
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
 
@@ -55,8 +57,8 @@ export function useWords(query: WordQuery = {}, enabled = true) {
 }
 
 export function useWordStats() {
-  const [stats, setStats] = useState<WordStatsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<WordStatsResponse | null>(() => peekWordStats());
+  const [loading, setLoading] = useState(() => !peekWordStats());
 
   useEffect(() => {
     let alive = true;

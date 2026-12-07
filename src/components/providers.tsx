@@ -26,6 +26,7 @@ import {
   OFFLINE_GUEST,
   clearMutations,
   clearOfflineUser,
+  pendingMutationCount,
   readCache,
   writeCache,
 } from "@/lib/offline-db";
@@ -75,22 +76,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // The server answers with the account and silently rotates an expired
-  // access token into a fresh one, so a reload never signs the user out.
+  // access token into a fresh one, so a reload never signs the user out. The
+  // last account is painted from the device cache first, then reconciled, so
+  // the shell does not stay blank while the probe is in flight.
   useEffect(() => {
     let alive = true;
-    fetchSession()
-      .then((session) => {
-        if (alive) applySession(session);
-      })
-      .catch(async () => {
+    // Start the probe and the device read together: the cached account can
+    // paint while the request is still in flight.
+    const probe = fetchSession()
+      .then((session) => ({ ok: true as const, session }))
+      .catch((error: unknown) => ({ ok: false as const, error }));
+    void (async () => {
+      const cached = await readCache<AuthUser | null>(OFFLINE_GUEST, "session");
+      if (!alive) return;
+      if (cached) applySession(cached);
+
+      const result = await probe;
+      if (!alive) return;
+      if (result.ok) {
+        applySession(result.session);
+      } else if (!cached) {
         // The connection is gone (or the API is unreachable). An installed app
         // still opens with the account it last used; the API calls below fall
         // back to the same account's cached deck.
-        const cached = await readCache<AuthUser | null>(OFFLINE_GUEST, "session");
-        if (!alive) return;
-        if (cached) applySession(cached);
-        else setReady(true);
-      });
+        setReady(true);
+      }
+    })();
     return () => {
       alive = false;
     };
@@ -165,12 +176,17 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { user, setUser } = useAuth();
-  const [settings, setSettings] = useState<AppSettings>(user?.settings ?? DEFAULT_SETTINGS);
+  // Spread the defaults so an account cached before a new preference existed
+  // still gets a defined value instead of `undefined`.
+  const [settings, setSettings] = useState<AppSettings>({
+    ...DEFAULT_SETTINGS,
+    ...user?.settings,
+  });
 
   // Preferences live on the account, which arrives one request after mount.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (user) setSettings(user.settings);
+    if (user) setSettings({ ...DEFAULT_SETTINGS, ...user.settings });
   }, [user]);
 
   useEffect(() => {
@@ -354,11 +370,26 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    fetchProgress().then((state) => {
+    // Show the schedule cached on this device straight away, then reconcile
+    // with the server. A cold start no longer waits for the API before the
+    // dashboard can paint its streak and counts.
+    void (async () => {
+      const cached = await readCache<ProgressState>(userId, "progress");
       if (!alive) return;
-      setProgress(state);
+      if (cached) {
+        setProgress(cached);
+        setHydrated(true);
+      }
+
+      // Answers queued while offline are only on this device; applying the
+      // server snapshot would hide them until the next full reload.
+      const pending = await pendingMutationCount(userId).catch(() => 0);
+      const state = await fetchProgress();
+      if (!alive) return;
+      if (pending === 0) setProgress(state);
       setHydrated(true);
-    });
+    })();
+
     return () => {
       alive = false;
     };

@@ -107,6 +107,11 @@ export interface AppSettings {
   voiceVolume: number;
   /** Level of interface sound effects. */
   sfxVolume: number;
+  /**
+   * Skip remote word photos and show the topic icon instead. Off by default so
+   * images load on any connection unless the learner opts in.
+   */
+  dataSaver: boolean;
 }
 
 /** Device-independent defaults; the server stores one copy per account. */
@@ -120,6 +125,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   masterVolume: 1,
   voiceVolume: 1,
   sfxVolume: 1,
+  dataSaver: false,
 };
 
 /** The signed-in account as the client sees it (never includes secrets). */

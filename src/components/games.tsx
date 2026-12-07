@@ -27,7 +27,14 @@ import { Badge, Button, Card, CharInput, LoadingScreen, ProgressBar, SpeakButton
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
-import { cn, normalizeAnswer, posLabel, shuffle } from "@/lib/utils";
+import {
+  cn,
+  isAnswerCorrect,
+  normalizeAnswer,
+  posLabel,
+  sanitizeSpellingInput,
+  shuffle,
+} from "@/lib/utils";
 import CompletionScreen from "@/components/CompletionScreen";
 import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 
@@ -1552,7 +1559,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
     if (!current || result) return;
     const attempt = value.trim();
     if (!attempt) return;
-    const correct = normalizeAnswer(attempt) === normalizeAnswer(current.word);
+    const correct = isAnswerCorrect(attempt, current.word);
     setResult(correct ? "correct" : "wrong");
     setScore((previous) => ({
       correct: previous.correct + (correct ? 1 : 0),
@@ -1580,7 +1587,7 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
   };
 
   const targetLetters = useMemo(
-    () => (current ? current.word.replace(/[\s,.]/g, "") : ""),
+    () => (current ? sanitizeSpellingInput(current.word) : ""),
     [current]
   );
 
@@ -1654,7 +1661,8 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
         <div className="mt-6">
           <CharInput
             value={value}
-            onChange={(next) => setValue(next.replace(/[\s,.]/g, ""))}
+            onChange={(next) => setValue(sanitizeSpellingInput(next))}
+            pattern={current.word}
             length={targetLetters.length}
             disabled={Boolean(result)}
             state={result || "idle"}

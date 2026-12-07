@@ -6,6 +6,7 @@ import {
   BookOpenText,
   Check,
   ChevronRight,
+  Gauge,
   Globe2,
   Info,
   Languages,
@@ -592,6 +593,40 @@ export default function SettingsPage() {
             </div>
             <ProgressBar value={spelling.correct} total={spelling.attempts || 1} className="mt-2" />
             <p className="mt-1 text-2xs font-bold text-muted">{t("settings.spellingNote")}</p>
+          </div>
+        </Card>
+
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <Gauge size={18} className="text-primary" />
+            <h2 className="font-display text-lg font-extrabold text-ink">{t("settings.dataSaver")}</h2>
+          </div>
+          <p className="mt-1 text-xs font-medium text-muted">{t("settings.dataSaverDesc")}</p>
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-line bg-cream/60 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-ink">
+                {t(settings.dataSaver ? "settings.dataSaverOn" : "settings.dataSaverOff")}
+              </p>
+              <p className="mt-0.5 text-2xs font-bold text-muted">{t("settings.dataSaverHint")}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.dataSaver}
+              aria-label={t("settings.dataSaver")}
+              onClick={() => updateSettings({ dataSaver: !settings.dataSaver })}
+              className={cn(
+                "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
+                settings.dataSaver ? "bg-primary" : "bg-line"
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
+                  settings.dataSaver ? "translate-x-6" : "translate-x-1"
+                )}
+              />
+            </button>
           </div>
         </Card>
 

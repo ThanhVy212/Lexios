@@ -49,6 +49,8 @@ async function loadDataset(): Promise<Word[]> {
 }
 
 let seedPromise: Promise<number> | null = null;
+/** Once the dictionary is known to be populated the check never runs again. */
+let seeded = false;
 
 export async function seedWordsToMongo() {
   const db = await connectDB();
@@ -68,17 +70,22 @@ export async function seedWordsToMongo() {
 }
 
 export async function ensureSeeded() {
+  if (seeded) return true;
   if (!isDbConfigured()) return false;
   const db = await connectDB();
   if (!db) return false;
   const count = await WordModel.estimatedDocumentCount();
-  if (count > 0) return true;
+  if (count > 0) {
+    seeded = true;
+    return true;
+  }
   if (!seedPromise) {
     seedPromise = seedWordsToMongo().finally(() => {
       seedPromise = null;
     });
   }
   await seedPromise;
+  seeded = true;
   return true;
 }
 
@@ -197,6 +204,36 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
+ * Most accounts keep every word in the shared dictionary. Remembering that
+ * lets the list query stay a plain indexed read instead of a blocking
+ * `$unionWith` + in-memory sort on every page.
+ */
+const PERSONAL_TTL = 60_000;
+const personalCache = new Map<string, { at: number; value: boolean }>();
+
+async function accountHasPersonalWords(userId: string) {
+  const hit = personalCache.get(userId);
+  if (hit && Date.now() - hit.at < PERSONAL_TTL) return hit.value;
+  try {
+    const value = (await countUserWords(userId, {})) > 0;
+    personalCache.set(userId, { at: Date.now(), value });
+    return value;
+  } catch {
+    // Unknown: keep merging rather than hide the account's own words.
+    return true;
+  }
+}
+
+/** Stats run several aggregations; a minute of staleness is invisible here. */
+const STATS_TTL = 60_000;
+const statsCache = new Map<string, { at: number; value: WordStatsSummary }>();
+
+function invalidateWordCaches(userId?: string) {
+  statsCache.clear();
+  if (userId) personalCache.delete(userId);
+}
+
+/**
  * `userId` merges that account's own rows of `user_words` into every query,
  * unless the caller narrows `collection` to `system` or `personal`. The
  * progress scopes (`learned`, `mastered`, `due`) first become an id list from
@@ -263,8 +300,13 @@ export async function getWords(query: WordQuery = {}, userId?: string): Promise<
     }
 
     // A "system" scope hides the account's own words; "personal" reads only
-    // them. Guests always fall back to the shared dictionary.
-    const personal = ownerId && scope !== "system" ? USER_WORDS_COLLECTION : null;
+    // them. Guests always fall back to the shared dictionary. Accounts with no
+    // personal words skip the union entirely, which keeps their reads on the
+    // dictionary's indexes.
+    const personal =
+      ownerId && scope !== "system" && (await accountHasPersonalWords(ownerId))
+        ? USER_WORDS_COLLECTION
+        : null;
 
     const sortMap: Record<string, Record<string, 1 | -1>> = {
       az: { word: 1 },
@@ -412,19 +454,26 @@ export async function getWordById(id: string, userId?: string): Promise<Word | n
 
 /** Without a `userId` the word goes to the shared dictionary (scripts only). */
 export async function createWord(word: Word, userId?: string) {
-  if (userId && isValidUserId(userId)) return insertUserWord(userId, word);
+  if (userId && isValidUserId(userId)) {
+    const created = await insertUserWord(userId, word);
+    invalidateWordCaches(userId);
+    return created;
+  }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
   const created = await WordModel.create(word);
   const object = created.toObject({ versionKey: false }) as Record<string, unknown>;
   delete object._id;
+  invalidateWordCaches();
   return object as unknown as Word;
 }
 
 export async function updateWord(id: string, patch: Partial<Word>, userId?: string) {
   const clean = parseWordStorePatch(patch);
   if (userId && isValidUserId(userId) && (await findUserWord(userId, id))) {
-    return updateUserWord(userId, id, clean);
+    const updated = await updateUserWord(userId, id, clean);
+    invalidateWordCaches(userId);
+    return updated;
   }
   const db = await connectDB();
   if (!db) throw new Error("MONGODB_URI is not configured");
@@ -433,6 +482,7 @@ export async function updateWord(id: string, patch: Partial<Word>, userId?: stri
     { $set: clean },
     { new: true, projection: { _id: 0 } }
   ).lean();
+  invalidateWordCaches();
   return (updated as unknown as Word) ?? null;
 }
 
@@ -448,6 +498,7 @@ export async function deleteWord(id: string, userId?: string) {
     } catch {
       // non-fatal
     }
+    invalidateWordCaches(ownerId);
     return true;
   }
   const db = await connectDB();
@@ -458,6 +509,7 @@ export async function deleteWord(id: string, userId?: string) {
   const result = await WordModel.deleteOne({ id });
   if (result.deletedCount > 0) {
     await forgetUploadedAsset(undefined, existing?.imageUrl ?? undefined);
+    invalidateWordCaches();
   }
   return result.deletedCount > 0;
 }
@@ -535,6 +587,10 @@ function emptySummary(): WordStatsSummary {
 }
 
 export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
+  const cacheKey = userId && isValidUserId(userId) ? userId : "";
+  const cached = statsCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < STATS_TTL) return cached.value;
+
   const summary = emptySummary();
   if (!isDbConfigured()) return summary;
 
@@ -584,6 +640,7 @@ export async function getWordStats(userId?: string): Promise<WordStatsSummary> {
     for (const row of topics) if (row._id) summary.byTopic[row._id] = row.count;
     for (const row of types) if (row._id) summary.byType[row._id] = row.count;
     for (const row of sources) if (row._id) summary.bySource[row._id] = row.count;
+    statsCache.set(cacheKey, { at: Date.now(), value: summary });
     return summary;
   } catch (error) {
     console.error("[lexio] MongoDB stats failed:", error);

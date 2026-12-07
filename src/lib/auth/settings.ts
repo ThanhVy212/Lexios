@@ -36,6 +36,9 @@ export function sanitizeSettings(input: unknown): Partial<AppSettings> {
   if (typeof source.dailyGoal === "number" && Number.isFinite(source.dailyGoal)) {
     patch.dailyGoal = Math.min(500, Math.max(1, Math.round(source.dailyGoal)));
   }
+  if (typeof source.dataSaver === "boolean") {
+    patch.dataSaver = source.dataSaver;
+  }
 
   return patch;
 }

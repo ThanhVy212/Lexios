@@ -55,7 +55,7 @@ import { DEFAULT_SESSION } from "@/lib/session";
 import type { Level, UserDeck, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
-import { cn, isAnswerCorrect, posLabel } from "@/lib/utils";
+import { cn, isAnswerCorrect, posLabel, sanitizeSpellingInput, spellingLength } from "@/lib/utils";
 import { useWordStats } from "@/lib/use-words";
 
 type Phase = "path" | "study" | "done";
@@ -1092,7 +1092,7 @@ function LearnInner() {
                 <AudioButton word={current} label={t("learn.listenBeforeTyping")} />
                 <AudioButton word={current} slow label={t("common.slow")} />
                 <span className="text-xs font-extrabold text-muted">
-                  {t("learn.charCount", { count: current.word.replace(/[\s,.]/g, "").length })}
+                  {t("learn.charCount", { count: spellingLength(current.word) })}
                 </span>
               </div>
             </div>
@@ -1101,10 +1101,11 @@ function LearnInner() {
               <CharInput
                 value={typed}
                 onChange={(next) => {
-                  setTyped(next.replace(/[\s,.]/g, ""));
+                  setTyped(sanitizeSpellingInput(next));
                   if (result) setResult(null);
                 }}
-                length={current.word.replace(/[\s,.]/g, "").length}
+                pattern={current.word}
+                length={spellingLength(current.word)}
                 disabled={Boolean(result)}
                 state={result ? (result.correct ? "correct" : "wrong") : "idle"}
                 autoFocus

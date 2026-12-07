@@ -123,8 +123,41 @@ export function normalizeAnswer(value: string) {
     .replace(/[!?]+$/g, "");
 }
 
+/** A letter box or a separator that the spelling input fills in automatically. */
+export interface SpellingToken {
+  char: string;
+  /** True for a character the learner types; false for an auto-inserted one. */
+  fill: boolean;
+}
+
+/**
+ * Splits a word into the characters the learner must type and the separators
+ * (spaces, hyphens, apostrophes, periods...) that the input can place for them.
+ * Normalizing first keeps an accented letter as one box.
+ */
+export function spellingTokens(word: string): SpellingToken[] {
+  return Array.from(word.normalize("NFC").trim()).map((char) => ({
+    char,
+    fill: /[\p{L}\p{N}]/u.test(char),
+  }));
+}
+
+/** Number of boxes a learner actually fills; separators are pre-placed. */
+export function spellingLength(word: string) {
+  return spellingTokens(word).filter((token) => token.fill).length;
+}
+
+/** Drops separators from an input so typing "generationgap" is still valid. */
+export function sanitizeSpellingInput(value: string) {
+  return value.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * Spelling answers ignore case and every separator. The UI pre-inserts spaces,
+ * hyphens and apostrophes, so the learner never has to type them.
+ */
 export function isAnswerCorrect(input: string, expected: string) {
-  return normalizeAnswer(input) === normalizeAnswer(expected);
+  return sanitizeSpellingInput(input).toLowerCase() === sanitizeSpellingInput(expected).toLowerCase();
 }
 
 export function uniqueBy<T>(items: T[], key: (item: T) => string) {
