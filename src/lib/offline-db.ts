@@ -147,6 +147,22 @@ export async function deleteCachePrefix(userId: string, prefix: string): Promise
   }
 }
 
+/** Deletes a precise set of cached keys for one account. */
+export async function deleteCacheKeys(userId: string, keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  const db = await openDb();
+  if (!db) return;
+  const scope = userId || OFFLINE_GUEST;
+  try {
+    const transaction = db.transaction(CACHE_STORE, "readwrite");
+    const store = transaction.objectStore(CACHE_STORE);
+    for (const key of keys) store.delete(`${scope}::${key}`);
+    await transactionDone(transaction);
+  } catch {
+    // Nothing to delete when storage is unavailable.
+  }
+}
+
 /** Adds an answer to the sync queue. The same `mutationId` is replayed later. */
 export async function queueMutation(
   userId: string,

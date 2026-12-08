@@ -867,7 +867,7 @@ export function CharInput({
     ? tokens.map((token, tokenIndex) => {
         if (token.fill) return renderBox(letterIndex++);
         if (/\s/.test(token.char)) {
-          return <span key={`sep-${tokenIndex}`} className="w-2 shrink-0 sm:w-3" />;
+          return <span key={`sep-${tokenIndex}`} className="w-4 shrink-0 sm:w-5" />;
         }
         return (
           <span

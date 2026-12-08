@@ -153,6 +153,30 @@ export function sanitizeSpellingInput(value: string) {
 }
 
 /**
+ * Re-inserts the separators the spelling grid pre-placed (spaces, hyphens,
+ * apostrophes) so a feedback message shows "a steep learning c" instead of the
+ * unreadable "asteeplearningc".
+ */
+export function formatSpellingAnswer(input: string, pattern: string) {
+  const typed = sanitizeSpellingInput(input);
+  if (!pattern) return typed;
+
+  let letterIndex = 0;
+  let formatted = "";
+  for (const token of spellingTokens(pattern)) {
+    if (token.fill) {
+      if (letterIndex < typed.length) formatted += typed[letterIndex++];
+      continue;
+    }
+    // Keep a separator only when the learner reached it and typed on, so a
+    // half-finished answer never ends with a dangling space or hyphen.
+    if (letterIndex > 0 && letterIndex < typed.length) formatted += token.char;
+  }
+
+  return formatted + typed.slice(letterIndex);
+}
+
+/**
  * Spelling answers ignore case and every separator. The UI pre-inserts spaces,
  * hyphens and apostrophes, so the learner never has to type them.
  */

@@ -289,33 +289,172 @@ export interface DeckImportResult {
   errors: string[];
 }
 
+/** Header labels (lowercase) used to map CSV/TSV columns by name. */
+const HEADER_ALIASES = {
+  word: ["word", "term", "từ", "tu", "từ vựng", "tu vung", "front", "english", "word (english)"],
+  meaning: [
+    "meaning",
+    "nghĩa",
+    "nghia",
+    "back",
+    "vietnamese",
+    "tiếng việt",
+    "tieng viet",
+    "định nghĩa",
+    "dinh nghia",
+    "definition",
+  ],
+  phonetic: ["phonetic", "phonetics", "phiên âm", "phien am", "ipa", "pronunciation"],
+  phoneticUs: ["phoneticus", "phonetic us", "us phonetic"],
+  phoneticUk: ["phoneticuk", "phonetic uk", "uk phonetic"],
+  definition: ["definition", "pattern", "usage", "định nghĩa", "dinh nghia"],
+  example: ["example", "examples", "ví dụ", "vi du", "example sentence"],
+  exampleTranslation: ["exampletranslation", "example translation", "dịch ví dụ", "dich vi du"],
+  topic: ["topic", "chủ đề", "chu de"],
+  partOfSpeech: ["part of speech", "partofspeech", "pos", "từ loại", "tu loai", "word type"],
+  level: ["level", "cấp độ", "cap do"],
+} as const;
+
+const KNOWN_HEADERS = new Set<string>(Object.values(HEADER_ALIASES).flat());
+
+function pickHeaderIndex(
+  headers: string[],
+  aliases: readonly string[],
+  used?: Set<number>
+): number {
+  for (const alias of aliases) {
+    const index = headers.indexOf(alias);
+    if (index >= 0 && !used?.has(index)) return index;
+  }
+  return -1;
+}
+
+/** Split delimited text into records, respecting quoted fields and escaped quotes. */
+function splitDelimitedRecords(content: string, delimiter: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let field = "";
+  let inQuotes = false;
+
+  const pushField = () => {
+    record.push(field);
+    field = "";
+  };
+  const pushRecord = () => {
+    pushField();
+    records.push(record);
+    record = [];
+  };
+
+  for (let i = 0; i < content.length; i++) {
+    const char = content[i];
+    if (inQuotes) {
+      if (char === '"') {
+        if (content[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += char;
+      }
+    } else if (char === '"') {
+      inQuotes = true;
+    } else if (char === delimiter) {
+      pushField();
+    } else if (char === "\n") {
+      pushRecord();
+    } else if (char === "\r") {
+      if (content[i + 1] !== "\n") pushRecord();
+    } else {
+      field += char;
+    }
+  }
+
+  if (field !== "" || record.length > 0) pushRecord();
+  return records;
+}
+
 /** Parse CSV or TSV text into word rows. */
 export function parseTextRows(content: string): ImportWordRow[] {
-  const lines = content.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  if (!lines.length) return [];
+  const clean = content.replace(/^\uFEFF/, "");
+  const firstLine =
+    clean.split(/\r?\n/).find((line) => line.trim() && !line.trimStart().startsWith("#")) ?? "";
+  if (!firstLine) return [];
 
-  // Detect tab vs comma delimiter
-  const firstLine = lines[0];
-  const isTab = firstLine.includes("\t");
-  const delimiter = isTab ? "\t" : ",";
+  // Detect tab vs comma delimiter from the first data line
+  const delimiter = firstLine.includes("\t") ? "\t" : ",";
+
+  const records = splitDelimitedRecords(clean, delimiter)
+    .map((record) => record.map((cell) => cell.trim()))
+    .filter((record) => record.some((cell) => cell !== ""))
+    .filter((record) => !record[0].startsWith("#"));
+
+  if (!records.length) return [];
+
+  // A header row either names a word + meaning pair or contains at least
+  // three known column labels (e.g. Term, Definition, Part of speech...).
+  const headers = records[0].map((cell) => cell.toLowerCase());
+  const knownHeaderCount = headers.filter((cell) => KNOWN_HEADERS.has(cell)).length;
+  const hasWordColumn = HEADER_ALIASES.word.some((alias) => headers.includes(alias));
+  const hasMeaningColumn = HEADER_ALIASES.meaning.some((alias) => headers.includes(alias));
+  const hasHeader = (hasWordColumn && hasMeaningColumn) || knownHeaderCount >= 3;
+
+  if (!hasHeader) {
+    // Positional layout: word, meaning, phonetics, definition, example
+    return records
+      .map((cells) => ({
+        word: cells[0] ?? "",
+        meaning: cells[1] ?? "",
+        phoneticUs: cells[2] ?? "",
+        definition: cells[3] ?? "",
+        example: cells[4] ?? "",
+        level: "B1" as Level,
+        topic: "general",
+      }))
+      .filter((row) => row.word && row.meaning);
+  }
+
+  const used = new Set<number>();
+  const takeIndex = (aliases: readonly string[]) => {
+    const index = pickHeaderIndex(headers, aliases, used);
+    if (index >= 0) used.add(index);
+    return index;
+  };
+
+  const wordIndex = takeIndex(HEADER_ALIASES.word);
+  const meaningIndex = takeIndex(HEADER_ALIASES.meaning);
+  const definitionIndex = takeIndex(HEADER_ALIASES.definition);
+  const exampleIndex = takeIndex(HEADER_ALIASES.example);
+  const exampleTranslationIndex = takeIndex(HEADER_ALIASES.exampleTranslation);
+  const phoneticUsIndex = takeIndex(HEADER_ALIASES.phoneticUs);
+  const phoneticUkIndex = takeIndex(HEADER_ALIASES.phoneticUk);
+  const phoneticIndex = takeIndex(HEADER_ALIASES.phonetic);
+  const topicIndex = takeIndex(HEADER_ALIASES.topic);
+  const partOfSpeechIndex = takeIndex(HEADER_ALIASES.partOfSpeech);
+  const levelIndex = takeIndex(HEADER_ALIASES.level);
+
+  const at = (cells: string[], index: number) => (index >= 0 ? cells[index] ?? "" : "");
 
   const rows: ImportWordRow[] = [];
-  const startIndex = firstLine.toLowerCase().includes("word") ? 1 : 0;
-
-  for (let i = startIndex; i < lines.length; i++) {
-    const parts = lines[i].split(delimiter).map((p) => p.trim().replace(/^"|"$/g, ""));
-    const word = parts[0];
-    const meaning = parts[1];
+  for (const cells of records.slice(1)) {
+    const word = at(cells, wordIndex);
+    const meaning = at(cells, meaningIndex);
     if (!word || !meaning) continue;
 
+    const level = at(cells, levelIndex).toUpperCase();
     rows.push({
       word,
       meaning,
-      phoneticUs: parts[2] || "",
-      definition: parts[3] || "",
-      example: parts[4] || "",
-      level: "B1",
-      topic: "general",
+      phoneticUs: at(cells, phoneticUsIndex) || at(cells, phoneticIndex),
+      phoneticUk: at(cells, phoneticUkIndex),
+      definition: at(cells, definitionIndex),
+      example: at(cells, exampleIndex),
+      exampleTranslation: at(cells, exampleTranslationIndex),
+      level: /^[ABC][12]$/.test(level) ? (level as Level) : "B1",
+      topic: at(cells, topicIndex) || "general",
+      partOfSpeech: at(cells, partOfSpeechIndex) || undefined,
     });
   }
 
@@ -329,43 +468,56 @@ export async function parseExcelRows(buffer: Buffer): Promise<ImportWordRow[]> {
   const sheet = workbook.worksheets[0];
   if (!sheet) return [];
 
-  const rows: ImportWordRow[] = [];
-  const headerMap = new Map<string, number>();
-
-  const firstRow = sheet.getRow(1);
-  firstRow.eachCell((cell, colNumber) => {
-    const text = String(cell.value ?? "").toLowerCase().trim();
-    if (text) headerMap.set(text, colNumber);
+  const headerRow = sheet.getRow(1);
+  const headers: string[] = [];
+  headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+    headers[colNumber - 1] = String(cell.value ?? "").toLowerCase().trim();
   });
 
-  const getVal = (row: ExcelJS.Row, keys: string[]) => {
-    for (const k of keys) {
-      const col = headerMap.get(k);
-      if (col) {
-        const val = row.getCell(col).value;
-        if (val) return String(val).trim();
-      }
-    }
-    return "";
+  const used = new Set<number>();
+  const takeCol = (aliases: readonly string[]) => {
+    const index = pickHeaderIndex(headers, aliases, used);
+    if (index >= 0) used.add(index);
+    return index + 1; // Excel cells are 1-based; 0 means "not found"
   };
 
+  const wordCol = takeCol(HEADER_ALIASES.word);
+  const meaningCol = takeCol(HEADER_ALIASES.meaning);
+  const definitionCol = takeCol(HEADER_ALIASES.definition);
+  const exampleCol = takeCol(HEADER_ALIASES.example);
+  const exampleTranslationCol = takeCol(HEADER_ALIASES.exampleTranslation);
+  const phoneticUsCol = takeCol(HEADER_ALIASES.phoneticUs);
+  const phoneticUkCol = takeCol(HEADER_ALIASES.phoneticUk);
+  const phoneticCol = takeCol(HEADER_ALIASES.phonetic);
+  const topicCol = takeCol(HEADER_ALIASES.topic);
+  const partOfSpeechCol = takeCol(HEADER_ALIASES.partOfSpeech);
+  const levelCol = takeCol(HEADER_ALIASES.level);
+
+  const getVal = (row: ExcelJS.Row, col: number) => {
+    if (!col) return "";
+    const value = row.getCell(col).value;
+    return value == null ? "" : String(value).trim();
+  };
+
+  const rows: ImportWordRow[] = [];
   sheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
-    const word = getVal(row, ["word", "từ", "tu", "word (english)"]);
-    const meaning = getVal(row, ["meaning", "nghĩa", "nghia"]);
+    const word = getVal(row, wordCol);
+    const meaning = getVal(row, meaningCol);
     if (!word || !meaning) return;
 
+    const level = getVal(row, levelCol).toUpperCase();
     rows.push({
       word,
       meaning,
-      phoneticUs: getVal(row, ["phoneticus", "phiên âm", "us"]),
-      phoneticUk: getVal(row, ["phoneticuk", "uk"]),
-      definition: getVal(row, ["definition", "định nghĩa"]),
-      example: getVal(row, ["example", "ví dụ"]),
-      exampleTranslation: getVal(row, ["exampletranslation", "dịch ví dụ"]),
-      level: (getVal(row, ["level", "cấp độ"]) as Level) || "B1",
-      topic: getVal(row, ["topic", "chủ đề"]) || "general",
-      partOfSpeech: getVal(row, ["partofspeech", "từ loại"]) || "word",
+      phoneticUs: getVal(row, phoneticUsCol) || getVal(row, phoneticCol),
+      phoneticUk: getVal(row, phoneticUkCol),
+      definition: getVal(row, definitionCol),
+      example: getVal(row, exampleCol),
+      exampleTranslation: getVal(row, exampleTranslationCol),
+      level: /^[ABC][12]$/.test(level) ? (level as Level) : "B1",
+      topic: getVal(row, topicCol) || "general",
+      partOfSpeech: getVal(row, partOfSpeechCol) || undefined,
     });
   });
 

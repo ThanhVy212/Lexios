@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatSpellingAnswer,
   isAnswerCorrect,
   normalizeAnswer,
   percent,
@@ -53,6 +54,21 @@ describe("spelling helpers", () => {
   it("strips separators from a typed answer", () => {
     expect(sanitizeSpellingInput(" Well-Being! ")).toBe("WellBeing");
     expect(sanitizeSpellingInput("generation gap")).toBe("generationgap");
+  });
+
+  it("puts the expected separators back into a typed answer for display", () => {
+    expect(formatSpellingAnswer("asteeplearningc", "a steep learning curve")).toBe(
+      "a steep learning c"
+    );
+    expect(formatSpellingAnswer("generationgap", "generation gap")).toBe("generation gap");
+    expect(formatSpellingAnswer("wellbeing", "well-being")).toBe("well-being");
+    expect(formatSpellingAnswer("dont", "don't")).toBe("don't");
+    expect(formatSpellingAnswer("rocknroll", "rock 'n' roll")).toBe("rock 'n' roll");
+  });
+
+  it("does not leave a trailing separator on a half-finished answer", () => {
+    expect(formatSpellingAnswer("a", "a steep learning curve")).toBe("a");
+    expect(formatSpellingAnswer("ast", "a steep learning curve")).toBe("a st");
   });
 });
 

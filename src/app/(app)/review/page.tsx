@@ -47,6 +47,7 @@ import { useFocusMode } from "@/lib/use-focus-mode";
 import { wordsInLanguage } from "@/lib/word-meaning";
 import {
   cn,
+  formatSpellingAnswer,
   isAnswerCorrect,
   posLabel,
   relativeTime,
@@ -330,7 +331,9 @@ function ReviewInner() {
     const answerText = typed.trim();
     if (!answerText) return;
     const correct = isAnswerCorrect(answerText, active.word.word);
-    setSelected(answerText);
+    // Show the answer with the separators the grid placed for the learner.
+    const displayAnswer = formatSpellingAnswer(answerText, active.word.word);
+    setSelected(displayAnswer);
     setResult(correct ? "correct" : "wrong");
     resultRef.current = correct ? "correct" : "wrong";
     setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
@@ -343,7 +346,7 @@ function ReviewInner() {
         audioWord: active.word.word,
         audioUs: active.word.audioUs,
         audioUk: active.word.audioUk,
-        userAnswer: answerText,
+        userAnswer: displayAnswer,
         correctAnswer: active.word.word,
         isCorrect: correct,
         meaning: active.word.meaning,

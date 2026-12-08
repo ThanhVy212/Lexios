@@ -1390,6 +1390,22 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["offline.retryDownload", "Tải lại", "Try again", "重试"],
   ["offline.needNetwork", "Cần mạng để tải", "Connect to download", "需要网络下载"],
   ["offline.downloadHint", "Lưu bộ từ, ảnh và phát âm để học khi không có mạng", "Save this deck, its photos and pronunciations for studying without a connection", "保存该词库、图片和发音，以便无网络时学习"],
+  ["offline.updateHint", "Tải lại để cập nhật bản offline", "Download again to update the offline copy", "重新下载以更新离线副本"],
+  ["offline.badge", "Offline", "Offline", "离线"],
+  ["offline.remove", "Xóa bản offline", "Remove offline copy", "删除离线副本"],
+  ["offline.removeHint", "Xóa bản đã tải khỏi thiết bị này", "Remove this downloaded copy from this device", "从本设备删除已下载副本"],
+  ["offline.removeConfirm", "Xóa bản offline của \"{name}\"? Bạn vẫn có thể tải lại khi có mạng.", "Remove the offline copy of \"{name}\"? You can download it again when online.", "删除“{name}”的离线副本？联网后仍可重新下载。"],
+
+  ["settings.offlineData", "Dữ liệu ngoại tuyến", "Offline data", "离线数据"],
+  ["settings.offlineDataDesc", "Các bộ từ bạn tải offline được lưu trong bộ nhớ của trình duyệt trên chính thiết bị này, không nằm trong thư mục Tải về. Muốn xóa, dùng nút bên dưới hoặc xóa dữ liệu trang web trong phần cài đặt trình duyệt.", "Decks you download offline are stored in this device's browser storage, not in your Downloads folder. Remove them with the buttons below or by clearing this site's data in your browser settings.", "离线下载的词库保存在本设备的浏览器存储中，而不是“下载”文件夹。可用下方按钮删除，或在浏览器设置中清除本站数据。"],
+  ["settings.offlineDataWhere", "Nơi lưu: IndexedDB \"lexio-offline\" và Cache Storage \"lexio-media\" của ứng dụng trong trình duyệt. Xóa dữ liệu trang web cũng sẽ xóa toàn bộ bản offline.", "Stored in: the app's IndexedDB \"lexio-offline\" and Cache Storage \"lexio-media\" inside your browser. Clearing this site's data also removes every offline copy.", "存储位置：浏览器中应用的 IndexedDB \"lexio-offline\" 和 Cache Storage \"lexio-media\"。清除本站数据也会删除所有离线副本。"],
+  ["settings.offlineDeckCount", "{count} bộ từ", "{count} decks", "{count} 个词库"],
+  ["settings.offlineDownloadedAt", "Đã tải {date}", "Downloaded {date}", "下载于 {date}"],
+  ["settings.offlineFailed", "{count} tệp chưa tải được", "{count} files failed", "{count} 个文件失败"],
+  ["settings.offlineEmpty", "Chưa có bộ từ nào được tải offline. Mở một bộ từ và chọn \"Tải offline\".", "No decks downloaded yet. Open a deck and choose \"Download offline\".", "尚未下载任何词库。打开词库并选择“离线下载”。"],
+  ["settings.offlineRemoveAll", "Xóa tất cả", "Remove all", "全部删除"],
+  ["settings.offlineRemoveOneConfirm", "Xóa bản offline của \"{name}\"?", "Remove the offline copy of \"{name}\"?", "删除“{name}”的离线副本？"],
+  ["settings.offlineRemoveAllConfirm", "Xóa toàn bộ bộ từ, ảnh và phát âm đã tải offline trên thiết bị này?", "Remove every downloaded deck, photo and pronunciation from this device?", "从本设备删除所有已下载的词库、图片和发音？"],
 
 ];
 

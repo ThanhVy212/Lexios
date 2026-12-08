@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { AchievementShowcase, rarityVars, useAchievements } from "@/components/achievements";
+import OfflineDataCard from "@/components/OfflineDataCard";
 import { Skeleton } from "@/components/skeletons";
 import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
 import { badgeArt, isClaimable } from "@/lib/achievements";
@@ -631,6 +632,8 @@ export default function SettingsPage() {
             </button>
           </div>
         </Card>
+
+        <OfflineDataCard />
 
         <Card className="p-5 sm:p-6 lg:col-span-2">
           <div className="flex items-center gap-2">

@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Download, Loader2, WifiOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Download, Loader2, Trash2, WifiOff } from "lucide-react";
 import { useOffline } from "@/components/offline";
 import { useAuth, useSettings } from "@/components/providers";
 import { Button } from "@/components/ui";
-import { downloadDeckOffline } from "@/lib/offline-decks";
+import {
+  OFFLINE_DECKS_EVENT,
+  downloadDeckOffline,
+  isDeckDownloadedOffline,
+  removeDeckOffline,
+} from "@/lib/offline-decks";
 import type { UserDeck, Word } from "@/lib/types";
 
 type DownloadState = "idle" | "working" | "done" | "error";
@@ -27,6 +32,29 @@ export default function OfflineDeckButton({
   const { online } = useOffline();
   const [state, setState] = useState<DownloadState>("idle");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [removing, setRemoving] = useState(false);
+
+  // Follow the stored marker so a reload (or another screen deleting the
+  // download) keeps the button honest instead of always starting at "idle".
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    const sync = async () => {
+      const downloaded = await isDeckDownloadedOffline(user.id, deck.id);
+      if (!alive) return;
+      setState((current) => {
+        if (current === "working") return current;
+        if (downloaded) return "done";
+        return current === "done" ? "idle" : current;
+      });
+    };
+    void sync();
+    window.addEventListener(OFFLINE_DECKS_EVENT, sync);
+    return () => {
+      alive = false;
+      window.removeEventListener(OFFLINE_DECKS_EVENT, sync);
+    };
+  }, [user?.id, deck.id]);
 
   const handleDownload = async () => {
     if (!user || !words.length || state === "working") return;
@@ -39,6 +67,21 @@ export default function OfflineDeckButton({
       setState("done");
     } catch {
       setState("error");
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!user || removing || !window.confirm(t("offline.removeConfirm", { name: deck.name }))) {
+      return;
+    }
+    setRemoving(true);
+    try {
+      await removeDeckOffline(user.id, deck.id);
+      setState("idle");
+    } catch {
+      // Keep the "downloaded" state so the learner can retry the removal.
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -55,22 +98,37 @@ export default function OfflineDeckButton({
           : t("offline.download");
 
   return (
-    <Button
-      variant={done ? "soft" : "outline"}
-      onClick={() => void handleDownload()}
-      disabled={!online || working || !words.length}
-      title={t("offline.downloadHint")}
-    >
-      {!online ? (
-        <WifiOff size={14} />
-      ) : working ? (
-        <Loader2 size={14} className="animate-spin" />
-      ) : done ? (
-        <Check size={14} />
-      ) : (
-        <Download size={14} />
+    <div className="flex items-center gap-1.5">
+      <Button
+        variant={done ? "soft" : "outline"}
+        onClick={() => void handleDownload()}
+        disabled={!online || working || removing || !words.length}
+        title={done ? t("offline.updateHint") : t("offline.downloadHint")}
+      >
+        {!online ? (
+          <WifiOff size={14} />
+        ) : working ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : done ? (
+          <Check size={14} />
+        ) : (
+          <Download size={14} />
+        )}
+        {label}
+      </Button>
+
+      {done && (
+        <button
+          type="button"
+          onClick={() => void handleRemove()}
+          disabled={working || removing}
+          title={t("offline.removeHint")}
+          aria-label={t("offline.remove")}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-line bg-paper text-[#b4442a] transition hover:bg-coral-soft disabled:opacity-50"
+        >
+          {removing ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+        </button>
       )}
-      {label}
-    </Button>
+    </div>
   );
 }

@@ -55,7 +55,7 @@ import { DEFAULT_SESSION } from "@/lib/session";
 import type { Level, UserDeck, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
-import { cn, isAnswerCorrect, posLabel, sanitizeSpellingInput, spellingLength } from "@/lib/utils";
+import { cn, formatSpellingAnswer, isAnswerCorrect, posLabel, sanitizeSpellingInput, spellingLength } from "@/lib/utils";
 import { useWordStats } from "@/lib/use-words";
 
 type Phase = "path" | "study" | "done";
@@ -394,8 +394,11 @@ function LearnInner() {
 
   const submitTyped = useCallback(() => {
     if (!current || !typed.trim() || result) return;
-    const answer = typed.trim();
-    const correct = isAnswerCorrect(answer, current.word);
+    const rawAnswer = typed.trim();
+    const correct = isAnswerCorrect(rawAnswer, current.word);
+    // The grid strips separators; put the expected spaces back for feedback
+    // and for the end-of-session review list.
+    const answer = formatSpellingAnswer(rawAnswer, current.word);
     setResult({ correct, answer });
 
     setUserAnswers((prev) => {

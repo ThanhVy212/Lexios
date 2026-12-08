@@ -1,7 +1,13 @@
 "use client";
 
 import { ttsRequestUrl } from "@/lib/audio";
-import { OFFLINE_GUEST, readCache, writeCache } from "@/lib/offline-db";
+import {
+  OFFLINE_GUEST,
+  deleteCacheKeys,
+  deleteCachePrefix,
+  readCache,
+  writeCache,
+} from "@/lib/offline-db";
 import type { AppSettings, UserDeck, Word } from "@/lib/types";
 
 /**
@@ -18,6 +24,119 @@ export interface DeckDownloadResult {
   assets: number;
   /** Files that could not be downloaded; the deck still works without them. */
   failed: number;
+}
+
+/** Cache key holding the list of decks the learner explicitly downloaded. */
+const OFFLINE_DECKS_KEY = "offline-decks";
+
+/** Fired after a deck is downloaded or removed so every screen can refresh. */
+export const OFFLINE_DECKS_EVENT = "lexio:offline-decks-changed";
+
+export interface OfflineDeckRecord {
+  deckId: string;
+  name: string;
+  wordCount: number;
+  downloadedAt: number;
+  /** Media files already present or fetched now. */
+  assets: number;
+  /** Files that could not be downloaded; the deck still works without them. */
+  failed: number;
+  /** Word cache keys written by this download, used for cleanup. */
+  wordIds?: string[];
+  /** Media URLs warmed by this download, used for cleanup. */
+  media?: string[];
+}
+
+function scopeOf(userId: string) {
+  return userId || OFFLINE_GUEST;
+}
+
+/** Every deck the learner downloaded on this device, newest first. */
+export async function listOfflineDecks(userId: string): Promise<OfflineDeckRecord[]> {
+  const records = await readCache<OfflineDeckRecord[]>(scopeOf(userId), OFFLINE_DECKS_KEY);
+  if (!Array.isArray(records)) return [];
+  return records
+    .filter((record) => record && typeof record.deckId === "string")
+    .sort((a, b) => b.downloadedAt - a.downloadedAt);
+}
+
+export async function isDeckDownloadedOffline(
+  userId: string,
+  deckId: string
+): Promise<boolean> {
+  const records = await listOfflineDecks(userId);
+  return records.some((record) => record.deckId === deckId);
+}
+
+/** Lets the deck list and settings screen react without shared React state. */
+export function notifyOfflineDecksChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(OFFLINE_DECKS_EVENT));
+  }
+}
+
+async function writeOfflineRecords(userId: string, records: OfflineDeckRecord[]) {
+  await writeCache(scopeOf(userId), OFFLINE_DECKS_KEY, records);
+}
+
+/**
+ * Removes one deck's offline copy. Word and media entries shared with a deck
+ * that is still downloaded stay in place so the other deck keeps working.
+ */
+export async function removeDeckOffline(userId: string, deckId: string): Promise<void> {
+  const records = await listOfflineDecks(userId);
+  const target = records.find((record) => record.deckId === deckId);
+  const remaining = records.filter((record) => record.deckId !== deckId);
+  const scope = scopeOf(userId);
+
+  await writeOfflineRecords(userId, remaining);
+  await deleteCacheKeys(scope, [`deck:${deckId}`]);
+
+  if (target?.wordIds?.length) {
+    const keep = new Set(remaining.flatMap((record) => record.wordIds ?? []));
+    const drop = target.wordIds
+      .filter((id) => !keep.has(id))
+      .map((id) => `word:${id}`);
+    await deleteCacheKeys(scope, drop);
+  }
+
+  if (target?.media?.length && typeof caches !== "undefined") {
+    try {
+      const keep = new Set(remaining.flatMap((record) => record.media ?? []));
+      const cache = await caches.open(MEDIA_CACHE);
+      await Promise.all(
+        target.media
+          .filter((url) => !keep.has(url))
+          .map((url) => cache.delete(url).catch(() => false))
+      );
+    } catch {
+      // Media is a cached bonus; failing to prune it must not block removal.
+    }
+  }
+
+  notifyOfflineDecksChanged();
+}
+
+/** Removes every downloaded deck for one account plus its media entries. */
+export async function clearOfflineDecks(userId: string): Promise<void> {
+  const records = await listOfflineDecks(userId);
+  const scope = scopeOf(userId);
+
+  await writeOfflineRecords(userId, []);
+  await deleteCachePrefix(scope, "deck:");
+  await deleteCachePrefix(scope, "word:");
+
+  if (typeof caches !== "undefined") {
+    try {
+      const media = new Set(records.flatMap((record) => record.media ?? []));
+      const cache = await caches.open(MEDIA_CACHE);
+      await Promise.all(Array.from(media).map((url) => cache.delete(url).catch(() => false)));
+    } catch {
+      // The account records are already gone; stale media is harmless.
+    }
+  }
+
+  notifyOfflineDecksChanged();
 }
 
 type Progress = (done: number, total: number) => void;
@@ -107,34 +226,53 @@ export async function downloadDeckOffline(
   }
 
   const list = Array.from(urls);
-  if (!list.length || typeof caches === "undefined") {
-    onProgress?.(list.length, list.length);
-    return { assets: 0, failed: 0 };
-  }
-
-  const cache = await caches.open(MEDIA_CACHE);
-  const worker = list.some((url) => !url.startsWith("/")) ? await mediaWorker() : null;
-  let done = 0;
   let assets = 0;
   let failed = 0;
-  let cursor = 0;
 
-  // Six parallel requests keep the phone's connection busy without starving
-  // the page or hammering the TTS endpoint.
-  const workers = Array.from({ length: Math.min(6, list.length) }, async () => {
-    while (cursor < list.length) {
-      const url = list[cursor++];
-      const ok =
-        !url.startsWith("/") && worker
-          ? await cacheViaWorker(worker, url)
-          : await cacheAsset(cache, url);
-      if (ok) assets += 1;
-      else failed += 1;
-      done += 1;
-      onProgress?.(done, list.length);
-    }
-  });
-  await Promise.all(workers);
+  if (!list.length || typeof caches === "undefined") {
+    onProgress?.(list.length, list.length);
+  } else {
+    const cache = await caches.open(MEDIA_CACHE);
+    const worker = list.some((url) => !url.startsWith("/")) ? await mediaWorker() : null;
+    let done = 0;
+    let cursor = 0;
+
+    // Six parallel requests keep the phone's connection busy without starving
+    // the page or hammering the TTS endpoint.
+    const workers = Array.from({ length: Math.min(6, list.length) }, async () => {
+      while (cursor < list.length) {
+        const url = list[cursor++];
+        const ok =
+          !url.startsWith("/") && worker
+            ? await cacheViaWorker(worker, url)
+            : await cacheAsset(cache, url);
+        if (ok) assets += 1;
+        else failed += 1;
+        done += 1;
+        onProgress?.(done, list.length);
+      }
+    });
+    await Promise.all(workers);
+  }
+
+  // Remember which decks are explicitly available offline and exactly which
+  // word/media entries belong to them, so the list can be shown and removed.
+  const records = await listOfflineDecks(userId);
+  const record: OfflineDeckRecord = {
+    deckId: deck.id,
+    name: deck.name,
+    wordCount: words.length,
+    downloadedAt: Date.now(),
+    assets,
+    failed,
+    wordIds: words.map((word) => word.id),
+    media: list,
+  };
+  await writeOfflineRecords(userId, [
+    record,
+    ...records.filter((item) => item.deckId !== deck.id),
+  ]);
+  notifyOfflineDecksChanged();
 
   return { assets, failed };
 }

@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Download,
   Edit2,
   FileSpreadsheet,
   FileText,
@@ -55,6 +56,11 @@ import {
   updateDeckWords,
 } from "@/lib/api";
 import { playSfx } from "@/lib/audio";
+import {
+  OFFLINE_DECKS_EVENT,
+  listOfflineDecks,
+  removeDeckOffline,
+} from "@/lib/offline-decks";
 import { stepDelayLabel, stepInfo } from "@/lib/schedule";
 import type { UserDeck, Word } from "@/lib/types";
 import { posLabel, relativeTime } from "@/lib/utils";
@@ -119,6 +125,7 @@ export default function DecksPage() {
   const [removingWord, setRemovingWord] = useState(false);
   const [deckToDelete, setDeckToDelete] = useState<UserDeck | null>(null);
   const [deletingDeck, setDeletingDeck] = useState(false);
+  const [offlineDeckIds, setOfflineDeckIds] = useState<Set<string>>(new Set());
 
   // Require login
   useEffect(() => {
@@ -159,6 +166,27 @@ export default function DecksPage() {
       alive = false;
     };
   }, [user]);
+
+  // Which decks are stored on this device, kept in sync with downloads made
+  // from the detail bar or removed from the settings screen.
+  useEffect(() => {
+    if (!user?.id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOfflineDeckIds(new Set());
+      return;
+    }
+    let alive = true;
+    const load = async () => {
+      const records = await listOfflineDecks(user.id);
+      if (alive) setOfflineDeckIds(new Set(records.map((record) => record.deckId)));
+    };
+    void load();
+    window.addEventListener(OFFLINE_DECKS_EVENT, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(OFFLINE_DECKS_EVENT, load);
+    };
+  }, [user?.id]);
 
   const loadDeckDetails = useCallback(async (id: string) => {
     setLoadingDeck(true);
@@ -246,6 +274,13 @@ export default function DecksPage() {
     setDeletingDeck(true);
     try {
       await deleteDeck(deckToDelete.id);
+      if (user?.id) {
+        try {
+          await removeDeckOffline(user.id, deckToDelete.id);
+        } catch {
+          // The deck is already deleted; a stale offline copy is harmless.
+        }
+      }
       setDecks((prev) => prev.filter((d) => d.id !== deckToDelete.id));
       if (activeDeckId === deckToDelete.id) {
         setActiveDeckId(null);
@@ -430,6 +465,11 @@ export default function DecksPage() {
                   <Badge tone="primary">
                     {t("decks.wordsCount", { count: deckWords.length })}
                   </Badge>
+                  {offlineDeckIds.has(activeDeck.id) && (
+                    <Badge tone="mint">
+                      <Download size={10} /> {t("offline.badge")}
+                    </Badge>
+                  )}
                 </div>
                 {activeDeck.description && (
                   <p className="mt-0.5 line-clamp-1 text-xs font-medium text-muted">
@@ -802,6 +842,14 @@ export default function DecksPage() {
                             #{tag}
                           </span>
                         ))}
+                      </div>
+                    )}
+
+                    {offlineDeckIds.has(deck.id) && (
+                      <div className="mt-2 flex">
+                        <Badge tone="mint">
+                          <Download size={10} /> {t("offline.badge")}
+                        </Badge>
                       </div>
                     )}
                   </div>
