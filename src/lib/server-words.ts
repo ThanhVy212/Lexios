@@ -5,19 +5,22 @@ import { LEVEL_ORDER } from "@/data/topics";
 import { connectDB, isDbConfigured } from "@/lib/db";
 import { WordModel } from "@/lib/models/Word";
 import { UserDeckModel } from "@/lib/models/UserDeck";
+import { UserProgressModel } from "@/lib/models/UserProgress";
 import { isProgressCollection, type Word, type WordFilters, type WordsResponse } from "@/lib/types";
 import {
   USER_WORDS_COLLECTION,
   aggregateUserWords,
   countUserWords,
   deleteUserWord,
+  deleteUserWords,
   findUserWord,
+  findUserWords,
   insertUserWord,
   isValidUserId,
   updateUserWord,
 } from "@/lib/user-words";
 import { forgetWordProgress, getProgressWordIds } from "@/lib/user-progress";
-import { forgetUploadedAsset } from "@/lib/uploaded-assets";
+import { forgetUploadedAsset, forgetUploadedAssets } from "@/lib/uploaded-assets";
 import { clampInteger, searchText } from "@/lib/validation";
 import { parseWordStorePatch } from "@/lib/word-input";
 
@@ -512,6 +515,44 @@ export async function deleteWord(id: string, userId?: string) {
     invalidateWordCaches();
   }
   return result.deletedCount > 0;
+}
+
+/**
+ * Removes several of an account's personal words in one pass, with the same
+ * cleanup as the single-word path. A deck delete uses this for the custom
+ * words that only that deck referenced; keeping them would leave rows the
+ * learner can no longer reach through any collection.
+ */
+export async function deletePersonalWords(userId: string, ids: string[]) {
+  if (!isValidUserId(userId) || !ids.length) return 0;
+
+  const cleanIds = Array.from(new Set(ids.filter((id) => typeof id === "string" && id)));
+  if (!cleanIds.length) return 0;
+
+  try {
+    const docs = (await findUserWords(userId, cleanIds)) as unknown as Word[];
+    if (!docs.length) return 0;
+
+    const ownedIds = docs.map((doc) => doc.id);
+    await Promise.all([
+      deleteUserWords(userId, ownedIds),
+      UserProgressModel.deleteMany({ userId, wordId: { $in: ownedIds } }),
+      UserDeckModel.updateMany(
+        { userId, wordIds: { $in: ownedIds } },
+        { $pull: { wordIds: { $in: ownedIds } } } as never
+      ),
+    ]);
+
+    await forgetUploadedAssets(
+      docs.map((doc) => ({ userId, imageUrl: doc.imageUrl }))
+    );
+    invalidateWordCaches(userId);
+    return ownedIds.length;
+  } catch (error) {
+    console.error("[lexio] personal word batch delete failed:", error);
+    // Let the deck delete fail too: retrying must not leave ghost rows behind.
+    throw error;
+  }
 }
 
 export async function countWords(userId?: string) {

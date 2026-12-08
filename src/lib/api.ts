@@ -1109,6 +1109,9 @@ export async function deleteDeck(id: string): Promise<void> {
   if (!response.ok) throw new Error("Could not delete deck");
   forget("decks");
   forget(`deck:${id}`);
+  // Deleting a deck also removes the custom words that only it held, so the
+  // vocabulary pages and their stats must not keep serving the old snapshot.
+  invalidateWordData();
 }
 
 export async function updateDeckWords(

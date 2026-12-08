@@ -96,6 +96,15 @@ export async function deleteUserWord(userId: string, id: string) {
   return result.deletedCount > 0;
 }
 
+/** One round trip for a batch the caller has already scoped to its owner. */
+export async function deleteUserWords(userId: string, ids: string[]) {
+  if (!isValidUserId(userId) || !ids.length) return 0;
+  const collection = await userWords();
+  if (!collection) return 0;
+  const result = await collection.deleteMany({ userId, id: { $in: ids } });
+  return result.deletedCount;
+}
+
 export async function countUserWords(userId: string, filter: Record<string, unknown> = {}) {
   if (!isValidUserId(userId)) return 0;
   const collection = await userWords();

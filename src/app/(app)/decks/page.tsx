@@ -1322,7 +1322,7 @@ export default function DecksPage() {
         {deckToDelete && (
           <div className="space-y-4">
             <p className="text-sm font-medium leading-relaxed text-muted">
-              Bạn có chắc chắn muốn xóa bộ sưu tập này không? Toàn bộ danh sách từ trong bộ sưu tập sẽ bị xóa. Hành động này không thể hoàn tác.
+              Bạn có chắc chắn muốn xóa bộ sưu tập này không? Các từ cá nhân chỉ thuộc bộ sưu tập này sẽ bị xóa khỏi tài khoản, kèm tiến độ học của chúng. Từ điển hệ thống và từ còn thuộc bộ sưu tập khác sẽ được giữ lại. Hành động này không thể hoàn tác.
             </p>
             <div className="rounded-2xl border border-line bg-cream p-4">
               <div className="flex items-center gap-2.5">

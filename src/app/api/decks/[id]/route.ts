@@ -54,8 +54,13 @@ export async function DELETE(
   if (!user) return unauthorized();
 
   const { id } = await params;
-  const success = await deleteUserDeck(user.id, id);
-  if (!success) return Response.json({ error: "Deck not found" }, { status: 404 });
+  try {
+    const success = await deleteUserDeck(user.id, id);
+    if (!success) return Response.json({ error: "Deck not found" }, { status: 404 });
 
-  return Response.json({ success: true });
+    return Response.json({ success: true });
+  } catch (error) {
+    console.error("[lexio] deck delete failed:", error);
+    return Response.json({ error: "Failed to delete deck" }, { status: 500 });
+  }
 }

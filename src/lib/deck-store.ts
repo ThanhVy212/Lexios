@@ -3,6 +3,7 @@ import { connectDB, isDbConfigured } from "@/lib/db";
 import { parseDeckCreate, parseDeckPatch, parseDeckWordIds } from "@/lib/deck-input";
 import { UserDeckModel } from "@/lib/models/UserDeck";
 import { WordModel } from "@/lib/models/Word";
+import { deletePersonalWords } from "@/lib/server-words";
 import { ensureUserWordsCollection, findUserWords, insertUserWord, isValidUserId } from "@/lib/user-words";
 import type { Level, UserDeck, Word, WordType } from "@/lib/types";
 
@@ -136,6 +137,32 @@ export async function updateUserDeck(
 export async function deleteUserDeck(userId: string, deckId: string): Promise<boolean> {
   if (!isDbConfigured() || !isValidUserId(userId)) return false;
   await connectDB();
+
+  const deck = (await UserDeckModel.findOne(
+    { userId, id: deckId },
+    { wordIds: 1 }
+  ).lean()) as { wordIds?: string[] } | null;
+  if (!deck) return false;
+
+  // Personal words are created from inside a deck. When this deck is the last
+  // one holding a custom word, delete the word (and its progress) with the deck
+  // instead of leaving an unreachable row behind. A word still used by another
+  // deck is kept so that deck keeps working.
+  const wordIds = deck.wordIds ?? [];
+  if (wordIds.length) {
+    const personal = (await findUserWords(userId, wordIds)) as unknown as Word[];
+    if (personal.length) {
+      const personalIds = personal.map((word) => word.id);
+      const otherDecks = (await UserDeckModel.find(
+        { userId, id: { $ne: deckId }, wordIds: { $in: personalIds } },
+        { wordIds: 1 }
+      ).lean()) as Array<{ wordIds?: string[] }>;
+      const shared = new Set(otherDecks.flatMap((other) => other.wordIds ?? []));
+      const orphanIds = personalIds.filter((id) => !shared.has(id));
+      if (orphanIds.length) await deletePersonalWords(userId, orphanIds);
+    }
+  }
+
   const res = await UserDeckModel.deleteOne({ userId, id: deckId });
   return (res.deletedCount ?? 0) > 0;
 }
