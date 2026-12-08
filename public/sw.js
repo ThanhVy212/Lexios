@@ -6,7 +6,7 @@
  * removes every older bucket.
  */
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const PRECACHE = `lexio-precache-${CACHE_VERSION}`;
 const RUNTIME = `lexio-runtime-${CACHE_VERSION}`;
 // Shared with the page downloader; not version-suffixed so a worker update
@@ -240,13 +240,22 @@ async function handle(request) {
     return fetch(request);
   }
 
-  if (request.mode === "navigate") return navigation(request);
-
   // Pronunciation clips are immutable for a word/voice pair, so the cached
   // clip is always the right one and works with no connection.
   if (url.origin === self.location.origin && url.pathname === "/api/tts") {
     return cacheFirst(request, MEDIA);
   }
+
+  // API routes answer with redirects (Google OAuth starts and returns through
+  // /api/auth/*). A navigation request is fetched with `redirect: "manual"`, so
+  // the worker only sees an opaque redirect: it cannot follow it and must not
+  // answer with the cached app shell. API responses also carry account data,
+  // so they are never stored in a shared Cache Storage bucket.
+  if (url.origin === self.location.origin && url.pathname.startsWith("/api/")) {
+    return fetch(request);
+  }
+
+  if (request.mode === "navigate") return navigation(request);
 
   // Next.js client navigations fetch the RSC payload; keep the last copy so a
   // route still opens when the tab changes page offline.
@@ -260,12 +269,6 @@ async function handle(request) {
 
   if (request.destination === "image") {
     return networkFirstImage(request, MEDIA);
-  }
-
-  // Other /api calls carry account data and fall back through IndexedDB in the
-  // page itself; never store them in a shared Cache Storage bucket.
-  if (url.origin === self.location.origin && url.pathname.startsWith("/api/")) {
-    return fetch(request);
   }
 
   return fetch(request);
