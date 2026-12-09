@@ -47,6 +47,11 @@ export interface WordProgress {
   timesCorrect: number;
   timesWrong: number;
   lastResult?: "correct" | "wrong";
+  /**
+   * After a wrong answer the word drops one round. This remembers the round it
+   * fell from, so a correct answer puts it back on a short 1-hour check.
+   */
+  recoveryStep?: number;
   /** Cached metadata so dashboards do not need to re-fetch every learned word. */
   level?: Level;
   topic?: string;

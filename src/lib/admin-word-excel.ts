@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { LEVEL_ORDER, TOPIC_KEYS } from "@/data/topics";
-import type { AdminWord, Level, Word, WordType } from "@/lib/types";
+import type { AdminWord, Level, PosClass, Word, WordType } from "@/lib/types";
+import { classifyImportedWord } from "@/lib/word-classify";
 
 /**
  * The spreadsheet bridge for the word manager: one workbook format serves both
@@ -34,7 +35,6 @@ const COLUMNS: Array<{ key: string; header: string; width: number; aliases: stri
 ];
 
 const LEVELS = new Set<string>(LEVEL_ORDER);
-const TYPES = new Set<WordType>(["word", "phrase", "idiom", "phrasal-verb"]);
 const TOPICS = new Set<string>(TOPIC_KEYS);
 
 export interface WordImportRow {
@@ -52,6 +52,7 @@ export interface WordImportRow {
   topic: string;
   partOfSpeech: string;
   type: WordType;
+  posClass: PosClass;
   imageUrl: string;
   synonyms: string[];
   antonyms: string[];
@@ -209,12 +210,11 @@ export async function parseWordWorkbook(buffer: Buffer): Promise<WordImportParse
     const level: Level = LEVELS.has(rawLevel) ? (rawLevel as Level) : "B1";
     const rawTopic = (values.topic ?? "").trim().toLowerCase();
     const topic = TOPICS.has(rawTopic) ? rawTopic : "general";
-    const rawType = (values.type ?? "").trim().toLowerCase() as WordType;
-    const type: WordType = TYPES.has(rawType)
-      ? rawType
-      : word.includes(" ")
-        ? "phrase"
-        : "word";
+    const { type, posClass } = classifyImportedWord({
+      word,
+      partOfSpeech: values.partOfSpeech,
+      type: values.type,
+    });
 
     rows.push({
       row: rowNumber,
@@ -230,6 +230,7 @@ export async function parseWordWorkbook(buffer: Buffer): Promise<WordImportParse
       topic,
       partOfSpeech: values.partOfSpeech || "noun",
       type,
+      posClass,
       imageUrl: values.imageUrl ?? "",
       synonyms: splitList(values.synonyms ?? ""),
       antonyms: splitList(values.antonyms ?? ""),

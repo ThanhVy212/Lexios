@@ -31,6 +31,7 @@ import {
   GOLDEN_STEPS,
   filterReviewStep,
   getReviewTiming,
+  isTypingDirection,
   reviewDirection,
   reviewRounds,
   reviewStep,
@@ -341,7 +342,7 @@ function ReviewInner() {
       ...prev,
       {
         id: `${active.word.id}-${Date.now()}`,
-        promptType: "audio",
+        promptType: active.direction === "meaning-retype" ? "text" : "audio",
         promptText: active.word.meaning,
         audioWord: active.word.word,
         audioUs: active.word.audioUs,
@@ -375,10 +376,11 @@ function ReviewInner() {
   }, [result]);
 
   // New cards speak the word automatically, matching the Learn flow. The
-  // meaning → word round stays silent until it is answered so the audio does
-  // not give the answer away.
+  // meaning-first rounds (choose the word, and the round-5 spelling test) stay
+  // silent until answered so the audio does not give the answer away.
   useEffect(() => {
-    if (mode !== "quiz" || !current || current.direction === "meaning-word") return;
+    if (mode !== "quiz" || !current) return;
+    if (current.direction === "meaning-word" || current.direction === "meaning-retype") return;
     pronounceWord(current.word.word, {
       audioUs: current.word.audioUs,
       audioUk: current.word.audioUk,
@@ -439,7 +441,7 @@ function ReviewInner() {
         nextQuestion();
         return;
       }
-      if (currentRef.current?.direction === "retype") return;
+      if (currentRef.current && isTypingDirection(currentRef.current.direction)) return;
       const position = Number(event.key);
       if (position >= 1 && position <= 4) {
         const option = currentRef.current?.options[position - 1];
@@ -532,20 +534,26 @@ function ReviewInner() {
               </div>
             )}
 
-            {current.direction === "retype" && (
+            {isTypingDirection(current.direction) && (
               <div className="text-center">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">{t("learn.stepRetype")}</p>
+                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">
+                  {current.direction === "meaning-retype" ? t("review.writeWord") : t("learn.stepRetype")}
+                </p>
                 <h1 className="mt-2 font-display text-2xl font-extrabold leading-snug text-ink sm:text-3xl">
                   {current.word.meaning}
                 </h1>
                 <p className="mt-1.5 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
-                <div className="mt-3 flex flex-wrap justify-center items-center gap-2">
-                  <AudioButton word={current.word} label={t("learn.listenBeforeTyping")} />
-                  <AudioButton word={current.word} slow label={t("common.slow")} />
-                  <span className="text-xs font-extrabold text-muted">
-                    {t("learn.charCount", { count: spellingLength(current.word.word) })}
-                  </span>
-                </div>
+                {/* Round 5 stays a pure meaning prompt like the meaning quiz:
+                    no audio and no length hint before the learner answers. */}
+                {current.direction === "retype" && (
+                  <div className="mt-3 flex flex-wrap justify-center items-center gap-2">
+                    <AudioButton word={current.word} label={t("learn.listenBeforeTyping")} />
+                    <AudioButton word={current.word} slow label={t("common.slow")} />
+                    <span className="text-xs font-extrabold text-muted">
+                      {t("learn.charCount", { count: spellingLength(current.word.word) })}
+                    </span>
+                  </div>
+                )}
                 <div className="mt-5">
                   <CharInput
                     value={typed}
@@ -585,7 +593,7 @@ function ReviewInner() {
               </div>
             )}
 
-            {current.direction !== "retype" && (
+            {!isTypingDirection(current.direction) && (
               <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
                 {current.options.map((option, position) => {
                   const isSelected = selected === option;
@@ -647,13 +655,13 @@ function ReviewInner() {
                 ? current.step >= 5
                   ? t("review.answerMastered")
                   : t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
-                : current.direction === "retype"
+                : isTypingDirection(current.direction)
                   ? t("learn.retypeWrong", { answer: selected || typed, word: current.word.word })
                   : t("review.answerWrong", { answer: current.answer })}
             </span>
             {/* Retype cards already have their own Continue button under the
                 input, so the feedback panel stays informational there. */}
-            {current.direction !== "retype" && (
+            {!isTypingDirection(current.direction) && (
               <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
                 {t("learn.continueNext")} <ArrowRight size={14} />
               </Button>

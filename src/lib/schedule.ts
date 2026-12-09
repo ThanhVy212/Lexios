@@ -46,6 +46,11 @@ export function nextReviewForStep(step: number, from = new Date()) {
   return addDays(from, info.delayMinutes / (60 * 24)).toISOString();
 }
 
+/** A demoted word is retried after 20 minutes, at the level it fell to. */
+const DEMOTED_RETRY_MINUTES = 20;
+/** Passing the demoted level restores the old level, checked again after 1 hour. */
+const RESTORE_RETRY_MINUTES = 60;
+
 export interface WordMeta {
   level?: WordProgress["level"];
   topic?: string;
@@ -67,6 +72,17 @@ export function newWordProgress(wordId: string, now = new Date(), meta: WordMeta
   };
 }
 
+/**
+ * Applies one answer to the schedule.
+ *
+ * A correct answer advances normally, except when the word is climbing back
+ * from a mistake: passing the demoted level restores the level it fell from and
+ * schedules a short 1-hour confirmation instead of the full interval (a round-5
+ * word would otherwise wait a month again).
+ *
+ * A wrong answer only drops one level, never all the way to round 1, and the
+ * demoted level comes back after 20 minutes.
+ */
 export function reviewWordProgress(
   progress: WordProgress,
   correct: boolean,
@@ -74,6 +90,22 @@ export function reviewWordProgress(
   meta: WordMeta = {}
 ): WordProgress {
   if (correct) {
+    const restore = progress.recoveryStep;
+
+    if (restore && restore > progress.step) {
+      return {
+        ...progress,
+        ...meta,
+        step: Math.min(5, restore),
+        mastered: false,
+        lastReviewedAt: now.toISOString(),
+        nextReviewAt: addMinutes(now, RESTORE_RETRY_MINUTES).toISOString(),
+        timesCorrect: progress.timesCorrect + 1,
+        lastResult: "correct",
+        recoveryStep: undefined,
+      };
+    }
+
     const isFinal = progress.step >= 5;
     return {
       ...progress,
@@ -84,18 +116,24 @@ export function reviewWordProgress(
       nextReviewAt: isFinal ? "" : nextReviewForStep(progress.step + 1, now),
       timesCorrect: progress.timesCorrect + 1,
       lastResult: "correct",
+      recoveryStep: undefined,
     };
   }
 
+  const dropped = progress.step > 1;
   return {
     ...progress,
     ...meta,
-    step: 1,
+    step: dropped ? progress.step - 1 : 1,
     mastered: false,
     lastReviewedAt: now.toISOString(),
-    nextReviewAt: nextReviewForStep(1, now),
+    nextReviewAt: addMinutes(now, DEMOTED_RETRY_MINUTES).toISOString(),
     timesWrong: progress.timesWrong + 1,
     lastResult: "wrong",
+    // Remember the level the word fell from so the next correct answer can
+    // restore it with the short confirmation. At round 1 there is nowhere to
+    // fall, so any previous recovery target is kept.
+    recoveryStep: dropped ? progress.step : progress.recoveryStep,
   };
 }
 
@@ -137,14 +175,31 @@ export function reviewStep(record: Pick<WordProgress, "step">) {
   return Math.max(1, Math.min(5, record.step));
 }
 
-/** Exercise format used by the review quiz. */
-export type ReviewDirection = "word-meaning" | "meaning-word" | "listen" | "retype";
+/**
+ * Exercise format used by the review quiz.
+ *
+ * `retype` is listen → copy the word. `meaning-retype` is the harder final
+ * check: the prompt is only the meaning, so the learner has to produce the
+ * spelling from memory instead of echoing what the audio just said.
+ */
+export type ReviewDirection =
+  | "word-meaning"
+  | "meaning-word"
+  | "listen"
+  | "retype"
+  | "meaning-retype";
+
+/** Typing directions render the spelling grid instead of multiple choice. */
+export function isTypingDirection(direction: ReviewDirection) {
+  return direction === "retype" || direction === "meaning-retype";
+}
 
 /**
  * Each milestone has a fixed exercise format:
  * - Round 1: hear the word and choose it.
  * - Rounds 2–3: recall either word → meaning or meaning → word.
- * - Rounds 4–5: retype the word from its meaning.
+ * - Round 4: listen and retype the word.
+ * - Round 5: read the meaning and retype the word without hearing it first.
  *
  * The random source is injectable so the mapping stays easy to test.
  */
@@ -152,7 +207,7 @@ export function reviewDirection(step: number, random: () => number = Math.random
   const bucket = reviewStep({ step });
   if (bucket === 1) return "listen";
   if (bucket <= 3) return random() < 0.5 ? "word-meaning" : "meaning-word";
-  return "retype";
+  return bucket === 4 ? "retype" : "meaning-retype";
 }
 
 export interface ReviewRounds {

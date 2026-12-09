@@ -4,6 +4,10 @@ import { buildSecurityHeaders, serviceWorkerContentSecurityPolicy } from "./src/
 const nextConfig: NextConfig = {
   // Local builds go to .build, but Vercel reads the default .next directory.
   distDir: process.env.VERCEL ? ".next" : ".build",
+  // Pin the workspace root to this app. The parent folder (the Windows user
+  // directory) holds a stray package-lock.json, which Next would otherwise
+  // report as an ignored lockfile on every dev start.
+  outputFileTracingRoot: process.cwd(),
   // Do not advertise the framework version in every response.
   poweredByHeader: false,
   webpack(config) {

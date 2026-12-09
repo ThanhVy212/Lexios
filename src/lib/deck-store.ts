@@ -4,8 +4,15 @@ import { parseDeckCreate, parseDeckPatch, parseDeckWordIds } from "@/lib/deck-in
 import { UserDeckModel } from "@/lib/models/UserDeck";
 import { WordModel } from "@/lib/models/Word";
 import { deletePersonalWords } from "@/lib/server-words";
-import { ensureUserWordsCollection, findUserWords, insertUserWord, isValidUserId } from "@/lib/user-words";
-import type { Level, UserDeck, Word, WordType } from "@/lib/types";
+import {
+  ensureUserWordsCollection,
+  findUserWords,
+  insertUserWord,
+  isValidUserId,
+  updateUserWord,
+} from "@/lib/user-words";
+import type { Level, PosClass, UserDeck, Word, WordType } from "@/lib/types";
+import { classifyImportedWord } from "@/lib/word-classify";
 
 export interface CreateDeckInput {
   name: string;
@@ -308,6 +315,9 @@ export interface ImportWordRow {
   level?: Level;
   topic?: string;
   partOfSpeech?: string;
+  /** Parsed from a dedicated type column, or inferred from the POS label. */
+  type?: WordType;
+  posClass?: PosClass;
 }
 
 export interface DeckImportResult {
@@ -338,7 +348,8 @@ const HEADER_ALIASES = {
   example: ["example", "examples", "ví dụ", "vi du", "example sentence"],
   exampleTranslation: ["exampletranslation", "example translation", "dịch ví dụ", "dich vi du"],
   topic: ["topic", "chủ đề", "chu de"],
-  partOfSpeech: ["part of speech", "partofspeech", "pos", "từ loại", "tu loai", "word type"],
+  partOfSpeech: ["part of speech", "partofspeech", "pos", "từ loại", "tu loai"],
+  type: ["type", "word type", "wordtype", "loại từ", "loai tu"],
   level: ["level", "cấp độ", "cap do"],
 } as const;
 
@@ -431,15 +442,21 @@ export function parseTextRows(content: string): ImportWordRow[] {
   if (!hasHeader) {
     // Positional layout: word, meaning, phonetics, definition, example
     return records
-      .map((cells) => ({
-        word: cells[0] ?? "",
-        meaning: cells[1] ?? "",
-        phoneticUs: cells[2] ?? "",
-        definition: cells[3] ?? "",
-        example: cells[4] ?? "",
-        level: "B1" as Level,
-        topic: "general",
-      }))
+      .map((cells) => {
+        const word = cells[0] ?? "";
+        const { type, posClass } = classifyImportedWord({ word });
+        return {
+          word,
+          meaning: cells[1] ?? "",
+          phoneticUs: cells[2] ?? "",
+          definition: cells[3] ?? "",
+          example: cells[4] ?? "",
+          level: "B1" as Level,
+          topic: "general",
+          type,
+          posClass,
+        };
+      })
       .filter((row) => row.word && row.meaning);
   }
 
@@ -460,6 +477,7 @@ export function parseTextRows(content: string): ImportWordRow[] {
   const phoneticIndex = takeIndex(HEADER_ALIASES.phonetic);
   const topicIndex = takeIndex(HEADER_ALIASES.topic);
   const partOfSpeechIndex = takeIndex(HEADER_ALIASES.partOfSpeech);
+  const typeIndex = takeIndex(HEADER_ALIASES.type);
   const levelIndex = takeIndex(HEADER_ALIASES.level);
 
   const at = (cells: string[], index: number) => (index >= 0 ? cells[index] ?? "" : "");
@@ -471,6 +489,12 @@ export function parseTextRows(content: string): ImportWordRow[] {
     if (!word || !meaning) continue;
 
     const level = at(cells, levelIndex).toUpperCase();
+    const partOfSpeech = at(cells, partOfSpeechIndex) || undefined;
+    const { type, posClass } = classifyImportedWord({
+      word,
+      partOfSpeech,
+      type: at(cells, typeIndex) || undefined,
+    });
     rows.push({
       word,
       meaning,
@@ -481,7 +505,9 @@ export function parseTextRows(content: string): ImportWordRow[] {
       exampleTranslation: at(cells, exampleTranslationIndex),
       level: /^[ABC][12]$/.test(level) ? (level as Level) : "B1",
       topic: at(cells, topicIndex) || "general",
-      partOfSpeech: at(cells, partOfSpeechIndex) || undefined,
+      partOfSpeech,
+      type,
+      posClass,
     });
   }
 
@@ -518,6 +544,7 @@ export async function parseExcelRows(buffer: Buffer): Promise<ImportWordRow[]> {
   const phoneticCol = takeCol(HEADER_ALIASES.phonetic);
   const topicCol = takeCol(HEADER_ALIASES.topic);
   const partOfSpeechCol = takeCol(HEADER_ALIASES.partOfSpeech);
+  const typeCol = takeCol(HEADER_ALIASES.type);
   const levelCol = takeCol(HEADER_ALIASES.level);
 
   const getVal = (row: ExcelJS.Row, col: number) => {
@@ -534,6 +561,12 @@ export async function parseExcelRows(buffer: Buffer): Promise<ImportWordRow[]> {
     if (!word || !meaning) return;
 
     const level = getVal(row, levelCol).toUpperCase();
+    const partOfSpeech = getVal(row, partOfSpeechCol) || undefined;
+    const { type, posClass } = classifyImportedWord({
+      word,
+      partOfSpeech,
+      type: getVal(row, typeCol) || undefined,
+    });
     rows.push({
       word,
       meaning,
@@ -544,7 +577,9 @@ export async function parseExcelRows(buffer: Buffer): Promise<ImportWordRow[]> {
       exampleTranslation: getVal(row, exampleTranslationCol),
       level: /^[ABC][12]$/.test(level) ? (level as Level) : "B1",
       topic: getVal(row, topicCol) || "general",
-      partOfSpeech: getVal(row, partOfSpeechCol) || undefined,
+      partOfSpeech,
+      type,
+      posClass,
     });
   });
 
@@ -574,13 +609,43 @@ export async function importRowsIntoDeck(
 
       // Check if user already added this word to their personal collection
       let wordId: string | null = null;
+      let existingUserWord: Word | null = null;
       if (userWordCollection) {
-        const existingUserWord = await userWordCollection.findOne({
+        const found = await userWordCollection.findOne({
           userId,
           word: new RegExp(`^${escapedWord}$`, "i"),
         });
-        if (existingUserWord) {
-          wordId = (existingUserWord as unknown as Word).id;
+        if (found) {
+          existingUserWord = found as unknown as Word;
+          wordId = existingUserWord.id;
+        }
+      }
+
+      if (existingUserWord) {
+        // Imports made before the classifier landed stored every row as
+        // `type: "word"` and left posClass empty. Re-importing the file repairs
+        // that classification without touching fields the learner may have
+        // edited by hand.
+        const patch: Partial<Word> = {};
+        if (
+          row.type &&
+          row.type !== "word" &&
+          (!existingUserWord.type || existingUserWord.type === "word")
+        ) {
+          patch.type = row.type;
+        }
+        if (
+          row.posClass &&
+          row.posClass !== "other" &&
+          (!existingUserWord.posClass || existingUserWord.posClass === "other")
+        ) {
+          patch.posClass = row.posClass;
+        }
+        if (row.partOfSpeech && !existingUserWord.partOfSpeech) {
+          patch.partOfSpeech = row.partOfSpeech;
+        }
+        if (Object.keys(patch).length) {
+          await updateUserWord(userId, existingUserWord.id, patch);
         }
       }
 
@@ -603,7 +668,11 @@ export async function importRowsIntoDeck(
           level: (row.level || dictWord?.level || "B1") as Word["level"],
           topic: row.topic || dictWord?.topic || "general",
           partOfSpeech: row.partOfSpeech || dictWord?.partOfSpeech || "word",
-          type: "word" as WordType,
+          posClass: row.posClass ?? dictWord?.posClass,
+          type:
+            row.type ??
+            dictWord?.type ??
+            (cleanWord.includes(" ") ? ("phrase" as WordType) : ("word" as WordType)),
           imageUrl: dictWord?.imageUrl || "",
           imageCredit: dictWord?.imageCredit || "",
           audioUs: dictWord?.audioUs || "",

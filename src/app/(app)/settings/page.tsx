@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { AchievementShowcase, rarityVars, useAchievements } from "@/components/achievements";
+import { AppleLogo } from "@/components/BrandIcons";
 import OfflineDataCard from "@/components/OfflineDataCard";
 import { Skeleton } from "@/components/skeletons";
 import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
@@ -713,8 +714,16 @@ export default function SettingsPage() {
                   })}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-extrabold text-white/80">
-            <Languages size={13} /> {LANGUAGE_LABELS[language]}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/download"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-extrabold text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            >
+              <AppleLogo size={13} /> {t("download.cta")}
+            </Link>
+            <div className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-extrabold text-white/80">
+              <Languages size={13} /> {LANGUAGE_LABELS[language]}
+            </div>
           </div>
         </div>
       </Card>

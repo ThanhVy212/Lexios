@@ -13,6 +13,8 @@ const UserProgressSchema = new Schema(
     timesCorrect: { type: Number, default: 0 },
     timesWrong: { type: Number, default: 0 },
     lastResult: { type: String, enum: ["correct", "wrong"], default: "correct" },
+    /** Level the word fell from after a wrong answer; cleared once restored. */
+    recoveryStep: { type: Number, default: 0, min: 0, max: 5 },
     /** Cached word metadata so dashboards never re-fetch every learned word. */
     level: { type: String, default: "" },
     topic: { type: String, default: "" },

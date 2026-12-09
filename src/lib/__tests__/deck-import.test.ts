@@ -17,6 +17,8 @@ describe("parseTextRows", () => {
       word: "private tuition",
       meaning: "việc học thêm, dạy kèm",
       partOfSpeech: "Cụm danh từ",
+      type: "phrase",
+      posClass: "noun",
       definition: "danh từ không đếm được; pay for + private tuition",
       topic: "Education & Learning",
       phoneticUs: "ˌpraɪvət tjuˈɪʃn",
@@ -90,9 +92,54 @@ describe("parseTextRows", () => {
       word: "boarding school",
       meaning: "trường nội trú",
       partOfSpeech: "Cụm danh từ",
+      type: "phrase",
+      posClass: "noun",
       definition: "danh từ đếm được; send sb to + a boarding school",
       topic: "Education & Learning",
       phoneticUs: "ˈbɔːdɪŋ skuːl",
     });
+  });
+});
+
+describe("import classification", () => {
+  it("maps Vietnamese part-of-speech labels to the app's type and posClass", () => {
+    const csv = [
+      '"Term","Definition","Part of speech"',
+      '"higher education","giáo dục đại học","Cụm danh từ"',
+      '"curriculum","chương trình học","Danh từ"',
+      '"major in","chuyên ngành","Cụm động từ"',
+      '"hit the books","học hành chăm chỉ","Thành ngữ"',
+      '"access to","quyền tiếp cận","Cụm giới từ"',
+    ].join("\n");
+
+    const rows = parseTextRows(csv);
+
+    expect(rows.map((row) => ({ word: row.word, type: row.type, posClass: row.posClass }))).toEqual([
+      { word: "higher education", type: "phrase", posClass: "noun" },
+      { word: "curriculum", type: "word", posClass: "noun" },
+      { word: "major in", type: "phrasal-verb", posClass: "verb" },
+      { word: "hit the books", type: "idiom", posClass: "other" },
+      { word: "access to", type: "phrase", posClass: "other" },
+    ]);
+  });
+
+  it("honours an explicit Type column in English or Vietnamese", () => {
+    const csv = [
+      '"Word","Meaning","Part of speech","Type"',
+      '"give up","từ bỏ","Động từ","phrasal verb"',
+      '"look after","chăm sóc","Cụm động từ","Cụm động từ"',
+      '"all ears","chăm chú lắng nghe","Tính từ","thành ngữ"',
+    ].join("\n");
+
+    const rows = parseTextRows(csv);
+
+    expect(rows.map((row) => row.type)).toEqual(["phrasal-verb", "phrasal-verb", "idiom"]);
+  });
+
+  it("infers a multi-word phrase when no part-of-speech column exists", () => {
+    const rows = parseTextRows('"Word","Meaning"\n"higher education","giáo dục đại học"\n"give up","từ bỏ"');
+
+    expect(rows[0]).toMatchObject({ type: "phrase", posClass: "other" });
+    expect(rows[1]).toMatchObject({ type: "phrasal-verb", posClass: "other" });
   });
 });

@@ -31,6 +31,7 @@ interface StoredProgress {
   timesCorrect?: number;
   timesWrong?: number;
   lastResult?: "correct" | "wrong";
+  recoveryStep?: number;
   level?: string;
   topic?: string;
   word?: string;
@@ -69,6 +70,7 @@ function toWordProgress(record: StoredProgress): WordProgress {
     timesCorrect: record.timesCorrect ?? 0,
     timesWrong: record.timesWrong ?? 0,
     lastResult: record.lastResult ?? "correct",
+    recoveryStep: record.recoveryStep || undefined,
     level: (record.level || undefined) as WordProgress["level"],
     topic: record.topic || undefined,
     word: record.word || undefined,
@@ -305,10 +307,12 @@ export async function reviewWordForUser(
         timesCorrect: updated.timesCorrect,
         timesWrong: updated.timesWrong,
         lastResult: updated.lastResult,
+        ...(updated.recoveryStep ? { recoveryStep: updated.recoveryStep } : {}),
         ...(updated.level ? { level: updated.level } : {}),
         ...(updated.topic ? { topic: updated.topic } : {}),
         ...(updated.word ? { word: updated.word } : {}),
       },
+      ...(updated.recoveryStep ? {} : { $unset: { recoveryStep: 1 } }),
     }
   );
   await incrementLog(

@@ -723,7 +723,7 @@ export default function DecksPage() {
                         </div>
                       </div>
                       {word.example && (
-                        <p className="line-clamp-1 border-t border-line/70 bg-cream/40 px-3 py-2 text-xs font-medium italic text-muted">
+                        <p className="truncate border-t border-line/70 bg-cream/40 px-3 py-2 text-xs font-medium italic text-muted">
                           “{word.example}”
                         </p>
                       )}

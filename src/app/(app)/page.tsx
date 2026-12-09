@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { AppleLogo } from "@/components/BrandIcons";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { RecentWordGridSkeleton, Skeleton } from "@/components/skeletons";
 import {
@@ -147,12 +146,7 @@ export default function HomePage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-muted">{t("home.lede")}</p>
         </div>
-        {/* Install entry point: iPhone/iPad users land on the guide page. */}
-        <Link href="/download" className="shrink-0">
-          <Button variant="outline" size="md">
-            <AppleLogo size={15} /> {t("download.cta")}
-          </Button>
-        </Link>
+        {/* The iOS install entry point lives in Settings, next to the language. */}
       </header>
 
       {/* Today's plan — dark card with the goal split on the right */}
