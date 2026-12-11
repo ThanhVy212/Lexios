@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   CharInput,
+  ConfirmDialog,
   LevelBadge,
   ProgressBar,
   Spinner,
@@ -60,6 +61,8 @@ import {
 } from "@/lib/utils";
 import CompletionScreen from "@/components/CompletionScreen";
 import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
+import WordNote from "@/components/WordNote";
+import { useWordNotes } from "@/lib/word-notes";
 
 type Direction = ReviewDirection;
 
@@ -94,6 +97,8 @@ function ReviewInner() {
   const { progress, reviewWord } = useProgress();
   const { user } = useAuth();
   const searchParams = useSearchParams();
+  const { noteFor, saveNote } = useWordNotes(user?.id ?? "");
+  const [noteEditing, setNoteEditing] = useState(false);
 
   const linkDeck = searchParams.get("deck");
   const [selectedDeckId, setSelectedDeckId] = useState<string>(linkDeck || "all");
@@ -115,6 +120,8 @@ function ReviewInner() {
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [reviewHistory, setReviewHistory] = useState<GameQuestionReviewItem[]>([]);
   const [starting, setStarting] = useState(false);
+  /** The back button asks before leaving a live quiz. */
+  const [exitConfirm, setExitConfirm] = useState(false);
   const currentRef = useRef<Question | undefined>(undefined);
   const resultRef = useRef<"" | "correct" | "wrong">("");
   const sessionStartRef = useRef(0);
@@ -392,7 +399,9 @@ function ReviewInner() {
   // - If correct: wait until pronunciation finishes (plus a buffer) before auto-advancing.
   // - If wrong: pronounce the word so the user hears it, but keep the card open for review.
   useEffect(() => {
-    if (mode !== "quiz" || !current || result !== "correct") return;
+    // Pause the auto-advance while the leave confirmation is on screen, so the
+    // quiz cannot move to another question behind the dialog.
+    if (mode !== "quiz" || !current || result !== "correct" || exitConfirm || noteEditing) return;
 
     let cancelled = false;
 
@@ -411,7 +420,7 @@ function ReviewInner() {
     return () => {
       cancelled = true;
     };
-  }, [mode, current, result, settings.accent, settings.rate, nextQuestion]);
+  }, [exitConfirm, mode, current, noteEditing, result, settings.accent, settings.rate, nextQuestion]);
 
   useEffect(() => {
     if (mode !== "quiz" || !current || result !== "wrong") return;
@@ -432,6 +441,8 @@ function ReviewInner() {
   useEffect(() => {
     if (mode !== "quiz") return;
     const onKeyDown = (event: KeyboardEvent) => {
+      // The confirmation dialog owns the keyboard until it is answered.
+      if (exitConfirm) return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (event.key === "Enter" && resultRef.current) {
         // CharInput submits its own Enter; letting the window handler run too
@@ -450,7 +461,7 @@ function ReviewInner() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [answer, mode, nextQuestion]);
+  }, [answer, exitConfirm, mode, nextQuestion]);
 
   const accuracy = score.correct + score.wrong ? Math.round((score.correct / (score.correct + score.wrong)) * 100) : 0;
 
@@ -458,7 +469,7 @@ function ReviewInner() {
     return (
       <div className="mx-auto max-w-3xl space-y-3 sm:space-y-4">
         <div className="sticky top-0 z-30 -mx-1 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-1 py-2 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
-          <button onClick={() => setMode("overview")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-extrabold text-muted shadow-sm hover:text-ink">
+          <button onClick={() => setExitConfirm(true)} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-extrabold text-muted shadow-sm hover:text-ink">
             <ArrowRight size={14} className="rotate-180" /> {t("common.back")}
           </button>
           <div className="flex items-center gap-1.5 text-xs font-extrabold sm:gap-2">
@@ -642,6 +653,17 @@ function ReviewInner() {
                 )}
               </div>
             )}
+
+            {result && (
+              <WordNote
+                key={current.word.id}
+                note={noteFor(current.word.id)}
+                onSave={(value) => saveNote(current.word.id, value)}
+                onEditingChange={setNoteEditing}
+                showEmpty={result === "wrong"}
+                className="mt-4"
+              />
+            )}
           </div>
         </Card>
 
@@ -668,6 +690,21 @@ function ReviewInner() {
             )}
           </div>
         )}
+
+        <ConfirmDialog
+          open={exitConfirm}
+          title={t("review.exitTitle")}
+          description={t("review.exitDesc")}
+          primaryAction={{ label: t("common.continue"), onClick: () => setExitConfirm(false) }}
+          secondaryAction={{
+            label: t("common.exit"),
+            onClick: () => {
+              setExitConfirm(false);
+              setMode("overview");
+            },
+          }}
+          onDismiss={() => setExitConfirm(false)}
+        />
       </div>
     );
   }

@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useAchievements } from "@/components/achievements";
 import { useProgress, useSettings } from "@/components/providers";
-import { Badge, Button, Card, CharInput, LoadingScreen, ProgressBar, SpeakButton } from "@/components/ui";
+import { Badge, Button, Card, CharInput, ConfirmDialog, LoadingScreen, ProgressBar, SpeakButton } from "@/components/ui";
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
@@ -118,6 +118,13 @@ function useNextOnEnter(active: boolean, onNext: () => void) {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Enter" || event.repeat) return;
+      // A confirmation dialog owns the keyboard while it is open.
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+        )
+      )
+        return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       // Inputs submit themselves and focused buttons already fire on Enter.
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
@@ -200,24 +207,43 @@ function GameHeader({
   right?: React.ReactNode;
 }) {
   const { t } = useSettings();
+  /** The header owns the exit confirmation, so every game gets it for free. */
+  const [exitConfirm, setExitConfirm] = useState(false);
   return (
-    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-3 py-2 backdrop-blur-md sm:static sm:mx-0 sm:mb-4 sm:rounded-none sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onExit}
-          aria-label={t("common.back")}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper text-muted shadow-sm transition-colors hover:text-ink active:scale-95"
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <div>
-          <p className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
-            {icon} {title}
-          </p>
+    <>
+      <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-3 py-2 backdrop-blur-md sm:static sm:mx-0 sm:mb-4 sm:rounded-none sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setExitConfirm(true)}
+            aria-label={t("common.back")}
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper text-muted shadow-sm transition-colors hover:text-ink active:scale-95"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <p className="flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">
+              {icon} {title}
+            </p>
+          </div>
         </div>
+        {right}
       </div>
-      {right}
-    </div>
+
+      <ConfirmDialog
+        open={exitConfirm}
+        title={t("games.exitTitle")}
+        description={t("games.exitDesc")}
+        primaryAction={{ label: t("common.continue"), onClick: () => setExitConfirm(false) }}
+        secondaryAction={{
+          label: t("common.exit"),
+          onClick: () => {
+            setExitConfirm(false);
+            onExit();
+          },
+        }}
+        onDismiss={() => setExitConfirm(false)}
+      />
+    </>
   );
 }
 

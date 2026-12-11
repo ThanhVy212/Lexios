@@ -12,15 +12,18 @@ import {
   Filter,
   Flag,
   Folder,
+  History,
   Layers,
   Plus,
   Search,
+  Target,
   Trash2,
   X,
 } from "lucide-react";
 import AddToDeckModal from "@/components/AddToDeckModal";
 import EditWordModal from "@/components/EditWordModal";
 import ReportWordModal from "@/components/ReportWordModal";
+import WordNote from "@/components/WordNote";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { Skeleton, WordGridSkeleton } from "@/components/skeletons";
 import {
@@ -28,23 +31,25 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   LevelBadge,
   Modal,
   ProgressBar,
   Select,
-  Spinner,
   TopicBadge,
   WordImage,
 } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
 import { deleteWord, fetchDecks } from "@/lib/api";
 import { playSfx } from "@/lib/audio";
-import { stepDelayLabel, stepInfo } from "@/lib/schedule";
+import { isDue, stepDelayLabel, stepInfo } from "@/lib/schedule";
 import type { Level, UserDeck, Word, WordType } from "@/lib/types";
 import { useDebouncedValue, useWords } from "@/lib/use-words";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
+import { clearSearchHistory, loadSearchHistory, pushSearchHistory } from "@/lib/search-history";
 import { posLabel, relativeTime } from "@/lib/utils";
+import { useWordNotes } from "@/lib/word-notes";
 
 const PAGE_SIZE = 24;
 
@@ -60,6 +65,8 @@ function VocabularyInner() {
   const [deckId, setDeckId] = useState<string>(searchParams.get("deck") ?? "all");
   const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
   const [type, setType] = useState<WordType | "all">("all");
+  /** Which slice of the dictionary/progress to show. */
+  const [status, setStatus] = useState<"all" | "learned" | "mastered" | "due" | "personal">("all");
   const [sort, setSort] = useState<"az" | "za" | "level" | "newest">("az");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Word | null>(null);
@@ -69,8 +76,17 @@ function VocabularyInner() {
   const [wordToDelete, setWordToDelete] = useState<Word | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [learnedNotice, setLearnedNotice] = useState("");
+  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { noteFor, saveNote } = useWordNotes(user?.id ?? "");
 
   const debouncedQ = useDebouncedValue(q);
+
+  useEffect(() => {
+    // Load the device's recent queries once the page is mounted.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearchHistory(loadSearchHistory());
+  }, []);
 
   useEffect(() => {
     // Keep the local filter state in sync when the shell search navigates here.
@@ -78,6 +94,7 @@ function VocabularyInner() {
     setQ(searchParams.get("q") ?? "");
     setLevel((searchParams.get("level") as Level) || "all");
     setTopic(searchParams.get("topic") ?? "all");
+    setStatus("all");
     setPage(1);
   }, [searchParams]);
 
@@ -95,6 +112,37 @@ function VocabularyInner() {
     };
   }, [user]);
 
+  const learnedTotal = useMemo(
+    () => Object.keys(progress.wordProgress).length,
+    [progress.wordProgress]
+  );
+
+  const masteredTotal = useMemo(
+    () => Object.values(progress.wordProgress).filter((record) => record.mastered).length,
+    [progress.wordProgress]
+  );
+
+  const dueTotal = useMemo(
+    () => Object.values(progress.wordProgress).filter((record) => isDue(record)).length,
+    [progress.wordProgress]
+  );
+
+  // Signed-in accounts filter on the server from their schedule; a guest keeps
+  // the schedule only on this device, so their ids are shipped with the query.
+  const guestProgressIds = useMemo(() => {
+    if (status === "all" || user) return undefined;
+    if (status === "personal") return ["__no-personal__"];
+    const ids = Object.values(progress.wordProgress)
+      .filter((record) => {
+        if (status === "learned") return true;
+        if (status === "mastered") return record.mastered;
+        return isDue(record);
+      })
+      .map((record) => record.wordId);
+    // An empty list must not degrade into "no ids filter" and show everything.
+    return ids.length ? ids : ["__no-progress__"];
+  }, [progress.wordProgress, status, user]);
+
   const { words, total, loading, error, hasMore, source, reload } = useWords({
     q: debouncedQ,
     level,
@@ -102,6 +150,8 @@ function VocabularyInner() {
     type,
     sort,
     deck: deckId !== "all" ? deckId : undefined,
+    collection: status !== "all" && user ? status : undefined,
+    ids: guestProgressIds,
     page,
     limit: PAGE_SIZE,
   });
@@ -142,6 +192,12 @@ function VocabularyInner() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  /** Saves the current query to the device's recent-search list. */
+  const rememberSearch = (term: string) => {
+    if (!term.trim()) return;
+    setSearchHistory(pushSearchHistory(term));
+  };
 
   const topicOptions = useMemo(
     () => [
@@ -213,6 +269,18 @@ function VocabularyInner() {
               setQ(event.target.value);
               setPage(1);
             }}
+            onFocus={() => {
+              setSearchHistory(loadSearchHistory());
+              setSearchOpen(true);
+            }}
+            onBlur={() => window.setTimeout(() => setSearchOpen(false), 120)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                rememberSearch(q);
+                setSearchOpen(false);
+              }
+              if (event.key === "Escape") setSearchOpen(false);
+            }}
             placeholder={t("common.search")}
             className="h-12 w-full rounded-2xl border border-line bg-cream pl-11 pr-10 text-sm font-semibold text-ink outline-none transition-all placeholder:font-medium placeholder:text-muted/60 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
           />
@@ -226,6 +294,45 @@ function VocabularyInner() {
             >
               <X size={15} />
             </button>
+          )}
+          {searchOpen && searchHistory.length > 0 && (
+            <div
+              className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-line bg-paper p-1.5 shadow-soft"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <div className="flex items-center justify-between px-2 py-1">
+                <span className="inline-flex items-center gap-1 text-2xs font-extrabold uppercase tracking-wider text-muted">
+                  <History size={12} /> {t("vocabulary.recentSearches")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSearchHistory();
+                    setSearchHistory([]);
+                    setSearchOpen(false);
+                  }}
+                  className="rounded-lg px-1.5 py-0.5 text-2xs font-bold text-muted transition-colors hover:bg-cream hover:text-ink"
+                >
+                  {t("vocabulary.clearHistory")}
+                </button>
+              </div>
+              {searchHistory.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => {
+                    setQ(term);
+                    setPage(1);
+                    setSearchOpen(false);
+                    setSearchHistory(pushSearchHistory(term));
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-cream"
+                >
+                  <History size={14} className="shrink-0 text-muted" />
+                  <span className="truncate">{term}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -252,6 +359,42 @@ function VocabularyInner() {
               className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${level === item ? "bg-primary text-white" : "bg-cream text-muted hover:text-ink"}`}
             >
               {item}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5">
+          <span className="inline-flex items-center gap-1 text-2xs font-extrabold uppercase tracking-wider text-muted">
+            <Target size={12} /> {t("vocabulary.status")}
+          </span>
+          {(
+            [
+              { value: "all", label: t("collection.all"), count: undefined },
+              { value: "learned", label: t("collection.learned"), count: learnedTotal },
+              { value: "mastered", label: t("collection.mastered"), count: masteredTotal },
+              { value: "due", label: t("collection.due"), count: dueTotal },
+              { value: "personal", label: t("collection.personal"), count: undefined },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => {
+                setStatus(item.value);
+                setPage(1);
+              }}
+              className={`rounded-lg px-2.5 py-1.5 text-2xs font-extrabold transition-colors ${
+                status === item.value
+                  ? "bg-primary text-white"
+                  : "bg-cream text-muted hover:text-ink"
+              }`}
+            >
+              {item.label}
+              {typeof item.count === "number" && (
+                <span className={status === item.value ? "ml-1 text-white/70" : "ml-1 text-muted/60"}>
+                  {item.count.toLocaleString()}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -328,7 +471,7 @@ function VocabularyInner() {
               <span className="ml-2 text-[#178f86]">· {t("vocabulary.learnedInPage", { count: learnedCount })}</span>
             )}
           </span>
-          {(q || level !== "all" || topic !== "all" || type !== "all" || deckId !== "all") && (
+          {(q || level !== "all" || topic !== "all" || type !== "all" || deckId !== "all" || status !== "all") && (
             <button
               onClick={() => {
                 setQ("");
@@ -336,6 +479,7 @@ function VocabularyInner() {
                 setTopic("all");
                 setType("all");
                 setDeckId("all");
+                setStatus("all");
                 setPage(1);
               }}
               className="inline-flex items-center gap-1 text-primary hover:underline"
@@ -440,6 +584,7 @@ function VocabularyInner() {
                   setLevel("all");
                   setTopic("all");
                   setType("all");
+                  setStatus("all");
                   setPage(1);
                 }}
               >
@@ -575,6 +720,12 @@ function VocabularyInner() {
                 </div>
               )}
 
+              <WordNote
+                key={selected.id}
+                note={noteFor(selected.id)}
+                onSave={(value) => saveNote(selected.id, value)}
+              />
+
               {(selected.synonyms.length > 0 || selected.antonyms.length > 0 || selected.collocations.length > 0) && (
                 <div className="space-y-2">
                   {selected.synonyms.length > 0 && (
@@ -637,36 +788,32 @@ function VocabularyInner() {
       />
 
       {/* Confirm Delete Personal Word Modal */}
-      <Modal
+      <ConfirmDialog
         open={Boolean(wordToDelete)}
-        onClose={() => setWordToDelete(null)}
         title={t("vocabulary.deleteWord") || "Xác nhận xóa từ"}
+        description={
+          t("vocabulary.deleteConfirm") ||
+          "Bạn có chắc chắn muốn xóa từ vựng này khỏi danh sách từ của bạn không? Hành động này không thể hoàn tác."
+        }
+        primaryAction={{
+          label: deleting ? t("vocabulary.deleting") : t("common.delete") || "Xóa từ vựng",
+          tone: "danger",
+          pending: deleting,
+          onClick: () => void handleConfirmDelete(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setWordToDelete(null) }}
+        onDismiss={() => setWordToDelete(null)}
       >
         {wordToDelete && (
-          <div className="space-y-4">
-            <p className="text-sm font-medium leading-relaxed text-muted">
-              {t("vocabulary.deleteConfirm") ||
-                "Bạn có chắc chắn muốn xóa từ vựng này khỏi danh sách từ của bạn không? Hành động này không thể hoàn tác."}
-            </p>
-            <div className="rounded-2xl border border-line bg-cream p-4">
-              <p className="font-display text-lg font-extrabold text-ink">{wordToDelete.word}</p>
-              <p className="text-sm font-semibold text-muted">{wordToDelete.meaning}</p>
-              {wordToDelete.phoneticUs && (
-                <p className="mt-1 font-mono text-xs font-semibold text-muted">{wordToDelete.phoneticUs}</p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setWordToDelete(null)} disabled={deleting}>
-                {t("common.cancel")}
-              </Button>
-              <Button variant="danger" onClick={handleConfirmDelete} disabled={deleting}>
-                {deleting ? <Spinner className="text-white" /> : <Trash2 size={15} />}
-                {deleting ? t("vocabulary.deleting") : (t("common.delete") || "Xóa từ vựng")}
-              </Button>
-            </div>
+          <div className="rounded-2xl border border-line bg-cream p-4">
+            <p className="font-display text-lg font-extrabold text-ink">{wordToDelete.word}</p>
+            <p className="text-sm font-semibold text-muted">{wordToDelete.meaning}</p>
+            {wordToDelete.phoneticUs && (
+              <p className="mt-1 font-mono text-xs font-semibold text-muted">{wordToDelete.phoneticUs}</p>
+            )}
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
     </div>
   );
 }

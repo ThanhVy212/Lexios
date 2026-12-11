@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   BookOpen,
@@ -30,7 +31,7 @@ import { LEVEL_ORDER, topicName } from "@/data/topics";
 import { fetchWordsByIds } from "@/lib/api";
 import { GOLDEN_STEPS, isDue, stepDelayLabel, stepInfo } from "@/lib/schedule";
 import { streakBadgeIcon, streakIconMotion } from "@/lib/streak";
-import type { Word } from "@/lib/types";
+import type { Word, WordProgress } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
 import { addDays, cn, dateKey, percent, startOfDay } from "@/lib/utils";
 
@@ -89,6 +90,23 @@ export default function ProgressPage() {
     [loadedKey, learnedKey, fetchedWords]
   );
   const loading = Boolean(learnedKey) && loadedKey !== learnedKey;
+
+  // Hardest words first: most wrong answers, then the highest error rate.
+  const mostMissed = useMemo(() => {
+    const byId = new Map(learnedWords.map((word) => [word.id, word]));
+    return records
+      .filter((record) => record.timesWrong > 0)
+      .sort((a, b) => {
+        if (b.timesWrong !== a.timesWrong) return b.timesWrong - a.timesWrong;
+        const aRate = a.timesWrong / Math.max(1, a.timesWrong + a.timesCorrect);
+        const bRate = b.timesWrong / Math.max(1, b.timesWrong + b.timesCorrect);
+        return bRate - aRate;
+      })
+      .slice(0, 8)
+      .map((record) => ({ record, word: byId.get(record.wordId) }))
+      .filter((entry): entry is { record: WordProgress; word: Word } => Boolean(entry.word));
+  }, [learnedWords, records]);
+  const practiceIds = mostMissed.map((entry) => entry.word.id).join(",");
 
   const dueCount = records.filter((record) => isDue(record)).length;
   const masteredCount = records.filter((record) => record.mastered).length;
@@ -318,6 +336,56 @@ export default function ProgressPage() {
           </div>
         </Card>
       </div>
+
+      <Card className="p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-coral-soft text-[#d95736]">
+              <AlertTriangle size={17} />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-ink">{t("progress.mostWrong")}</h2>
+              <p className="mt-0.5 max-w-xl text-xs font-semibold leading-relaxed text-muted">
+                {t("progress.mostWrongDesc")}
+              </p>
+            </div>
+          </div>
+          {mostMissed.length > 0 && (
+            <Link href={`/learn?practice=${encodeURIComponent(practiceIds)}`}>
+              <Button size="sm">
+                <Target size={14} /> {t("progress.practiceWrong")}
+              </Button>
+            </Link>
+          )}
+        </div>
+        {loading && records.some((record) => record.timesWrong > 0) ? (
+          <WordRowGridSkeleton count={4} />
+        ) : mostMissed.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {mostMissed.map(({ record, word }) => (
+              <Link
+                key={word.id}
+                href={`/vocabulary?q=${encodeURIComponent(word.word)}`}
+                title={t("progress.wrongTimes", { count: record.timesWrong })}
+                className="flex items-center gap-2.5 rounded-2xl border border-line bg-cream/50 p-2.5 transition-colors hover:border-primary/30 hover:bg-primary-soft/30"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coral-soft text-xs font-extrabold text-[#d95736]">
+                  {record.timesWrong}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-extrabold text-ink">{word.word}</p>
+                  <p className="truncate text-xs font-semibold text-muted">{word.meaning}</p>
+                </div>
+                <LevelBadge level={word.level} />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-mint-soft/60 px-3 py-2 text-xs font-bold text-[#178f86]">
+            {t("progress.noWrong")}
+          </p>
+        )}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">

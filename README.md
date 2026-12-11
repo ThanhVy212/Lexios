@@ -42,8 +42,9 @@ and an offline mode. Vietnamese, English and Chinese UI.
 - **Retype step** — after each card you type the word again to lock in spelling and meaning.
   Spaces, hyphens and apostrophes are placed in the grid for you; only the letters and digits
   need typing, and comparison ignores those separators.
-- **Flexible sessions** — learn from the whole dictionary, your own words, a deck, or the
-  words you have already learned, mastered or that are due.
+- **Flexible sessions** — learn from the whole dictionary, your own words, a deck, the words you
+  have already learned, mastered or that are due, or a one-tap **Học hôm nay** mix of new words
+  and due reviews.
 - **Topic picker** — 77 topic cards, each mapped to an icon in `public/assets/icons` and
   reused by badges, filters, thumbnails and image fallbacks alike.
 - **Manual word entry** — auto-translation, image search, image upload, or paste an image URL.
@@ -151,12 +152,19 @@ Rounds feed the game achievements and the per-mode statistics shown on the achie
 - **Today's goal** ring and bars, capped at 100% — extra activity never stretches the bar.
 - **Streak + activity calendar**, with milestone badges that change look as the streak grows.
 - **Level and step statistics** across everything you have learned.
+- **Most-missed words** — the words you answer wrong most often, listed with a one-tap practice
+  round that starts a learn session from exactly those words.
 - **Achievement progress** for every goal, with a claim action once complete.
 
 ### Read, hear, switch language
 
-- **Dictionary** with search plus CEFR, topic, word-type and sort filters, and a chip back to
-  the collection picker whenever a filter is narrower than *everything*.
+- **Dictionary** with search plus CEFR, progress (learned / mastered / due / mine), topic, word-type
+  and sort filters, a chip back to the collection picker whenever a filter is narrower than
+  *everything*, and a recent-search dropdown kept on the device.
+- **Personal notes** — a mnemonic per word, saved on the device and shown on the learn card, the
+  dictionary detail sheet and review feedback.
+- **Resumable sessions** — leaving a learn session mid-card offers to continue from that exact
+  card (or start fresh) next time.
 - **Pronunciation** from Oxford audio, optional ElevenLabs voices, and browser speech
   synthesis as the final fallback.
 - **Full i18n** — every screen, game and explanation exists in Vietnamese, English and

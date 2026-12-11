@@ -36,6 +36,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   LevelBadge,
   Modal,
@@ -1277,80 +1278,72 @@ export default function DecksPage() {
       />
 
       {/* Confirm Remove / Delete Word Modal */}
-      <Modal
+      <ConfirmDialog
         open={Boolean(wordToRemove)}
-        onClose={() => setWordToRemove(null)}
-        title={wordToRemove?.personal ? "Xóa từ vựng cá nhân" : (t("decks.removeWord") || "Xóa từ khỏi bộ sưu tập")}
+        title={
+          wordToRemove?.personal
+            ? "Xóa từ vựng cá nhân"
+            : t("decks.removeWord") || "Xóa từ khỏi bộ sưu tập"
+        }
+        description={
+          wordToRemove?.personal
+            ? `Bạn có chắc chắn muốn xóa từ "${wordToRemove?.word ?? ""}" không? Từ này do bạn tạo/nhập và sẽ được xóa hoàn toàn khỏi bộ sưu tập cũng như tài khoản của bạn.`
+            : `Bạn có chắc chắn muốn xóa từ "${wordToRemove?.word ?? ""}" khỏi bộ sưu tập "${activeDeck?.name || ""}" không? Từ này vẫn sẽ được giữ trong từ điển hệ thống.`
+        }
+        primaryAction={{
+          label: wordToRemove?.personal
+            ? "Xóa từ vựng"
+            : t("decks.removeWord") || "Xóa khỏi bộ sưu tập",
+          tone: "danger",
+          pending: removingWord,
+          onClick: () => void handleConfirmRemoveWord(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setWordToRemove(null) }}
+        onDismiss={() => setWordToRemove(null)}
       >
         {wordToRemove && (
-          <div className="space-y-4">
-            <p className="text-sm font-medium leading-relaxed text-muted">
-              {wordToRemove.personal
-                ? `Bạn có chắc chắn muốn xóa từ "${wordToRemove.word}" không? Từ này do bạn tạo/nhập và sẽ được xóa hoàn toàn khỏi bộ sưu tập cũng như tài khoản của bạn.`
-                : `Bạn có chắc chắn muốn xóa từ "${wordToRemove.word}" khỏi bộ sưu tập "${activeDeck?.name || ""}" không? Từ này vẫn sẽ được giữ trong từ điển hệ thống.`}
-            </p>
-            <div className="rounded-2xl border border-line bg-cream p-4">
-              <p className="font-display text-lg font-extrabold text-ink">{wordToRemove.word}</p>
-              <p className="text-sm font-semibold text-muted">{wordToRemove.meaning}</p>
-              {wordToRemove.phoneticUs && (
-                <p className="mt-1 font-mono text-xs font-semibold text-muted">{wordToRemove.phoneticUs}</p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setWordToRemove(null)} disabled={removingWord}>
-                {t("common.cancel")}
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => void handleConfirmRemoveWord()}
-                disabled={removingWord}
-              >
-                {removingWord ? <Spinner className="text-white" /> : <Trash2 size={14} />}
-                {wordToRemove.personal ? "Xóa từ vựng" : (t("decks.removeWord") || "Xóa khỏi bộ sưu tập")}
-              </Button>
-            </div>
+          <div className="rounded-2xl border border-line bg-cream p-4">
+            <p className="font-display text-lg font-extrabold text-ink">{wordToRemove.word}</p>
+            <p className="text-sm font-semibold text-muted">{wordToRemove.meaning}</p>
+            {wordToRemove.phoneticUs && (
+              <p className="mt-1 font-mono text-xs font-semibold text-muted">{wordToRemove.phoneticUs}</p>
+            )}
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
 
       {/* Confirm Delete Deck Modal */}
-      <Modal
+      <ConfirmDialog
         open={Boolean(deckToDelete)}
-        onClose={() => setDeckToDelete(null)}
-        title="Xóa bộ sưu tập"
+        title={t("decks.delete") || "Xóa bộ sưu tập"}
+        description="Bạn có chắc chắn muốn xóa bộ sưu tập này không? Các từ cá nhân chỉ thuộc bộ sưu tập này sẽ bị xóa khỏi tài khoản, kèm tiến độ học của chúng. Từ điển hệ thống và từ còn thuộc bộ sưu tập khác sẽ được giữ lại. Hành động này không thể hoàn tác."
+        primaryAction={{
+          label: t("decks.delete") || "Xóa bộ sưu tập",
+          tone: "danger",
+          pending: deletingDeck,
+          onClick: () => void handleConfirmDeleteDeck(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setDeckToDelete(null) }}
+        onDismiss={() => setDeckToDelete(null)}
       >
         {deckToDelete && (
-          <div className="space-y-4">
-            <p className="text-sm font-medium leading-relaxed text-muted">
-              Bạn có chắc chắn muốn xóa bộ sưu tập này không? Các từ cá nhân chỉ thuộc bộ sưu tập này sẽ bị xóa khỏi tài khoản, kèm tiến độ học của chúng. Từ điển hệ thống và từ còn thuộc bộ sưu tập khác sẽ được giữ lại. Hành động này không thể hoàn tác.
+          <div className="rounded-2xl border border-line bg-cream p-4">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="h-4 w-4 shrink-0 rounded-full"
+                style={{ backgroundColor: deckToDelete.color || "var(--color-primary)" }}
+              />
+              <p className="font-display text-lg font-extrabold text-ink">{deckToDelete.name}</p>
+            </div>
+            {deckToDelete.description && (
+              <p className="mt-1 text-xs font-medium text-muted">{deckToDelete.description}</p>
+            )}
+            <p className="mt-1.5 text-xs font-bold text-muted">
+              {deckToDelete.wordIds?.length ?? 0} từ trong bộ sưu tập
             </p>
-            <div className="rounded-2xl border border-line bg-cream p-4">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full"
-                  style={{ backgroundColor: deckToDelete.color || "var(--color-primary)" }}
-                />
-                <p className="font-display text-lg font-extrabold text-ink">{deckToDelete.name}</p>
-              </div>
-              {deckToDelete.description && (
-                <p className="mt-1 text-xs font-medium text-muted">{deckToDelete.description}</p>
-              )}
-              <p className="mt-1.5 text-xs font-bold text-muted">
-                {deckToDelete.wordIds?.length ?? 0} từ trong bộ sưu tập
-              </p>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setDeckToDelete(null)} disabled={deletingDeck}>
-                {t("common.cancel")}
-              </Button>
-              <Button variant="danger" onClick={() => void handleConfirmDeleteDeck()} disabled={deletingDeck}>
-                {deletingDeck ? <Spinner className="text-white" /> : <Trash2 size={15} />}
-                Xóa bộ sưu tập
-              </Button>
-            </div>
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
 
       {learnedNotice && (
         <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-ink px-4 py-2.5 text-xs font-extrabold text-white shadow-soft lg:bottom-8">

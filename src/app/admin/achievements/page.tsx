@@ -25,6 +25,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   Modal,
   Segmented,
@@ -594,35 +595,33 @@ export default function AdminAchievementsPage() {
       </Modal>
 
       {/* Delete: soft, so the claims stay and the plate can come back. */}
-      <Modal
+      <ConfirmDialog
         open={Boolean(pendingDelete)}
-        onClose={() => setPendingDelete(null)}
         title={t("adminAch.deleteTitle")}
+        description={
+          pendingDelete
+            ? t("adminAch.deleteDesc", { name: pendingDelete.name[language] })
+            : undefined
+        }
+        primaryAction={{
+          label: t("adminAch.delete"),
+          tone: "danger",
+          pending: deleting,
+          onClick: () => void confirmDelete(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setPendingDelete(null) }}
+        onDismiss={() => setPendingDelete(null)}
       >
         {pendingDelete && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-2xl bg-coral-soft p-3">
-              <Award size={22} className="shrink-0 text-[#d95736]" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-ink">{pendingDelete.name[language]}</p>
-                <p className="text-2xs font-semibold text-muted">{pendingDelete.id}</p>
-              </div>
-            </div>
-            <p className="text-sm font-medium leading-relaxed text-muted">
-              {t("adminAch.deleteDesc", { name: pendingDelete.name[language] })}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="danger" onClick={() => void confirmDelete()} disabled={deleting}>
-                {deleting && <Loader2 size={15} className="animate-spin" />}
-                {t("adminAch.delete")}
-              </Button>
-              <Button variant="outline" onClick={() => setPendingDelete(null)} disabled={deleting}>
-                {t("common.cancel")}
-              </Button>
+          <div className="flex items-center gap-3 rounded-2xl bg-coral-soft p-3 text-left">
+            <Award size={22} className="shrink-0 text-[#d95736]" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-ink">{pendingDelete.name[language]}</p>
+              <p className="text-2xs font-semibold text-muted">{pendingDelete.id}</p>
             </div>
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
 
       {/* Admin test: the same full-screen claim/view screen the learner sees. */}
       {preview && (

@@ -26,6 +26,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   LevelBadge,
   Modal,
@@ -1053,75 +1054,57 @@ export default function AdminPage() {
         )}
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(pendingDelete)}
-        onClose={() => setPendingDelete(null)}
         title={t("admin.deleteTitle")}
-      >
-        {pendingDelete && (
-          <div className="space-y-4">
-            <p className="text-sm font-medium leading-relaxed text-muted">
-              {t("admin.deleteDesc", {
+        description={
+          pendingDelete
+            ? t("admin.deleteDesc", {
                 word: pendingDelete.word,
                 scope:
                   pendingDelete.collection === "personal"
                     ? t("admin.deletePersonal")
                     : t("admin.deleteDictionary"),
-              })}
-            </p>
-            <div className="rounded-2xl bg-cream px-4 py-3">
-              <p className="font-display text-lg font-extrabold text-ink">{pendingDelete.word}</p>
-              <p className="text-sm font-semibold text-muted">{pendingDelete.meaning}</p>
-              {pendingDelete.ownerEmail && (
-                <p className="mt-1 text-2xs font-bold text-muted">{t("admin.owner")}: {pendingDelete.ownerEmail}</p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setPendingDelete(null)}>
-                {t("common.cancel")}
-              </Button>
-              <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
-                {deleting ? <Spinner className="text-white" /> : <Trash2 size={16} />}
-                {t("admin.deleteConfirm")}
-              </Button>
-            </div>
+              })
+            : undefined
+        }
+        primaryAction={{
+          label: t("admin.deleteConfirm"),
+          tone: "danger",
+          pending: deleting,
+          onClick: () => void confirmDelete(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setPendingDelete(null) }}
+        onDismiss={() => setPendingDelete(null)}
+      >
+        {pendingDelete && (
+          <div className="rounded-2xl bg-cream px-4 py-3">
+            <p className="font-display text-lg font-extrabold text-ink">{pendingDelete.word}</p>
+            <p className="text-sm font-semibold text-muted">{pendingDelete.meaning}</p>
+            {pendingDelete.ownerEmail && (
+              <p className="mt-1 text-2xs font-bold text-muted">{t("admin.owner")}: {pendingDelete.ownerEmail}</p>
+            )}
           </div>
         )}
-      </Modal>
+      </ConfirmDialog>
 
-      <Modal
+      <ConfirmDialog
         open={bulkDeleteOpen}
-        onClose={() => {
-          if (!bulkDeleting) setBulkDeleteOpen(false);
-        }}
         title={t("admin.bulkDeleteTitle")}
+        description={t("admin.bulkDeleteDesc", { count: selectedCount })}
+        primaryAction={{
+          label: t("admin.bulkDeleteConfirm"),
+          tone: "danger",
+          pending: bulkDeleting,
+          onClick: () => void confirmBulkDelete(),
+        }}
+        secondaryAction={{ label: t("common.cancel"), onClick: () => setBulkDeleteOpen(false) }}
+        onDismiss={() => setBulkDeleteOpen(false)}
       >
-        <div className="space-y-4">
-          <p className="text-sm font-medium leading-relaxed text-muted">
-            {t("admin.bulkDeleteDesc", { count: selectedCount })}
-          </p>
-          <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold text-[#b4442a]">
-            {t("admin.bulkDeleteWarning")}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setBulkDeleteOpen(false)}
-              disabled={bulkDeleting}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void confirmBulkDelete()}
-              disabled={bulkDeleting}
-            >
-              {bulkDeleting ? <Spinner className="text-white" /> : <Trash2 size={16} />}
-              {t("admin.bulkDeleteConfirm")}
-            </Button>
-          </div>
+        <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold text-[#b4442a]">
+          {t("admin.bulkDeleteWarning")}
         </div>
-      </Modal>
+      </ConfirmDialog>
 
       {/* Spreadsheet import: template + file picker + a per-row result summary. */}
       <Modal

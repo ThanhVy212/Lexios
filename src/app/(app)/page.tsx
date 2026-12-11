@@ -163,13 +163,20 @@ export default function HomePage() {
             <p className="mt-3 max-w-lg text-sm font-semibold leading-relaxed text-white/60">{t("home.planDesc")}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3.5">
               <button
-                onClick={() => router.push(dueCount > 0 ? "/review" : "/learn")}
+                onClick={() => router.push("/learn?daily=1")}
                 className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FFD66F] px-5 text-sm font-extrabold text-ink transition-all hover:scale-[1.02] active:scale-95"
               >
-                {dueCount > 0 ? t("home.planReviewCta") : t("home.planCta")} <ArrowRight size={17} />
+                {t("home.dailySession")} <ArrowRight size={17} />
+              </button>
+              <button
+                onClick={() => router.push(dueCount > 0 ? "/review" : "/learn")}
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-extrabold text-white transition-all hover:bg-white/15 active:scale-95"
+              >
+                {dueCount > 0 ? t("home.planReviewCta") : t("home.planCta")} <ArrowRight size={16} />
               </button>
               <span className="text-xs font-bold text-white/45">{t("home.planDuration", { count: planMinutes })}</span>
             </div>
+            <p className="mt-2 text-xs font-semibold text-white/40">{t("home.dailySessionDesc")}</p>
           </div>
 
           <div className="lg:border-l lg:border-white/10 lg:pl-12">

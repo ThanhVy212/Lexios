@@ -28,6 +28,7 @@ import {
   Button,
   Card,
   CharInput,
+  ConfirmDialog,
   EmptyState,
   LevelBadge,
   LoadingScreen,
@@ -49,13 +50,22 @@ import {
 } from "@/data/topics";
 import CompletionScreen from "@/components/CompletionScreen";
 import type { LearnedWordReviewItem } from "@/components/ResultReviewView";
-import { fetchDecks, fetchWords } from "@/lib/api";
+import WordNote from "@/components/WordNote";
+import { fetchDecks, fetchWords, fetchWordsByIds } from "@/lib/api";
 import { playSfx, prefetchTTS, pronounceWord } from "@/lib/audio";
+import {
+  clearLearnSession,
+  loadLearnSession,
+  saveLearnSession,
+  type SavedLearnSession,
+} from "@/lib/learn-session";
+import { isDue } from "@/lib/schedule";
 import { DEFAULT_SESSION } from "@/lib/session";
 import type { Level, UserDeck, Word } from "@/lib/types";
 import { useFocusMode } from "@/lib/use-focus-mode";
 import { useLocalizedMeanings } from "@/lib/use-meanings";
 import { cn, formatSpellingAnswer, isAnswerCorrect, posLabel, sanitizeSpellingInput, spellingLength } from "@/lib/utils";
+import { useWordNotes } from "@/lib/word-notes";
 import { useWordStats } from "@/lib/use-words";
 
 type Phase = "path" | "study" | "done";
@@ -132,12 +142,17 @@ async function fetchUnlearnedWords(
 function LearnInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, ready: authReady } = useAuth();
+  const userId = user?.id ?? "";
   const { t, language, settings } = useSettings();
   const { progress, learnWord, logSpelling } = useProgress();
   const { stats: wordStats, loading: statsLoading } = useWordStats();
+  const { noteFor, saveNote } = useWordNotes(userId);
 
   const [phase, setPhase] = useState<Phase>("path");
+  /** A session saved when the learner left mid-card, offered on re-entry. */
+  const [resumeCandidate, setResumeCandidate] = useState<SavedLearnSession | null>(null);
+  const [resumeChecked, setResumeChecked] = useState(false);
 
   const [userDecks, setUserDecks] = useState<UserDeck[]>([]);
   const [activeDeckTitle, setActiveDeckTitle] = useState("");
@@ -154,6 +169,8 @@ function LearnInner() {
   const [sessionScore, setSessionScore] = useState({ correct: 0, wrong: 0 });
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  /** The back button asks before abandoning an active card. */
+  const [exitConfirm, setExitConfirm] = useState(false);
   const [selectedTopicForLevel, setSelectedTopicForLevel] = useState<string | null>(null);
   /** Levels ticked in the level picker, so a session can span a custom package. */
   const [selectedLevels, setSelectedLevels] = useState<Level[]>([]);
@@ -182,6 +199,9 @@ function LearnInner() {
       : null;
   const linkCount = Number(searchParams.get("count") ?? 0);
   const linkDeck = searchParams.get("deck");
+  const linkDaily = searchParams.get("daily") === "1";
+  const linkPracticeIds = (searchParams.get("practice") ?? "").split(",").filter(Boolean);
+  const linkPracticeKey = linkPracticeIds.join(",");
   const linkKey = searchParams.toString();
 
   const counts = wordStats?.byTopic ?? {};
@@ -199,6 +219,25 @@ function LearnInner() {
     setResult(null);
     setStage(nextStage);
   }, []);
+
+  /** Puts a freshly fetched word list on screen as a new study session. */
+  const beginSession = useCallback(
+    (words: Word[], title = "") => {
+      setActiveDeckTitle(title);
+      setSession(words);
+      setOriginalSessionWords(words);
+      setUserAnswers({});
+      setIndex(0);
+      setMisspelled([]);
+      setReviewRound(0);
+      setSessionScore({ correct: 0, wrong: 0 });
+      resetCard("front");
+      sessionStartRef.current = Date.now();
+      setResumeCandidate(null);
+      setPhase("study");
+    },
+    [resetCard]
+  );
 
   const startSession = useCallback(
     async (topic: string, requested: number, levels?: Level[]) => {
@@ -226,22 +265,14 @@ function LearnInner() {
           setLoading(false);
           return;
         }
-        setSession(fresh);
-        setOriginalSessionWords(fresh);
-        setUserAnswers({});
-        setIndex(0);
-        setMisspelled([]);
-        setReviewRound(0);
-        setSessionScore({ correct: 0, wrong: 0 });
-        resetCard("front");
-        sessionStartRef.current = Date.now();
-        setPhase("study");
+        clearLearnSession(userId);
+        beginSession(fresh);
       } catch {
         setNotice(t("error.network"));
       }
       setLoading(false);
     },
-    [progress.wordProgress, resetCard, t]
+    [beginSession, progress.wordProgress, t, userId]
   );
 
   const startDeckSession = useCallback(
@@ -264,24 +295,79 @@ function LearnInner() {
         }
         const fresh = unlearned.slice(0, requested);
 
-        setActiveDeckTitle(deckName || t("nav.decks"));
-        setSession(fresh);
-        setOriginalSessionWords(fresh);
-        setUserAnswers({});
-        setIndex(0);
-        setMisspelled([]);
-        setReviewRound(0);
-        setSessionScore({ correct: 0, wrong: 0 });
-        resetCard("front");
-        sessionStartRef.current = Date.now();
-        setPhase("study");
+        clearLearnSession(userId);
+        beginSession(fresh, deckName || t("nav.decks"));
       } catch {
         setNotice(t("error.network"));
       }
       setLoading(false);
     },
-    [progress.wordProgress, resetCard, t]
+    [beginSession, progress.wordProgress, t, userId]
   );
+
+  /** Fetches a specific set of word ids (most-missed practice, deep links). */
+  const startPracticeSession = useCallback(
+    async (ids: string[]) => {
+      setLoading(true);
+      setNotice("");
+      setPhase("path");
+      try {
+        const words = await fetchWordsByIds(ids);
+        if (!words.length) {
+          setNotice(t("learn.practiceEmpty"));
+          setLoading(false);
+          return;
+        }
+        clearLearnSession(userId);
+        beginSession(words, t("learn.practiceTitle"));
+      } catch {
+        setNotice(t("error.network"));
+      }
+      setLoading(false);
+    },
+    [beginSession, t, userId]
+  );
+
+  /**
+   * "Học hôm nay": a balanced round that mixes the words waiting for review
+   * with fresh dictionary words, so one tap covers both habits.
+   */
+  const startDailySession = useCallback(async () => {
+    setLoading(true);
+    setNotice("");
+    setPhase("path");
+    try {
+      const dueIds = Object.values(progress.wordProgress)
+        .filter((record) => isDue(record))
+        .map((record) => record.wordId);
+      const dueQuota = Math.ceil(DEFAULT_SESSION / 2);
+      const dueWords = dueIds.length ? await fetchWordsByIds(dueIds.slice(0, dueQuota)) : [];
+      const fresh = await fetchUnlearnedWords(
+        {},
+        Math.max(0, DEFAULT_SESSION - dueWords.length),
+        progress.wordProgress
+      );
+
+      const seen = new Set<string>();
+      const words: Word[] = [];
+      for (const word of [...dueWords, ...fresh]) {
+        if (seen.has(word.id)) continue;
+        seen.add(word.id);
+        words.push(word);
+        if (words.length >= DEFAULT_SESSION) break;
+      }
+      if (!words.length) {
+        setNotice(t("learn.dailyEmpty"));
+        setLoading(false);
+        return;
+      }
+      clearLearnSession(userId);
+      beginSession(words, t("learn.dailyTitle"));
+    } catch {
+      setNotice(t("error.network"));
+    }
+    setLoading(false);
+  }, [beginSession, progress.wordProgress, t, userId]);
 
   useEffect(() => {
     if (!user) return;
@@ -297,17 +383,94 @@ function LearnInner() {
     };
   }, [user]);
 
+  // Restore the unfinished session once the account is known. Auth resolves a
+  // moment after mount, so loading earlier would read the guest slot.
   useEffect(() => {
-    if (!linkDeck) return;
+    if (!authReady) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setResumeCandidate(loadLearnSession(userId));
+    setResumeChecked(true);
+  }, [authReady, userId]);
+
+  // Keep the active card on this device so leaving and returning is seamless.
+  useEffect(() => {
+    if (phase !== "study" || !session.length) return;
+    saveLearnSession(userId, {
+      words: session,
+      originalWords: originalSessionWords,
+      index,
+      stage,
+      reviewRound,
+      score: sessionScore,
+      userAnswers,
+      misspelled,
+      activeDeckTitle,
+      elapsedMs: Math.max(0, Date.now() - sessionStartRef.current),
+    });
+  }, [
+    activeDeckTitle,
+    index,
+    misspelled,
+    originalSessionWords,
+    phase,
+    reviewRound,
+    session,
+    sessionScore,
+    stage,
+    userId,
+    userAnswers,
+  ]);
+
+  // A finished session should never be offered for resume.
+  useEffect(() => {
+    if (phase === "done") clearLearnSession(userId);
+  }, [phase, userId]);
+
+  const resumeSavedSession = useCallback(() => {
+    const saved = resumeCandidate;
+    if (!saved) return;
+    setActiveDeckTitle(saved.activeDeckTitle);
+    setSession(saved.words);
+    setOriginalSessionWords(saved.originalWords);
+    setUserAnswers(saved.userAnswers);
+    setIndex(Math.max(0, Math.min(saved.index, saved.words.length - 1)));
+    setMisspelled(saved.misspelled);
+    setReviewRound(saved.reviewRound);
+    setSessionScore(saved.score);
+    resetCard(saved.stage);
+    sessionStartRef.current = Date.now() - saved.elapsedMs;
+    // The deep link that opened this screen is spent; finishing the resumed
+    // session must not silently launch a second one.
+    startedKey.current = linkKey;
+    setResumeCandidate(null);
+    setPhase("study");
+  }, [linkKey, resetCard, resumeCandidate]);
+
+  const discardSavedSession = useCallback(() => {
+    clearLearnSession(userId);
+    setResumeCandidate(null);
+  }, [userId]);
+
+  // A query string that has already started (or left the screen) must not start
+  // again until the URL actually changes back to a link.
+  useEffect(() => {
+    if (startedKey.current && startedKey.current !== linkKey) startedKey.current = "";
+  }, [linkKey]);
+
+  useEffect(() => {
+    if (!linkDeck || phase !== "path") return;
+    // A saved session takes priority; the learner chooses before we fetch.
+    if (!resumeChecked || resumeCandidate) return;
     if (startedKey.current === linkKey) return;
     startedKey.current = linkKey;
     const matched = userDecks.find((d) => d.id === linkDeck);
     void startDeckSession(linkDeck, matched?.name);
-  }, [linkDeck, linkKey, startDeckSession, userDecks]);
+  }, [linkDeck, linkKey, phase, resumeCandidate, resumeChecked, startDeckSession, userDecks]);
 
   // Auto-start or open level selection whenever a topic arrives through the URL.
   useEffect(() => {
-    if (!linkTopic) return;
+    if (!linkTopic || phase !== "path") return;
+    if (!resumeChecked || resumeCandidate) return;
     if (startedKey.current === linkKey) return;
     startedKey.current = linkKey;
     if (linkLevel) {
@@ -321,7 +484,25 @@ function LearnInner() {
       setSelectedLevels([]);
       setSelectedTopicForLevel(linkTopic);
     }
-  }, [linkCount, linkKey, linkLevel, linkTopic, startSession]);
+  }, [linkCount, linkKey, linkLevel, linkTopic, phase, resumeCandidate, resumeChecked, startSession]);
+
+  // "Học hôm nay" deep link: mix due words with fresh ones.
+  useEffect(() => {
+    if (!linkDaily || phase !== "path") return;
+    if (!resumeChecked || resumeCandidate) return;
+    if (startedKey.current === linkKey) return;
+    startedKey.current = linkKey;
+    void startDailySession();
+  }, [linkDaily, linkKey, phase, resumeCandidate, resumeChecked, startDailySession]);
+
+  // Most-missed practice arrives as a comma-separated list of word ids.
+  useEffect(() => {
+    if (!linkPracticeKey || phase !== "path") return;
+    if (!resumeChecked || resumeCandidate) return;
+    if (startedKey.current === linkKey) return;
+    startedKey.current = linkKey;
+    void startPracticeSession(linkPracticeKey.split(",").filter(Boolean));
+  }, [linkKey, linkPracticeKey, phase, resumeCandidate, resumeChecked, startPracticeSession]);
 
   // Load exact word counts and learned status per level when a topic's level modal is open.
   useEffect(() => {
@@ -428,7 +609,7 @@ function LearnInner() {
   // Keep the latest handlers reachable from the global Enter listener.
   useEffect(() => {
     enterRef.current = () => {
-      if (phase !== "study" || !current) return;
+      if (phase !== "study" || !current || exitConfirm) return;
       if (stage === "front") {
         setStage("back");
         return;
@@ -440,7 +621,7 @@ function LearnInner() {
       if (result) goNext();
       else submitTyped();
     };
-  }, [current, goNext, phase, resetCard, result, stage, submitTyped]);
+  }, [current, exitConfirm, goNext, phase, resetCard, result, stage, submitTyped]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -455,21 +636,43 @@ function LearnInner() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const backToPath = useCallback(() => {
-    setPhase("path");
-    setActiveDeckTitle("");
-    setSession([]);
-    setOriginalSessionWords([]);
-    setUserAnswers({});
-    setIndex(0);
-    setMisspelled([]);
-    setReviewRound(0);
-    resetCard("front");
-    startedKey.current = "";
-    if (typeof window !== "undefined" && window.location.search) {
-      router.replace("/learn");
+  const backToPath = useCallback(
+    (keepSaved = false) => {
+      if (keepSaved) {
+        // Exit without losing the card: the snapshot stays and is offered back.
+        setResumeCandidate(loadLearnSession(userId));
+      } else {
+        setResumeCandidate(null);
+      }
+      setPhase("path");
+      setActiveDeckTitle("");
+      setSession([]);
+      setOriginalSessionWords([]);
+      setUserAnswers({});
+      setIndex(0);
+      setMisspelled([]);
+      setReviewRound(0);
+      resetCard("front");
+      if (typeof window !== "undefined" && window.location.search) {
+        router.replace("/learn");
+      }
+    },
+    [resetCard, router, userId]
+  );
+
+  /** Leaving an active card needs a confirmation; the path itself does not. */
+  const requestExit = useCallback(() => {
+    if (phase === "study") {
+      setExitConfirm(true);
+      return;
     }
-  }, [resetCard, router]);
+    backToPath();
+  }, [backToPath, phase]);
+
+  const confirmExit = useCallback(() => {
+    setExitConfirm(false);
+    backToPath(true);
+  }, [backToPath]);
 
   /** Tapping a topic opens the level picker with a clean package selection. */
   const pickTopic = (key: string) => {
@@ -648,6 +851,32 @@ function LearnInner() {
             </div>
           )}
         </header>
+
+        {resumeCandidate && (
+          <Card className="border border-primary/25 bg-primary-soft/40 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-display text-base font-extrabold text-ink">
+                  <RotateCcw size={16} className="text-primary" /> {t("learn.resumeTitle")}
+                </p>
+                <p className="mt-1 text-xs font-semibold leading-relaxed text-muted">
+                  {t("learn.resumeDesc", {
+                    current: Math.min(resumeCandidate.index + 1, resumeCandidate.words.length),
+                    total: resumeCandidate.words.length,
+                  })}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={resumeSavedSession}>
+                  <Play size={14} /> {t("learn.resumeContinue")}
+                </Button>
+                <Button size="sm" variant="outline" onClick={discardSavedSession}>
+                  {t("learn.resumeNew")}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
 
         <Card className="p-4">
           <div className="relative">
@@ -1030,7 +1259,7 @@ function LearnInner() {
       <div className="sticky top-0 z-30 -mx-1 flex items-center justify-between gap-3 rounded-b-2xl bg-cream/90 px-1 py-2 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
         <button
           type="button"
-          onClick={backToPath}
+          onClick={requestExit}
           className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-extrabold text-muted shadow-sm transition-colors hover:text-ink"
         >
           <ArrowLeft size={15} /> {t("common.back")}
@@ -1239,6 +1468,13 @@ function LearnInner() {
                 </div>
               )}
 
+              <WordNote
+                key={current.id}
+                note={noteFor(current.id)}
+                onSave={(value) => saveNote(current.id, value)}
+                className="mt-3"
+              />
+
               {(current.synonyms.length > 0 || current.collocations.length > 0) && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {current.synonyms.map((synonym) => (
@@ -1273,6 +1509,15 @@ function LearnInner() {
         {t("common.pressEnter")} ·{" "}
         <kbd className="rounded-md bg-paper px-1.5 py-0.5 font-mono text-2xs shadow-sm">Enter</kbd>
       </p>
+
+      <ConfirmDialog
+        open={exitConfirm}
+        title={t("vocabulary.exitTitle")}
+        description={t("vocabulary.exitDesc")}
+        primaryAction={{ label: t("common.continue"), onClick: () => setExitConfirm(false) }}
+        secondaryAction={{ label: t("common.exit"), onClick: confirmExit }}
+        onDismiss={() => setExitConfirm(false)}
+      />
     </div>
   );
 }

@@ -30,7 +30,7 @@ import { AchievementShowcase, rarityVars, useAchievements } from "@/components/a
 import { AppleLogo } from "@/components/BrandIcons";
 import OfflineDataCard from "@/components/OfflineDataCard";
 import { Skeleton } from "@/components/skeletons";
-import { AvatarContent, Badge, Button, Card, ProgressBar, Segmented } from "@/components/ui";
+import { AvatarContent, Badge, Button, Card, ConfirmDialog, ProgressBar, Segmented } from "@/components/ui";
 import { badgeArt, isClaimable } from "@/lib/achievements";
 import { LANGUAGE_LABELS, type Language } from "@/lib/i18n";
 import { saveAccount } from "@/lib/api";
@@ -672,29 +672,25 @@ export default function SettingsPage() {
         </div>
         <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-muted">{t("settings.resetDesc")}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {!confirmReset ? (
-            <Button variant="danger" onClick={() => setConfirmReset(true)}>
-              <RotateCcw size={15} /> {t("settings.resetButton")}
-            </Button>
-          ) : (
-            <>
-              <span className="text-xs font-extrabold text-[#d95736]">{t("settings.resetConfirm")}</span>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => {
-                  resetProgress();
-                  setConfirmReset(false);
-                }}
-              >
-                <Check size={14} /> {t("settings.confirmDelete")}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
-                {t("common.cancel")}
-              </Button>
-            </>
-          )}
+          <Button variant="danger" onClick={() => setConfirmReset(true)}>
+            <RotateCcw size={15} /> {t("settings.resetButton")}
+          </Button>
         </div>
+        <ConfirmDialog
+          open={confirmReset}
+          title={t("settings.resetTitle")}
+          description={t("settings.resetConfirm")}
+          primaryAction={{
+            label: t("settings.confirmDelete"),
+            tone: "danger",
+            onClick: () => {
+              resetProgress();
+              setConfirmReset(false);
+            },
+          }}
+          secondaryAction={{ label: t("common.cancel"), onClick: () => setConfirmReset(false) }}
+          onDismiss={() => setConfirmReset(false)}
+        />
       </Card>
 
       <Card className="bg-gradient-to-br from-[#211a36] to-[#3b2a6b] p-5 text-white sm:p-6">

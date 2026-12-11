@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { Check, ChevronDown, Search, Volume2, X, Loader2 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useSettings } from "@/components/providers";
 import { LEVELS, topicInfo, topicName } from "@/data/topics";
 import type { Level, Word } from "@/lib/types";
@@ -419,6 +428,133 @@ export function Modal({
         {children}
       </div>
     </div>
+  );
+}
+
+type ConfirmAction = {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+};
+
+/**
+ * The app's single confirmation dialog: a centred card with a short question,
+ * an optional detail block and two pill buttons. The action that carries the
+ * decision is the filled button, placed on the right on desktop and on top on
+ * phones, so the alternative can never be tapped by accident.
+ *
+ * Every exit, delete and reset flow goes through this component, which keeps
+ * the wording, ordering and destructive styling identical across the app.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  children,
+  primaryAction,
+  secondaryAction,
+  onDismiss,
+}: {
+  open: boolean;
+  title: string;
+  description?: string;
+  /** Extra content between the copy and the buttons (word/deck being removed). */
+  children?: ReactNode;
+  primaryAction: ConfirmAction & { tone?: "primary" | "danger"; pending?: boolean };
+  secondaryAction: ConfirmAction;
+  /**
+   * What Escape and a backdrop tap do. Call sites pass their harmless close
+   * (keep studying, cancel the deletion); without it the dialog only closes
+   * through its two buttons.
+   */
+  onDismiss?: () => void;
+}) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const busy = Boolean(primaryAction.pending);
+
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  // Move focus into the card so the dialog owns the keyboard. The panel itself
+  // is focused (not a button) because Enter must never pick an answer for the
+  // learner, and Tab still reaches both actions.
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || busy || !onDismiss) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onDismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onDismiss, open]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  // A portal keeps the dialog above the page even when the trigger lives
+  // inside a card whose backdrop-filter would otherwise trap `fixed`.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1d1530]/40 px-4 py-6 backdrop-blur-sm"
+      onClick={busy ? undefined : onDismiss}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="animate-pop max-h-[calc(100dvh-2rem)] w-full max-w-[26rem] overflow-y-auto rounded-[28px] bg-paper px-6 py-7 text-center shadow-[0_30px_80px_-32px_rgba(29,21,48,0.6)] outline-none sm:px-8 sm:py-8"
+        onClick={(event) => event.stopPropagation()}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+      >
+        <h2 id={titleId} className="font-display text-xl font-extrabold leading-tight text-ink">
+          {title}
+        </h2>
+        {description && (
+          <p
+            id={descriptionId}
+            className="mx-auto mt-2 max-w-[19rem] text-sm font-medium leading-relaxed text-muted"
+          >
+            {description}
+          </p>
+        )}
+        {children && <div className="mt-5">{children}</div>}
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={secondaryAction.onClick}
+            disabled={busy || secondaryAction.disabled}
+            className="h-12 w-full shrink-0 rounded-full text-sm sm:flex-1"
+          >
+            {secondaryAction.label}
+          </Button>
+          <Button
+            variant={primaryAction.tone === "danger" ? "danger" : "primary"}
+            size="lg"
+            onClick={primaryAction.onClick}
+            disabled={primaryAction.disabled || secondaryAction.disabled}
+            aria-busy={busy || undefined}
+            className="h-12 w-full shrink-0 rounded-full text-sm sm:flex-1"
+          >
+            {busy && <Loader2 className="animate-spin" size={16} />}
+            {primaryAction.label}
+          </Button>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 
