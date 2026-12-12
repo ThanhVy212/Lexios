@@ -698,7 +698,7 @@ export default function SettingsPage() {
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
             <Info size={22} className="text-sun" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <p className="font-display text-lg font-extrabold">{t("settings.tagline")}</p>
             <p className="text-xs font-semibold text-white/60">
               {statsLoading && !seedStatus
