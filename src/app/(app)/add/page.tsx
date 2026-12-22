@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -14,15 +14,14 @@ import {
   Lightbulb,
   Plus,
   Search,
-  Upload,
   Wand2,
 } from "lucide-react";
+import ImageUploadField from "@/components/ImageUploadField";
 import { useAuth, useSettings } from "@/components/providers";
 import { FormSkeleton, ImageGridSkeleton } from "@/components/skeletons";
 import { Badge, Button, Card, LevelBadge, Modal, Select, Spinner, TopicBadge, WordImage } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { createDeck, createWord, fetchDecks, searchImages, translateText, updateDeckWords, uploadImage, type ImageResult } from "@/lib/api";
-import { uploadErrorText } from "@/lib/upload-error";
+import { createDeck, createWord, fetchDecks, searchImages, translateText, updateDeckWords, type ImageResult } from "@/lib/api";
 import type { Level, UserDeck, Word, WordType } from "@/lib/types";
 
 const EMPTY_FORM = {
@@ -61,14 +60,12 @@ export default function AddWordPage() {
   const [quickDeckName, setQuickDeckName] = useState("");
   const [creatingDeck, setCreatingDeck] = useState(false);
   const [translating, setTranslating] = useState<"meaning" | "example" | "">("");
-  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [imageOpen, setImageOpen] = useState(false);
   const [imageQuery, setImageQuery] = useState("");
   const [imageResults, setImageResults] = useState<ImageResult[]>([]);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // New words belong to an account's own collection, so guests are sent to
   // sign in first — the proxy already does this on a cold navigation, and this
@@ -177,19 +174,6 @@ export default function AddWordPage() {
       setError(t("add.translateFailed"));
     }
     setTranslating("");
-  };
-
-  const handleUpload = async (file: File) => {
-    setUploading(true);
-    setUploadError("");
-    try {
-      const url = await uploadImage(file);
-      update("imageUrl", url);
-      update("imageCredit", "Cloudinary");
-    } catch (cause) {
-      setUploadError(uploadErrorText(cause, t));
-    }
-    setUploading(false);
   };
 
   const searchForImages = async () => {
@@ -550,32 +534,20 @@ export default function AddWordPage() {
             </div>
 
             <Field label={t("add.image")}>
-              <div className="space-y-2">
-                <input
-                  value={form.imageUrl}
-                  onChange={(event) => update("imageUrl", event.target.value)}
-                  placeholder="https://..."
-                  className={inputClass}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) handleUpload(file);
-                      event.target.value = "";
-                    }}
-                  />
-                  <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
-                    {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {t("add.upload")}
-                  </Button>
+              <ImageUploadField
+                value={form.imageUrl}
+                onChange={(url) => update("imageUrl", url)}
+                onUploaded={() => update("imageCredit", "Cloudinary")}
+                externalError={uploadError}
+                onClearExternalError={() => setUploadError("")}
+                inputClassName={inputClass}
+                hint={t("add.imageHint")}
+                extraActions={
                   <Button
                     type="button"
                     variant="soft"
                     size="sm"
+                    className="h-11 shrink-0"
                     onClick={() => {
                       setImageOpen(true);
                       if (!imageQuery) setImageQuery(form.word);
@@ -583,12 +555,8 @@ export default function AddWordPage() {
                   >
                     <Search size={14} /> {t("add.searchImage")}
                   </Button>
-                </div>
-                {uploadError && <p className="text-xs font-bold text-[#d95736]">{uploadError}</p>}
-                <p className="text-2xs font-medium leading-relaxed text-muted">
-                  {t("add.imageHint")}
-                </p>
-              </div>
+                }
+              />
             </Field>
 
             {error && <div className="rounded-2xl bg-coral-soft px-4 py-3 text-xs font-bold leading-relaxed text-[#b4442a]">{error}</div>}

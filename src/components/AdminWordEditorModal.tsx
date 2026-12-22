@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { Loader2, Upload, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import ImageUploadField from "@/components/ImageUploadField";
 import { useSettings } from "@/components/providers";
 import { Badge, Button, Modal, Select, Spinner } from "@/components/ui";
 import { LEVEL_ORDER, TOPIC_KEYS, topicInfo, topicName } from "@/data/topics";
-import { createAdminWord, updateAdminWord, uploadImage } from "@/lib/api";
-import { uploadErrorText } from "@/lib/upload-error";
+import { createAdminWord, updateAdminWord } from "@/lib/api";
 import type { AdminWord, Level, Word, WordType } from "@/lib/types";
 
 const EMPTY_FORM = {
@@ -118,9 +117,6 @@ export default function AdminWordEditorModal({
   const [form, setForm] = useState<WordEditorFormState>(() => formFromWord(initial));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const adminInitial: AdminWord | null = useMemo(() => {
     if (!initial) return null;
@@ -132,19 +128,6 @@ export default function AdminWordEditorModal({
       ownerEmail: adminWord.ownerEmail,
     };
   }, [initial]);
-
-  const handleUpload = async (file: File) => {
-    setUploading(true);
-    setUploadError("");
-    try {
-      const url = await uploadImage(file);
-      update("imageUrl", url);
-    } catch (cause) {
-      setUploadError(uploadErrorText(cause, t));
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const update = <K extends keyof WordEditorFormState>(key: K, value: WordEditorFormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -340,67 +323,11 @@ export default function AdminWordEditorModal({
             />
           </Field>
           <Field label={t("add.image") || "Ảnh minh họa"}>
-            <div className="flex gap-2">
-              <input
-                value={form.imageUrl}
-                onChange={(event) => update("imageUrl", event.target.value)}
-                placeholder="https://... hoặc chọn ảnh từ máy"
-                className={inputClass}
-              />
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleUpload(f);
-                  e.target.value = "";
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="shrink-0 px-3"
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                title="Chọn ảnh từ máy"
-              >
-                {uploading ? (
-                  <Loader2 size={16} className="animate-spin text-primary" />
-                ) : (
-                  <Upload size={16} className="text-primary" />
-                )}
-                <span className="hidden sm:inline">Tải lên</span>
-              </Button>
-            </div>
-            {uploadError && (
-              <p className="mt-1 text-2xs font-semibold text-[#b4442a]">{uploadError}</p>
-            )}
-            {form.imageUrl && (
-              <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-cream p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={form.imageUrl}
-                  alt="Preview"
-                  className="h-10 w-10 shrink-0 rounded-lg object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
-                <span className="flex-1 truncate text-2xs font-medium text-muted">
-                  {form.imageUrl}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => update("imageUrl", "")}
-                  className="rounded-lg p-1 text-muted hover:bg-cream-dark hover:text-ink"
-                  title="Xóa ảnh"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
+            <ImageUploadField
+              value={form.imageUrl}
+              onChange={(url) => update("imageUrl", url)}
+              inputClassName={inputClass}
+            />
           </Field>
         </div>
 
