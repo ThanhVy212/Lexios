@@ -27,6 +27,7 @@ import {
   ProgressBar,
   Spinner,
   TopicBadge,
+  WordImage,
 } from "@/components/ui";
 import {
   GOLDEN_STEPS,
@@ -522,6 +523,11 @@ function ReviewInner() {
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.whichWord")}</p>
                 <h1 className="mt-2 font-display text-xl font-extrabold leading-snug text-ink sm:text-3xl">{current.word.meaning}</h1>
                 <p className="mt-2 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
+                <WordImage
+                  word={current.word}
+                  onlyWordImage
+                  className="mx-auto mt-3 h-32 w-48 max-w-full rounded-2xl shadow-sm sm:h-40 sm:w-60"
+                />
               </div>
             )}
 
@@ -554,6 +560,11 @@ function ReviewInner() {
                   {current.word.meaning}
                 </h1>
                 <p className="mt-1.5 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
+                <WordImage
+                  word={current.word}
+                  onlyWordImage
+                  className="mx-auto mt-3 h-32 w-48 max-w-full rounded-2xl shadow-sm sm:h-40 sm:w-60"
+                />
                 {/* Round 5 stays a pure meaning prompt like the meaning quiz:
                     no audio and no length hint before the learner answers. */}
                 {current.direction === "retype" && (
@@ -641,16 +652,23 @@ function ReviewInner() {
             )}
 
             {result && (current.direction === "listen" || current.direction === "word-meaning") && (
-              <div className="mt-4 rounded-2xl border border-primary/15 bg-primary-soft/30 px-4 py-3 text-left">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-primary">
-                  {t("review.meaningOfWord")}
-                </p>
-                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
-                  {current.word.word} — {current.word.meaning}
-                </p>
-                {current.word.example && (
-                  <p className="mt-1 text-xs font-medium italic text-muted">“{current.word.example}”</p>
-                )}
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-primary/15 bg-primary-soft/30 px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-2xs font-extrabold uppercase tracking-[0.14em] text-primary">
+                    {t("review.meaningOfWord")}
+                  </p>
+                  <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+                    {current.word.word} — {current.word.meaning}
+                  </p>
+                  {current.word.example && (
+                    <p className="mt-1 text-xs font-medium italic text-muted">“{current.word.example}”</p>
+                  )}
+                </div>
+                <WordImage
+                  word={current.word}
+                  onlyWordImage
+                  className="h-24 w-36 shrink-0 rounded-xl shadow-sm"
+                />
               </div>
             )}
 

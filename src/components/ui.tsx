@@ -9,7 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import { Check, ChevronDown, Search, Volume2, X, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Search, Volume2, X, Loader2, ZoomIn } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useSettings } from "@/components/providers";
 import { LEVELS, topicInfo, topicName } from "@/data/topics";
@@ -223,49 +223,159 @@ export function StatCard({
 export function WordImage({
   word,
   className,
+  iconClassName,
+  photoClassName,
+  onlyWordImage = false,
+  zoomable = true,
 }: {
   word: Pick<Word, "word" | "topic" | "imageUrl">;
   className?: string;
+  /** Size/layout classes applied only when rendering the fallback topic icon. */
+  iconClassName?: string;
+  /** Size/layout classes applied only when rendering the word's own photo. */
+  photoClassName?: string;
+  /** When true, render nothing if the word has no own photo (topic icon fallback counts as no image). */
+  onlyWordImage?: boolean;
+  /** When true (default), clicking a real word photo opens a larger lightbox preview. */
+  zoomable?: boolean;
 }) {
   const { settings } = useSettings();
   const info = topicInfo(word.topic);
+  const wordPhoto = word.imageUrl?.trim();
+  const hasOwnPhoto = Boolean(wordPhoto && wordPhoto !== info.icon);
+
   // Word photos first, then the very same flat topic glyph the pickers use.
   // Data saver skips the remote photo entirely, so no image bytes are fetched.
-  const candidates = (settings.dataSaver ? [info.icon] : [word.imageUrl, info.icon]).filter(
-    Boolean
-  ) as string[];
+  const candidates = (
+    onlyWordImage
+      ? settings.dataSaver || !hasOwnPhoto
+        ? []
+        : [wordPhoto]
+      : settings.dataSaver
+        ? [info.icon]
+        : [hasOwnPhoto ? wordPhoto : "", info.icon]
+  ).filter(Boolean) as string[];
   const [attempt, setAttempt] = useState({ key: "", index: 0 });
+  const [zoomedSource, setZoomedSource] = useState<string | null>(null);
   const key = candidates.join("|");
   const index = attempt.key === key ? attempt.index : 0;
   const source = candidates[index];
+  const isIcon = Boolean(source && source === info.icon);
+  const canZoom = Boolean(source && zoomable && !isIcon);
+  const zoomed = Boolean(canZoom && zoomedSource === source);
+
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setZoomedSource(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [zoomed]);
 
   if (!source) {
-    return <div className={cn("bg-cream", className)} />;
+    if (onlyWordImage) return null;
+    return <div className={cn("bg-cream", className, iconClassName)} />;
   }
 
-  const isIcon = source === info.icon;
-
   return (
-    <div
-      className={cn(
-        "overflow-hidden",
-        isIcon ? "flex items-center justify-center bg-cream" : "bg-[#f1ece4]",
-        className
-      )}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={source}
-        alt={word.word}
-        loading="lazy"
-        onError={() => setAttempt({ key, index: index + 1 })}
-        className={
-          isIcon
-            ? "h-full w-full object-contain p-2.5"
-            : "h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+    <>
+      <div
+        role={canZoom ? "button" : undefined}
+        tabIndex={canZoom ? 0 : undefined}
+        aria-label={canZoom ? `Phóng to ảnh: ${word.word}` : undefined}
+        onClick={
+          canZoom
+            ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setZoomedSource(source);
+              }
+            : undefined
         }
-      />
-    </div>
+        onKeyDown={
+          canZoom
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setZoomedSource(source);
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          "overflow-hidden",
+          isIcon ? "flex items-center justify-center bg-cream" : "bg-[#f1ece4]",
+          canZoom && "group/zoom relative cursor-zoom-in",
+          className,
+          isIcon ? iconClassName : photoClassName
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={source}
+          alt={word.word}
+          loading="lazy"
+          onError={() => setAttempt({ key, index: index + 1 })}
+          className={
+            isIcon
+              ? "h-full w-full object-contain p-2.5"
+              : "h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+          }
+        />
+        {canZoom && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white opacity-75 shadow-sm backdrop-blur-xs transition-opacity group-hover/zoom:opacity-100"
+          >
+            <ZoomIn size={13} />
+          </span>
+        )}
+      </div>
+
+      {zoomed &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={word.word}
+            onClick={(event) => {
+              event.stopPropagation();
+              setZoomedSource(null);
+            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          >
+            <button
+              type="button"
+              aria-label="Đóng ảnh"
+              onClick={(event) => {
+                event.stopPropagation();
+                setZoomedSource(null);
+              }}
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25"
+            >
+              <X size={20} />
+            </button>
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={source}
+                alt={word.word}
+                className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 

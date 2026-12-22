@@ -1317,16 +1317,23 @@ function LearnInner() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl bg-primary-soft/60 p-4">
-              <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-primary">{t("common.meaning")}</p>
-              <p className="mt-1 text-lg font-extrabold leading-snug text-ink">{meaningOf(current)}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <AudioButton word={current} label={t("learn.listenBeforeTyping")} />
-                <AudioButton word={current} slow label={t("common.slow")} />
-                <span className="text-xs font-extrabold text-muted">
-                  {t("learn.charCount", { count: spellingLength(current.word) })}
-                </span>
+            <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-primary-soft/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-primary">{t("common.meaning")}</p>
+                <p className="mt-1 text-lg font-extrabold leading-snug text-ink">{meaningOf(current)}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <AudioButton word={current} label={t("learn.listenBeforeTyping")} />
+                  <AudioButton word={current} slow label={t("common.slow")} />
+                  <span className="text-xs font-extrabold text-muted">
+                    {t("learn.charCount", { count: spellingLength(current.word) })}
+                  </span>
+                </div>
               </div>
+              <WordImage
+                word={current}
+                onlyWordImage
+                className="h-32 w-full shrink-0 rounded-2xl shadow-sm sm:h-28 sm:w-44"
+              />
             </div>
 
             <div className="mt-5">
@@ -1405,7 +1412,12 @@ function LearnInner() {
               </div>
 
               <div className="mt-6 flex flex-col items-center text-center">
-                <WordImage word={current} className="h-24 w-24 rounded-3xl sm:h-32 sm:w-32" />
+                <WordImage
+                  word={current}
+                  className="rounded-3xl"
+                  iconClassName="h-24 w-24 sm:h-28 sm:w-28"
+                  photoClassName="h-44 w-64 max-w-full shadow-sm sm:h-52 sm:w-80"
+                />
                 <h1 className="mt-4 break-words font-display text-3xl font-extrabold leading-tight text-ink sm:mt-5 sm:text-5xl">
                   {current.word}
                 </h1>
@@ -1443,18 +1455,25 @@ function LearnInner() {
                 <AudioButton word={current} label={t("common.replay")} />
               </div>
 
-              <div className="mt-4">
-                <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-primary">{t("common.meaning")}</p>
-                <p className="mt-0.5 text-xl font-extrabold leading-snug text-ink">
-                  {ready(current.id) ? (
-                    meaningOf(current)
-                  ) : (
-                    <Skeleton className="h-5 w-48" />
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-primary">{t("common.meaning")}</p>
+                  <p className="mt-0.5 text-xl font-extrabold leading-snug text-ink">
+                    {ready(current.id) ? (
+                      meaningOf(current)
+                    ) : (
+                      <Skeleton className="h-5 w-48" />
+                    )}
+                  </p>
+                  {current.definition && (
+                    <p className="mt-1 text-sm font-medium italic leading-relaxed text-muted">{current.definition}</p>
                   )}
-                </p>
-                {current.definition && (
-                  <p className="mt-1 text-sm font-medium italic leading-relaxed text-muted">{current.definition}</p>
-                )}
+                </div>
+                <WordImage
+                  word={current}
+                  onlyWordImage
+                  className="h-32 w-full shrink-0 rounded-2xl shadow-sm sm:h-28 sm:w-44"
+                />
               </div>
 
               {current.example && (

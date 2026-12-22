@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useAchievements } from "@/components/achievements";
 import { useProgress, useSettings } from "@/components/providers";
-import { Badge, Button, Card, CharInput, ConfirmDialog, LoadingScreen, ProgressBar, SpeakButton } from "@/components/ui";
+import { Badge, Button, Card, CharInput, ConfirmDialog, LoadingScreen, ProgressBar, SpeakButton, WordImage } from "@/components/ui";
 import type { Word } from "@/lib/types";
 import type { GameMode } from "@/lib/achievements";
 import { playSfx, pronounceWord } from "@/lib/audio";
@@ -703,6 +703,11 @@ export function ScrambleGame({ words, onExit, onReplay, mode, thumbSvg, gradient
       <Card className="p-5 text-center sm:p-7">
         <p className="text-2xs font-extrabold uppercase tracking-[0.16em] text-muted">{t("games.definition")}</p>
         <p className="mt-1.5 text-xl font-extrabold leading-snug text-ink sm:text-2xl">{current.meaning}</p>
+        <WordImage
+          word={current}
+          onlyWordImage
+          className="mx-auto mt-3 h-32 w-48 max-w-full rounded-2xl shadow-sm sm:h-36 sm:w-56"
+        />
         <p className="mt-2 text-xs font-semibold text-muted">{t("games.pickLetters")}</p>
         <div className="mt-3 flex min-h-14 flex-wrap items-center justify-center gap-1.5">
           {Array.from({ length: current.word.length }).map((_, index) => {
@@ -936,6 +941,11 @@ export function SentenceGame({ words, onExit, onReplay, mode, thumbSvg, gradient
             {current.exampleTranslation}
           </p>
         )}
+        <WordImage
+          word={current}
+          onlyWordImage
+          className="mx-auto mt-3 h-28 w-44 max-w-full rounded-2xl shadow-sm sm:h-32 sm:w-52"
+        />
 
         <div
           className={cn(
@@ -1172,6 +1182,11 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
               {current.word}
             </p>
             <p className="mt-0.5 text-base font-semibold text-ink">{current.meaning}</p>
+            <WordImage
+              word={current}
+              onlyWordImage
+              className="mx-auto mt-2.5 h-28 w-44 max-w-full rounded-xl shadow-sm sm:h-32 sm:w-48"
+            />
           </div>
         )}
         {result && (
@@ -1297,14 +1312,23 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
         right={<ScorePill correct={score.correct} wrong={score.wrong} current={round + 1} total={pool.length} />}
       />
       <Card className="p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone="primary">{posLabel(current, t, language)}</Badge>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="primary">{posLabel(current, t, language)}</Badge>
+            </div>
+            <p className="mt-3 text-lg font-extrabold leading-snug text-ink sm:text-xl">{current.meaning}</p>
+            <p className="mt-3 text-lg font-bold leading-relaxed text-ink sm:text-xl">“{blanked}”</p>
+            {language === "vi" && current.exampleTranslation && (
+              <p className="mt-1 text-sm font-medium text-muted">{current.exampleTranslation}</p>
+            )}
+          </div>
+          <WordImage
+            word={current}
+            onlyWordImage
+            className="h-28 w-44 shrink-0 rounded-2xl shadow-sm sm:h-32 sm:w-48"
+          />
         </div>
-        <p className="mt-3 text-lg font-extrabold leading-snug text-ink sm:text-xl">{current.meaning}</p>
-        <p className="mt-3 text-lg font-bold leading-relaxed text-ink sm:text-xl">“{blanked}”</p>
-        {language === "vi" && current.exampleTranslation && (
-          <p className="mt-1 text-sm font-medium text-muted">{current.exampleTranslation}</p>
-        )}
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
           {options.map((option) => {
@@ -1745,6 +1769,11 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
               {t("games.correctWord", { word: current.word })}
             </p>
             <p className="text-base font-semibold text-muted">{current.meaning}</p>
+            <WordImage
+              word={current}
+              onlyWordImage
+              className="mx-auto mt-2.5 h-28 w-44 max-w-full rounded-xl shadow-sm sm:h-32 sm:w-48"
+            />
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <button
                 type="button"
@@ -1757,8 +1786,17 @@ export function SpellingGame({ words, onExit, onReplay, mode, thumbSvg, gradient
             </div>
           </div>
         )}
-        {result === "correct" && current.meaning && (
-          <p className="mt-3 text-center text-base font-semibold text-muted">{current.meaning}</p>
+        {result === "correct" && (
+          <>
+            {current.meaning && (
+              <p className="mt-3 text-center text-base font-semibold text-muted">{current.meaning}</p>
+            )}
+            <WordImage
+              word={current}
+              onlyWordImage
+              className="mx-auto mt-3 h-28 w-44 max-w-full rounded-xl shadow-sm sm:h-32 sm:w-48"
+            />
+          </>
         )}
       </Card>
     </div>
@@ -1925,6 +1963,13 @@ export function ChoiceGame({ words, distractorWords, onExit, onReplay, mode, thu
           <p className="mt-3 text-center text-lg font-extrabold text-[#d95736]">
             {t("games.correctAnswer", { answer: current.meaning })}
           </p>
+        )}
+        {result && (
+          <WordImage
+            word={current}
+            onlyWordImage
+            className="mx-auto mt-3 h-28 w-44 max-w-full rounded-xl shadow-sm sm:h-32 sm:w-48"
+          />
         )}
         {result && (
           <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
@@ -2101,6 +2146,13 @@ export function ContextGame({ words, distractorWords, onExit, onReplay, mode, th
           <p className="mt-3 text-lg font-extrabold text-[#d95736]">
             {t("games.correctAnswer", { answer: current.word })} · {current.meaning}
           </p>
+        )}
+        {result && (
+          <WordImage
+            word={current}
+            onlyWordImage
+            className="mx-auto mt-3 h-28 w-44 max-w-full rounded-xl shadow-sm sm:h-32 sm:w-48"
+          />
         )}
         {result && (
           <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
