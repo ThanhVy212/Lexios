@@ -17,6 +17,7 @@ const StudyLogSchema = new Schema(
     onTime: { type: Number, default: 0 },
     early: { type: Number, default: 0 },
     late: { type: Number, default: 0 },
+    recovered: { type: Boolean, default: false },
   },
   { timestamps: false, versionKey: false }
 );

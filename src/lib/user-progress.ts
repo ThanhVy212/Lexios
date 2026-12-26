@@ -50,6 +50,7 @@ interface StoredLog {
   onTime?: number;
   early?: number;
   late?: number;
+  recovered?: boolean;
 }
 
 const EMPTY: ProgressState = { wordProgress: {}, logs: {} };
@@ -91,6 +92,7 @@ function toStudyLog(log: StoredLog): StudyLog {
     onTime: log.onTime ?? 0,
     early: log.early ?? 0,
     late: log.late ?? 0,
+    recovered: Boolean(log.recovered),
   };
 }
 
@@ -375,4 +377,33 @@ export async function resetUserProgress(userId: string) {
 export async function forgetWordProgress(userId: string, wordId: string) {
   await connectDB();
   await UserProgressModel.deleteOne({ userId, wordId });
+}
+
+/**
+ * Repairs a missed yesterday in the activity calendar once today's recovery
+ * challenge (reviews + finished game rounds) has been completed.
+ */
+export async function recoverStreakForUser(
+  userId: string,
+  missedDateKey: string,
+  todayDateKey: string,
+  minReviews: number,
+  minGames: number
+) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(missedDateKey) || !/^\d{4}-\d{2}-\d{2}$/.test(todayDateKey)) {
+    return { ok: false as const, reason: "invalid_date" };
+  }
+  await connectDB();
+  const todayLog = await StudyLogModel.findOne({ userId, date: todayDateKey }).lean<StoredLog | null>();
+  const doneReviews = todayLog?.reviews ?? 0;
+  const doneGames = todayLog?.games ?? 0;
+  if (doneReviews < minReviews || doneGames < minGames) {
+    return { ok: false as const, reason: "goal_not_met" };
+  }
+  await StudyLogModel.findOneAndUpdate(
+    { userId, date: missedDateKey },
+    { $set: { recovered: true }, $setOnInsert: { userId, date: missedDateKey } },
+    { upsert: true }
+  );
+  return { ok: true as const };
 }

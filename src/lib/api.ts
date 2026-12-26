@@ -926,6 +926,15 @@ export function logSpellingOnServer(correct: boolean) {
   return postProgress("/api/progress/spelling", { correct, hour: localHour() });
 }
 
+export function recoverStreakOnServer(payload: {
+  missedDateKey: string;
+  todayDateKey: string;
+  targetReviews: number;
+  targetGames: number;
+}) {
+  return postProgress("/api/progress/recover-streak", payload);
+}
+
 export async function resetProgressOnServer() {
   await apiFetch("/api/progress", { method: "DELETE" });
   remember("progress", EMPTY_PROGRESS);

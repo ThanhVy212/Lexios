@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Clock, Flame, ShieldAlert, Sparkles } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { RecentWordGridSkeleton, Skeleton } from "@/components/skeletons";
 import {
@@ -18,7 +18,9 @@ import {
 } from "@/components/ui";
 import { LEVELS, LEVEL_ORDER, TOPICS, topicInfo, topicName } from "@/data/topics";
 import { fetchWordsByIds } from "@/lib/api";
+import { playSfx } from "@/lib/audio";
 import { GOLDEN_STEPS, isDue, stepDelayLabel, stepTitle } from "@/lib/schedule";
+import { getStreakRecoveryInfo } from "@/lib/streak";
 import type { Word } from "@/lib/types";
 import { useWordStats } from "@/lib/use-words";
 import { percent } from "@/lib/utils";
@@ -45,11 +47,31 @@ export default function HomePage() {
   const router = useRouter();
   const { t, language, settings } = useSettings();
   const { user } = useAuth();
-  const { progress, today } = useProgress();
+  const { progress, today, recoverStreak } = useProgress();
   const { stats, loading: statsLoading } = useWordStats();
   const [greeting, setGreeting] = useState("home.greeting.morning");
   const [recentMap, setRecentMap] = useState<Record<string, Word>>({});
   const [recentLoadedKey, setRecentLoadedKey] = useState("");
+  const [recoveryTier, setRecoveryTier] = useState<"standard" | "hard" | "extreme">("standard");
+  const [countdownText, setCountdownText] = useState("");
+
+  const streakRecovery = useMemo(() => getStreakRecoveryInfo(progress.logs), [progress.logs]);
+
+  useEffect(() => {
+    if (!streakRecovery.eligible) return;
+    const updateCountdown = () => {
+      const diff = Math.max(0, streakRecovery.deadlineMs - Date.now());
+      const hours = Math.floor(diff / 3_600_000);
+      const mins = Math.floor((diff % 3_600_000) / 60_000);
+      const secs = Math.floor((diff % 60_000) / 1000);
+      setCountdownText(
+        `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
+      );
+    };
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [streakRecovery.eligible, streakRecovery.deadlineMs]);
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -134,6 +156,18 @@ export default function HomePage() {
   const planMinutes = Math.max(5, Math.round(settings.dailyGoal * 0.3));
   const goalHint = remainingNew > 0 ? t("home.goalHint", { count: remainingNew }) : t("home.goalHintDone");
 
+  const recoveryTierGoals = {
+    standard: { reviews: 15, games: 2 },
+    hard: { reviews: 25, games: 3 },
+    extreme: { reviews: 35, games: 5 },
+  }[recoveryTier];
+  const recoveryTargetReviews = learnedCount > 0 ? recoveryTierGoals.reviews : 0;
+  const recoveryTargetGames = recoveryTierGoals.games;
+  const todayGames = today.games ?? 0;
+  const recoveryReviewDone = today.reviews >= recoveryTargetReviews;
+  const recoveryGamesDone = todayGames >= recoveryTargetGames;
+  const recoveryReady = streakRecovery.eligible && recoveryReviewDone && recoveryGamesDone;
+
   return (
     <div className="space-y-8 sm:space-y-9">
       <header className="flex flex-wrap items-start justify-between gap-3 px-1">
@@ -148,6 +182,127 @@ export default function HomePage() {
         </div>
         {/* The iOS install entry point lives in Settings, next to the language. */}
       </header>
+
+      {streakRecovery.eligible && (
+        <section className="relative overflow-hidden rounded-[26px] border-2 border-[#fb923c]/40 bg-gradient-to-br from-[#3b1d12] via-[#2b1725] to-[#23193f] px-5 py-6 text-white shadow-soft sm:px-8 sm:py-7">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#f97316]/25 blur-3xl" />
+          <div className="relative grid gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fb923c]/20 px-3 py-1 text-2xs font-extrabold uppercase tracking-[0.14em] text-[#fdba74]">
+                  <ShieldAlert size={13} /> {t("streak.recoveryBadge")}
+                </span>
+                {countdownText && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-extrabold text-[#fde68a]">
+                    <Clock size={12} /> {t("streak.recoveryDeadline", { time: countdownText })}
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight text-balance sm:text-[1.75rem]">
+                {t("streak.recoveryTitle", { count: streakRecovery.lostStreak })}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm font-semibold leading-relaxed text-white/75">
+                {t("streak.recoveryDesc")}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-extrabold text-white/65">{t("streak.recoveryMultiplierLabel")}:</span>
+                {(
+                  [
+                    { id: "standard", label: t("streak.tierStandard") },
+                    { id: "hard", label: t("streak.tierHard") },
+                    { id: "extreme", label: t("streak.tierExtreme") },
+                  ] as const
+                ).map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => setRecoveryTier(tier.id)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+                      recoveryTier === tier.id
+                        ? "bg-[#fb923c] text-[#1f130d] shadow-sm"
+                        : "bg-white/10 text-white/80 hover:bg-white/20"
+                    }`}
+                  >
+                    {tier.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {recoveryReady ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx("correct");
+                      recoverStreak(streakRecovery.missedDateKey, recoveryTargetReviews, recoveryTargetGames);
+                    }}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#fb923c] to-[#facc15] px-5 text-sm font-extrabold text-[#1f130d] shadow-lg transition-transform hover:scale-[1.02] active:scale-95"
+                  >
+                    <Flame size={17} /> {t("streak.recoveryClaim", { count: streakRecovery.lostStreak })}
+                  </button>
+                ) : (
+                  <>
+                    {recoveryTargetReviews > 0 && !recoveryReviewDone && (
+                      <button
+                        type="button"
+                        onClick={() => router.push("/review")}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#fb923c] px-5 text-sm font-extrabold text-[#1f130d] transition-transform hover:scale-[1.02] active:scale-95"
+                      >
+                        {t("streak.recoveryReviewCta")} <ArrowRight size={16} />
+                      </button>
+                    )}
+                    {!recoveryGamesDone && (
+                      <button
+                        type="button"
+                        onClick={() => router.push("/games")}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-extrabold text-white transition-all hover:bg-white/15 active:scale-95"
+                      >
+                        {t("streak.recoveryGameCta")} <ArrowRight size={16} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.12em] text-white/60">
+                <span>{t("streak.recoveryProgressTitle")}</span>
+                <Sparkles size={14} className="text-[#fdba74]" />
+              </div>
+              {recoveryTargetReviews > 0 && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+                    <span className="text-white/85">{t("streak.recoveryReviews")}</span>
+                    <span className={recoveryReviewDone ? "text-[#4ade80]" : "text-[#fdba74]"}>
+                      {today.reviews}/{recoveryTargetReviews}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={Math.min(today.reviews, recoveryTargetReviews)}
+                    total={recoveryTargetReviews}
+                    barClassName={recoveryReviewDone ? "from-[#4ade80] to-[#22c55e]" : "from-[#fb923c] to-[#facc15]"}
+                  />
+                </div>
+              )}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+                  <span className="text-white/85">{t("streak.recoveryGames")}</span>
+                  <span className={recoveryGamesDone ? "text-[#4ade80]" : "text-[#fdba74]"}>
+                    {todayGames}/{recoveryTargetGames}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={Math.min(todayGames, recoveryTargetGames)}
+                  total={recoveryTargetGames}
+                  barClassName={recoveryGamesDone ? "from-[#4ade80] to-[#22c55e]" : "from-[#fb923c] to-[#facc15]"}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Today's plan — dark card with the goal split on the right */}
       <section className="relative overflow-hidden rounded-[26px] bg-[#31224F] px-5 py-6 text-white shadow-soft sm:px-8 sm:py-7">

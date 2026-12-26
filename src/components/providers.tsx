@@ -16,6 +16,7 @@ import {
   learnWordOnServer,
   logPracticeOnServer,
   logSpellingOnServer,
+  recoverStreakOnServer,
   resetProgressOnServer,
   reviewWordOnServer,
   saveAccount,
@@ -32,7 +33,7 @@ import {
 } from "@/lib/offline-db";
 import { translate, type Language } from "@/lib/i18n";
 import { isDue, isOnTimeReview, newWordProgress, reviewWordProgress, type WordMeta } from "@/lib/schedule";
-import { longestStreak } from "@/lib/streak";
+import { isStreakDayActive, longestStreak } from "@/lib/streak";
 import { configureAudio, preloadSfx } from "@/lib/audio";
 import {
   DEFAULT_SETTINGS,
@@ -314,6 +315,7 @@ interface ProgressContextValue {
   logSpelling: (correct: boolean) => void;
   /** Bumps today's finished-round counter (the session API records the rest). */
   logGameRound: () => void;
+  recoverStreak: (missedDateKey: string, targetReviews: number, targetGames: number) => void;
   spelling: SpellingStats;
   resetProgress: () => void;
   getWordProgress: (wordId: string) => WordProgress | undefined;
@@ -516,6 +518,31 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const bestStreak = useMemo(() => longestStreak(progress.logs), [progress.logs]);
   const today = progress.logs[dateKey()] ?? zeroLog(dateKey());
 
+  const recoverStreak = useCallback(
+    (missedDateKey: string, targetReviews: number, targetGames: number) => {
+      const todayDateKey = dateKey();
+      setProgress((prev) => {
+        const missed = prev.logs[missedDateKey] ?? zeroLog(missedDateKey);
+        return {
+          ...prev,
+          logs: {
+            ...prev.logs,
+            [missedDateKey]: { ...missed, recovered: true },
+          },
+        };
+      });
+      if (userId !== OFFLINE_GUEST) {
+        void recoverStreakOnServer({
+          missedDateKey,
+          todayDateKey,
+          targetReviews,
+          targetGames,
+        });
+      }
+    },
+    [userId]
+  );
+
   const spelling = useMemo<SpellingStats>(() => {
     let attempts = 0;
     let correct = 0;
@@ -584,6 +611,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       logPractice,
       logSpelling,
       logGameRound,
+      recoverStreak,
       spelling,
       resetProgress,
       getWordProgress,
@@ -602,6 +630,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       logPractice,
       logSpelling,
       logGameRound,
+      recoverStreak,
       spelling,
       resetProgress,
       getWordProgress,
@@ -629,8 +658,7 @@ export function useProgress() {
  * breaks the run, so skipping one full day resets the streak to 0.
  */
 export function computeStreak(logs: Record<string, StudyLog>, now = new Date()) {
-  const active = (log: StudyLog | undefined) =>
-    Boolean(log && (log.newWords ?? 0) + (log.reviews ?? 0) > 0);
+  const active = (log: StudyLog | undefined) => isStreakDayActive(log);
 
   const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayActive = active(logs[dateKey(cursor)]);

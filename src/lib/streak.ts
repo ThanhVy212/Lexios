@@ -139,16 +139,77 @@ export function dayNumber(date: string) {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
+export function isStreakDayActive(log: StudyLog | undefined): boolean {
+  return Boolean(log && ((log.newWords ?? 0) + (log.reviews ?? 0) > 0 || log.recovered));
+}
+
+export interface StreakRecoveryInfo {
+  /** Whether yesterday was missed and can still be recovered today. */
+  eligible: boolean;
+  /** The streak length before yesterday was missed. */
+  lostStreak: number;
+  /** YYYY-MM-DD key of the missed yesterday. */
+  missedDateKey: string;
+  /** End-of-day deadline timestamp (ms) for completing the recovery. */
+  deadlineMs: number;
+}
+
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Detects if the learner missed *only* yesterday (breaking a streak of >= 1
+ * consecutive days ending two days ago) and has not yet recovered it.
+ * Recovery is available until 23:59:59 local time today.
+ */
+export function getStreakRecoveryInfo(
+  logs: Record<string, StudyLog>,
+  now = new Date()
+): StreakRecoveryInfo {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = localDateKey(yesterday);
+  const yesterdayLog = logs[yesterdayKey];
+
+  const deadline = new Date(today);
+  deadline.setHours(23, 59, 59, 999);
+
+  if (isStreakDayActive(yesterdayLog)) {
+    return { eligible: false, lostStreak: 0, missedDateKey: yesterdayKey, deadlineMs: deadline.getTime() };
+  }
+
+  const cursor = new Date(yesterday);
+  cursor.setDate(cursor.getDate() - 1);
+
+  let lostStreak = 0;
+  while (isStreakDayActive(logs[localDateKey(cursor)])) {
+    lostStreak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  return {
+    eligible: lostStreak > 0,
+    lostStreak,
+    missedDateKey: yesterdayKey,
+    deadlineMs: deadline.getTime(),
+  };
+}
+
 /**
  * The longest run of consecutive study days ever recorded. A streak is never
  * written down on its own: it is the shape of the activity calendar, which is
  * stored per account, so the record survives reloads for free and resets only
  * when the progress itself is reset. Days with no new words and no reviews
- * break the run.
+ * break the run unless marked recovered.
  */
 export function longestStreak(logs: Record<string, StudyLog>) {
   const days = Object.values(logs)
-    .filter((log) => log.newWords + log.reviews > 0)
+    .filter((log) => isStreakDayActive(log))
     .map((log) => dayNumber(log.date))
     .filter((day) => Number.isFinite(day))
     .sort((a, b) => a - b);

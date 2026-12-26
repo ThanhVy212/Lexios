@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   Volume2,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import { useAuth, useProgress, useSettings } from "@/components/providers";
 import { WordRowGridSkeleton } from "@/components/skeletons";
@@ -65,7 +67,8 @@ import type { GameQuestionReviewItem } from "@/components/ResultReviewView";
 import WordNote from "@/components/WordNote";
 import { useWordNotes } from "@/lib/word-notes";
 
-type Direction = ReviewDirection;
+type Direction = ReviewDirection | "context-word";
+type DirectionMode = "auto" | "word-meaning" | "meaning-word" | "context-word";
 
 interface Question {
   word: Word;
@@ -73,12 +76,37 @@ interface Question {
   answer: string;
   options: string[];
   step: number;
+  promptText?: string;
 }
 
-function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string, { step: number }>): Question[] {
+function blankWordInExample(example: string, word: string): string | null {
+  if (!example || !word) return null;
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escaped, "i");
+  if (!regex.test(example)) return null;
+  return example.replace(regex, "_____");
+}
+
+function buildQuestions(
+  words: Word[],
+  pool: Word[],
+  progressMap: Record<string, { step: number }>,
+  directionMode: DirectionMode = "auto"
+): Question[] {
   return words.map((word) => {
     const step = reviewStep({ step: progressMap[word.id]?.step ?? 1 });
-    const direction = reviewDirection(step);
+    let direction: Direction = directionMode === "auto" ? reviewDirection(step) : directionMode;
+    let promptText: string | undefined;
+
+    if (direction === "context-word") {
+      const blanked = blankWordInExample(word.example, word.word);
+      if (blanked) {
+        promptText = blanked;
+      } else {
+        direction = "meaning-word";
+      }
+    }
+
     const asksForMeaning = direction === "word-meaning";
     const answer = asksForMeaning ? word.meaning : word.word;
     const candidates = uniqueBy(
@@ -89,7 +117,7 @@ function buildQuestions(words: Word[], pool: Word[], progressMap: Record<string,
       (value) => value
     );
     const options = shuffle([answer, ...sample(candidates, 3)]);
-    return { word, direction, answer, options, step };
+    return { word, direction, answer, options, step, promptText };
   });
 }
 
@@ -111,6 +139,7 @@ function ReviewInner() {
   const [mode, setMode] = useState<"overview" | "quiz" | "done">("overview");
   /** "all" reviews the whole due queue; 1–5 narrow it to one milestone. */
   const [stepFilter, setStepFilter] = useState<number | "all">("all");
+  const [directionMode, setDirectionMode] = useState<DirectionMode>("auto");
   /** Time spent in the active quiz, frozen when the quiz finishes. */
   const [sessionDurationMs, setSessionDurationMs] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -255,21 +284,31 @@ function ReviewInner() {
     return upcoming ?? "";
   }, [records]);
 
+  const weakRecords = useMemo(
+    () =>
+      records
+        .filter((record) => (record.timesWrong ?? 0) > 0)
+        .sort(
+          (a, b) =>
+            (b.timesWrong ?? 0) - (a.timesWrong ?? 0) ||
+            (b.lastResult === "wrong" ? 1 : 0) - (a.lastResult === "wrong" ? 1 : 0)
+        ),
+    [records]
+  );
+
   const current = questions[index];
 
-  const startQuiz = async () => {
-    if (!localizedDue.length || starting) return;
+  const launchQuizWithWords = async (targetWords: Word[]) => {
+    if (!targetWords.length || starting) return;
     setStarting(true);
-    let pool = localizedDue;
+    let pool = targetWords;
     try {
       const extra = await fetchWords({ random: true, count: 40 });
-      // Extra words are only distractors, but they still have to be read in the
-      // same language as the due words.
-      pool = uniqueBy([...localizedDue, ...wordsInLanguage(extra.words, language)], (word) => word.id);
+      pool = uniqueBy([...targetWords, ...wordsInLanguage(extra.words, language)], (word) => word.id);
     } catch {
-      // Offline is fine: the due words alone still make a quiz.
+      // Offline is fine: the selected words alone still make a quiz.
     }
-    setQuestions(buildQuestions(localizedDue, pool, progress.wordProgress));
+    setQuestions(buildQuestions(targetWords, pool, progress.wordProgress, directionMode));
     setIndex(0);
     setSelected("");
     setTyped("");
@@ -279,6 +318,42 @@ function ReviewInner() {
     sessionStartRef.current = Date.now();
     setMode("quiz");
     setStarting(false);
+  };
+
+  const startQuiz = () => launchQuizWithWords(localizedDue);
+
+  const startQuickReview = async () => {
+    if (starting) return;
+    if (localizedDue.length > 0) {
+      await launchQuizWithWords(localizedDue.slice(0, 5));
+      return;
+    }
+    const fallbackIds = (weakRecords.length ? weakRecords : records).slice(0, 5).map((r) => r.wordId);
+    if (!fallbackIds.length) return;
+    setStarting(true);
+    try {
+      const fetched = await fetchWordsByIds(fallbackIds);
+      const localized = wordsInLanguage(fetched, language);
+      setStarting(false);
+      await launchQuizWithWords(localized);
+    } catch {
+      setStarting(false);
+    }
+  };
+
+  const startWeakWordsReview = async () => {
+    if (starting || !weakRecords.length) return;
+    const ids = weakRecords.slice(0, 20).map((r) => r.wordId);
+    setStarting(true);
+    try {
+      const fetched = await fetchWordsByIds(ids);
+      const map = new Map(wordsInLanguage(fetched, language).map((w) => [w.id, w]));
+      const ordered = ids.map((id) => map.get(id)).filter((w): w is Word => Boolean(w));
+      setStarting(false);
+      await launchQuizWithWords(ordered);
+    } catch {
+      setStarting(false);
+    }
   };
 
   const nextQuestion = useCallback(() => {
@@ -309,6 +384,8 @@ function ReviewInner() {
           promptText:
             active.direction === "listen"
               ? undefined
+              : active.direction === "context-word"
+              ? active.promptText
               : active.direction === "word-meaning"
               ? active.word.word
               : active.word.meaning,
@@ -320,9 +397,12 @@ function ReviewInner() {
           isCorrect: correct,
           meaning: active.word.meaning,
           // A "meaning → choose word" prompt already shows the meaning, so the
-          // review must not print it a second time. Listening and word →
-          // meaning questions get the explanation underneath.
-          showMeaning: active.direction === "listen" || active.direction === "word-meaning",
+          // review must not print it a second time. Listening, context and
+          // word → meaning questions get the explanation underneath.
+          showMeaning:
+            active.direction === "listen" ||
+            active.direction === "word-meaning" ||
+            active.direction === "context-word",
         },
       ]);
       reviewWord(active.word.id, correct, {
@@ -453,7 +533,7 @@ function ReviewInner() {
         nextQuestion();
         return;
       }
-      if (currentRef.current && isTypingDirection(currentRef.current.direction)) return;
+      if (currentRef.current && currentRef.current.direction !== "context-word" && isTypingDirection(currentRef.current.direction)) return;
       const position = Number(event.key);
       if (position >= 1 && position <= 4) {
         const option = currentRef.current?.options[position - 1];
@@ -531,6 +611,19 @@ function ReviewInner() {
               </div>
             )}
 
+            {current.direction === "context-word" && (
+              <div className="text-center">
+                <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">{t("review.dirContext")}</p>
+                <h1 className="mt-2 font-display text-xl font-extrabold leading-relaxed text-ink sm:text-2xl">
+                  “{current.promptText}”
+                </h1>
+                {language === "vi" && current.word.exampleTranslation && (
+                  <p className="mt-1.5 text-sm font-medium text-muted">{current.word.exampleTranslation}</p>
+                )}
+                <p className="mt-2 text-xs font-semibold text-muted">{posLabel(current.word, t, language)}</p>
+              </div>
+            )}
+
             {current.direction === "listen" && (
               <div className="text-center">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-muted">{t("review.listenChoose")}</p>
@@ -551,7 +644,7 @@ function ReviewInner() {
               </div>
             )}
 
-            {isTypingDirection(current.direction) && (
+            {current.direction !== "context-word" && isTypingDirection(current.direction) && (
               <div className="text-center">
                 <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-primary">
                   {current.direction === "meaning-retype" ? t("review.writeWord") : t("learn.stepRetype")}
@@ -615,7 +708,7 @@ function ReviewInner() {
               </div>
             )}
 
-            {!isTypingDirection(current.direction) && (
+            {!(current.direction !== "context-word" && isTypingDirection(current.direction)) && (
               <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
                 {current.options.map((option, position) => {
                   const isSelected = selected === option;
@@ -695,13 +788,13 @@ function ReviewInner() {
                 ? current.step >= 5
                   ? t("review.answerMastered")
                   : t("review.answerCorrect", { step: Math.min(5, current.step + 1) })
-                : isTypingDirection(current.direction)
+                : current.direction !== "context-word" && isTypingDirection(current.direction)
                   ? t("learn.retypeWrong", { answer: selected || typed, word: current.word.word })
                   : t("review.answerWrong", { answer: current.answer })}
             </span>
             {/* Retype cards already have their own Continue button under the
                 input, so the feedback panel stays informational there. */}
-            {!isTypingDirection(current.direction) && (
+            {!(current.direction !== "context-word" && isTypingDirection(current.direction)) && (
               <Button size="sm" className="w-full sm:w-auto" onClick={nextQuestion}>
                 {t("learn.continueNext")} <ArrowRight size={14} />
               </Button>
@@ -881,40 +974,119 @@ function ReviewInner() {
               {nextDue ? ` · ${t("review.nextSlot", { time: relativeTime(nextDue, language) })}` : ""}
             </p>
           </div>
-          {dueCount > 0 ? (
-            <Button
-              onClick={startQuiz}
-              disabled={loading || starting || !localizedDue.length}
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              {starting ? (
-                <Spinner className="text-white" />
-              ) : stepFilter === "all" ? (
-                t("review.start")
-              ) : (
-                t("review.startStep")
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            {dueCount > 0 ? (
+              <Button
+                onClick={startQuiz}
+                disabled={loading || starting || !localizedDue.length}
+                size="lg"
+                className="w-full sm:w-auto"
+              >
+                {starting ? (
+                  <Spinner className="text-white" />
+                ) : stepFilter === "all" ? (
+                  t("review.start")
+                ) : (
+                  t("review.startStep")
+                )}
+                <ArrowRight size={16} />
+              </Button>
+            ) : stepFilter !== "all" ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+                onClick={() => setStepFilter("all")}
+              >
+                {t("review.allRounds")} <ArrowRight size={16} />
+              </Button>
+            ) : (
+              <Link href="/learn" className="block w-full sm:w-auto">
+                <Button size="lg" className="w-full sm:w-auto">
+                  {t("learn.start")} <ArrowRight size={16} />
+                </Button>
+              </Link>
+            )}
+            {records.length > 0 && (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={loading || starting}
+                onClick={() => void startQuickReview()}
+                className="w-full sm:w-auto"
+              >
+                <Zap size={16} className="text-[#f59e0b]" /> {t("review.quickReview")}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Reverse mode / direction selector */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <span className="text-xs font-extrabold text-muted">{t("review.directionLabel")}:</span>
+          {(
+            [
+              { id: "auto", label: t("review.dirAuto") },
+              { id: "word-meaning", label: t("review.dirEnVi") },
+              { id: "meaning-word", label: t("review.dirViEn") },
+              { id: "context-word", label: t("review.dirContext") },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setDirectionMode(item.id)}
+              className={cn(
+                "rounded-xl px-3 py-1.5 text-xs font-extrabold transition",
+                directionMode === item.id
+                  ? "bg-primary text-white shadow-sm"
+                  : "border border-line bg-paper text-muted hover:bg-cream hover:text-ink"
               )}
-              <ArrowRight size={16} />
-            </Button>
-          ) : stepFilter !== "all" ? (
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Weak words section */}
+      {weakRecords.length > 0 && (
+        <section className="card-surface rounded-[24px] border border-[#f59e0b]/25 bg-[#fffbeb]/50 p-5 dark:bg-[#2a2114]/30 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#fef3c7] text-[#d97706] dark:bg-[#78350f]/50 dark:text-[#fbbf24]">
+                  <AlertTriangle size={16} />
+                </span>
+                <h2 className="font-display text-lg font-extrabold text-ink">
+                  {t("review.weakTitle", { count: weakRecords.length })}
+                </h2>
+              </div>
+              <p className="mt-1.5 text-sm font-medium text-muted">{t("review.weakDesc")}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {weakRecords.slice(0, 6).map((item) => (
+                  <span
+                    key={item.wordId}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#f59e0b]/25 bg-paper px-2.5 py-1 text-xs font-bold text-ink"
+                  >
+                    <span>{item.word || item.wordId}</span>
+                    <span className="text-2xs font-extrabold text-[#d97706]">×{item.timesWrong}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
             <Button
               variant="outline"
               size="lg"
-              className="w-full sm:w-auto"
-              onClick={() => setStepFilter("all")}
+              disabled={starting}
+              onClick={() => void startWeakWordsReview()}
+              className="w-full shrink-0 sm:w-auto"
             >
-              {t("review.allRounds")} <ArrowRight size={16} />
+              {t("review.weakCta")} <ArrowRight size={16} />
             </Button>
-          ) : (
-            <Link href="/learn" className="block w-full sm:w-auto">
-              <Button size="lg" className="w-full sm:w-auto">
-                {t("learn.start")} <ArrowRight size={16} />
-              </Button>
-            </Link>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* Words that are due right now */}
       {(loading || dueCount > 0) && (

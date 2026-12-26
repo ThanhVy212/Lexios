@@ -77,6 +77,8 @@ export interface StudyLog {
   early?: number;
   /** Answers given in the 22:00–04:00 window (night-owl habit). */
   late?: number;
+  /** True when a missed day was repaired by completing a recovery challenge. */
+  recovered?: boolean;
 }
 
 /**
