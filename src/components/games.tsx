@@ -1203,7 +1203,7 @@ export function ListeningGame({ words, distractorWords, onExit, onReplay, mode, 
 
 /* ---------------------------------- Fill ----------------------------------- */
 
-export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
+export function FillGame({ words, onExit, onReplay, mode, thumbSvg, gradientFrom, gradientTo }: GameProps) {
   const { t, language } = useSettings();
   const { record, finish, restart: beginRound } = useGameSession(mode);
   const pool = useMemo(
@@ -1212,37 +1212,36 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
   );
   const [round, setRound] = useState(0);
   const [done, setDone] = useState(false);
-  const [selected, setSelected] = useState("");
+  const [value, setValue] = useState("");
   const [result, setResult] = useState<"" | "correct" | "wrong">("");
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
   const [reviewItems, setReviewItems] = useState<GameQuestionReviewItem[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const current = pool.length ? pool[round] ?? null : null;
   const blanked = useMemo(() => {
     if (!current) return "";
     return current.example.replace(new RegExp(escapeRegExp(current.word), "i"), "_____");
   }, [current]);
-  const bank = useMemo(
-    () => (distractorWords ?? words).map((word) => word.word),
-    [distractorWords, words]
-  );
-  const options = useMemo(
-    () => (current ? makeChoices(current.word, bank, current.synonyms) : []),
-    [current, bank]
-  );
+
+  useEffect(() => {
+    if (!done && !result && current) {
+      inputRef.current?.focus();
+    }
+  }, [round, done, result, current]);
 
   const next = () => {
-    setSelected("");
+    setValue("");
     setResult("");
     if (round + 1 >= pool.length) setDone(true);
-    else setRound((value) => value + 1);
+    else setRound((prev) => prev + 1);
   };
 
   const restartRound = () => {
     beginRound();
     setRound(0);
     setDone(false);
-    setSelected("");
+    setValue("");
     setResult("");
     setScore({ correct: 0, wrong: 0 });
     setReviewItems([]);
@@ -1250,12 +1249,13 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
 
   const replay = onReplay ?? restartRound;
 
-  const choose = (option: string) => {
+  const submit = () => {
     if (!current || result) return;
-    const correct = option === current.word;
-    setSelected(option);
+    const attempt = value.trim();
+    if (!attempt) return;
+    const correct = isAnswerCorrect(attempt, current.word);
     setResult(correct ? "correct" : "wrong");
-    setScore((value) => ({ correct: value.correct + (correct ? 1 : 0), wrong: value.wrong + (correct ? 0 : 1) }));
+    setScore((prev) => ({ correct: prev.correct + (correct ? 1 : 0), wrong: prev.wrong + (correct ? 0 : 1) }));
     setReviewItems((prev) => [
       ...prev,
       {
@@ -1265,7 +1265,7 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
         audioWord: current.word,
         audioUs: current.audioUs,
         audioUk: current.audioUk,
-        userAnswer: option,
+        userAnswer: attempt,
         correctAnswer: current.word,
         isCorrect: correct,
         meaning: current.meaning,
@@ -1330,29 +1330,40 @@ export function FillGame({ words, distractorWords, onExit, onReplay, mode, thumb
           />
         </div>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          {options.map((option) => {
-            const isAnswer = option === current.word;
-            const isSelected = selected === option;
-            return (
-              <button
-                key={option}
-                onClick={() => choose(option)}
-                disabled={Boolean(result)}
-                className={cn(
-                  "flex min-h-12 items-center justify-center rounded-2xl border-2 px-3 text-base font-extrabold transition-all",
-                  result && isAnswer
-                    ? "border-mint bg-mint-soft text-[#0f766e]"
-                    : result === "wrong" && isSelected
-                      ? "animate-shake border-coral bg-coral-soft text-[#b4442a]"
-                      : "border-line bg-paper text-ink hover:border-primary/40 hover:bg-primary-soft/40"
-                )}
-              >
-                {option}
-              </button>
-            );
-          })}
-        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+          className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center"
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            disabled={Boolean(result)}
+            placeholder={t("games.fillPlaceholder")}
+            aria-label={t("games.fillPlaceholder")}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            className={cn(
+              "h-12 w-full flex-1 rounded-2xl border-2 px-4 text-base font-extrabold outline-none transition-all",
+              result === "correct"
+                ? "border-mint bg-mint-soft text-[#0f766e]"
+                : result === "wrong"
+                  ? "animate-shake border-coral bg-coral-soft text-[#b4442a]"
+                  : "border-line bg-paper text-ink placeholder:font-semibold placeholder:text-muted/60 focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
+            )}
+          />
+          {!result && (
+            <Button type="submit" size="lg" className="w-full shrink-0 sm:w-auto" disabled={!value.trim()}>
+              <Check size={16} /> {t("games.check")}
+            </Button>
+          )}
+        </form>
 
         {result === "correct" && (
           <p className="mt-3 text-base font-extrabold text-[#178f86]">

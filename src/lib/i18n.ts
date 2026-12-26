@@ -857,6 +857,7 @@ const EXTRA: ReadonlyArray<readonly [string, string, string, string]> = [
   ["games.tagSentence", "GHÉP CÂU", "SENTENCE", "句子重组"],
   ["games.tagListening", "NGHE → CHỌN", "LISTEN → PICK", "听音 → 选择"],
   ["games.tagFill", "ĐIỀN TỪ", "FILL IN", "填空练习"],
+  ["games.fillPlaceholder", "Nhập từ còn thiếu...", "Type the missing word...", "输入缺少的单词..."],
   ["games.tagSpeed", "60 GIÂY", "60 SECONDS", "60 秒挑战"],
   ["games.rankExcellent", "Tốt", "Excellent", "优秀"],
   ["games.rankGood", "Khá", "Good", "良好"],
