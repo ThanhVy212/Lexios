@@ -15,6 +15,7 @@ import {
 } from "react";
 import { ChevronRight, Plus, X } from "lucide-react";
 import { playSfx } from "@/lib/audio";
+import { readCache, writeCache } from "@/lib/offline-db";
 import { PROGRESS_RESET_EVENT, useAuth, useProgress, useSettings } from "@/components/providers";
 import {
   claimAchievementOnServer,
@@ -95,6 +96,18 @@ function indexStates(list: AchievementState[]): Record<string, AchievementState>
   return map;
 }
 
+const preloadedArt = new Set<string>();
+
+/** Warms the browser image cache for an achievement plate before the celebration mounts. */
+export function preloadBadgeArt(group: AchievementView["group"], slug: string, unlocked = true) {
+  if (typeof window === "undefined") return;
+  const src = badgeArt(group, slug, unlocked);
+  if (preloadedArt.has(src)) return;
+  preloadedArt.add(src);
+  const img = new window.Image();
+  img.src = src;
+}
+
 /** The kit's rarity palette, handed to CSS as --c1/--c2. */
 export function rarityVars(rarity: AchievementRarity): CSSProperties {
   const style = RARITY_STYLES[rarity];
@@ -158,14 +171,20 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   // signed-in load would flash the locked, guest version of the collection.
   const ready = authReady && loaded;
 
-  const applySnapshot = useCallback((snapshot: AchievementSnapshot) => {
-    setUnlocked(toUnlockedMap(snapshot.states));
-    setGames(snapshot.games ?? EMPTY_GAME_PROGRESS);
-    setShowcase(Array.isArray(snapshot.showcase) ? snapshot.showcase : []);
-    if (Array.isArray(snapshot.catalogue) && snapshot.catalogue.length) {
-      setCatalogue(snapshot.catalogue);
-    }
-  }, []);
+  const applySnapshot = useCallback(
+    (snapshot: AchievementSnapshot, persist = false) => {
+      setUnlocked(toUnlockedMap(snapshot.states));
+      setGames(snapshot.games ?? EMPTY_GAME_PROGRESS);
+      setShowcase(Array.isArray(snapshot.showcase) ? snapshot.showcase : []);
+      if (Array.isArray(snapshot.catalogue) && snapshot.catalogue.length) {
+        setCatalogue(snapshot.catalogue);
+      }
+      if (persist && userId) {
+        void writeCache(userId, "achievements", snapshot);
+      }
+    },
+    [userId]
+  );
 
   useEffect(() => {
     let alive = true;
@@ -187,11 +206,28 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
     }
     setSeen(readSeen(userId));
     /* eslint-enable react-hooks/set-state-in-effect */
-    fetchAchievements().then((snapshot) => {
+
+    // Start the network fetch and the device cache read together so a returning
+    // learner sees their collection immediately instead of waiting on the API.
+    const probe = fetchAchievements()
+      .then((snapshot) => ({ ok: true as const, snapshot }))
+      .catch(() => ({ ok: false as const }));
+
+    void (async () => {
+      const cached = await readCache<AchievementSnapshot>(userId, "achievements");
       if (!alive) return;
-      applySnapshot(snapshot);
+      if (cached && cached.states) {
+        applySnapshot(cached, false);
+        setLoaded(true);
+      }
+
+      const result = await probe;
+      if (!alive) return;
+      if (result.ok) {
+        applySnapshot(result.snapshot, true);
+      }
       setLoaded(true);
-    });
+    })();
     return () => {
       alive = false;
     };
@@ -206,7 +242,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       setSeen(new Set());
       announced.current = new Set();
       fetchAchievements()
-        .then((snapshot) => applySnapshot(snapshot))
+        .then((snapshot) => applySnapshot(snapshot, true))
         .catch(() => {
           // The next page load reads the reset collection anyway.
         });
@@ -303,8 +339,10 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   const claim = useCallback(
     async (id: string) => {
       if (!userId) return false;
+      const def = viewMap.get(id);
+      if (def) preloadBadgeArt(def.group, def.slug, true);
       const reply = await claimAchievementOnServer(id).catch(() => null);
-      if (reply?.states) applySnapshot(reply);
+      if (reply?.states) applySnapshot(reply, true);
       if (!reply?.claimed) return false;
       announced.current.add(id);
       setNotices((current) => current.filter((item) => item !== id));
@@ -312,7 +350,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       playSfx("achivement-receive");
       return true;
     },
-    [userId, applySnapshot]
+    [userId, viewMap, applySnapshot]
   );
 
   /** Opening a claimed plate again only shows it; nothing is written. */
@@ -372,7 +410,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       logGameRound();
       logGameSessionOnServer(mode, correct, wrong, completed)
         .then((reply) => {
-          if (reply?.states) applySnapshot(reply);
+          if (reply?.states) applySnapshot(reply, true);
         })
         .catch(() => {
           // The round still counts locally; the next snapshot read catches up.

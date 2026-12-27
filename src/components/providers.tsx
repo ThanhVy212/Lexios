@@ -194,10 +194,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = settings.language;
   }, [settings.language]);
 
-  // Sound effects are decoded once at start; volume preferences reach the
-  // audio module as soon as the account settings hydrate (or change).
+  // Sound effects are decoded after the initial data fetches settle so they
+  // do not compete with session, progress, and achievement requests on boot.
   useEffect(() => {
-    preloadSfx();
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => preloadSfx(), { timeout: 2000 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => preloadSfx(), 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

@@ -53,19 +53,40 @@ function toOverride(row: StoredOverride): AchievementOverride {
   };
 }
 
+const OVERRIDES_TTL_MS = 60_000;
+let overridesCache: { value: AchievementOverride[]; at: number } | null = null;
+let overridesInflight: Promise<AchievementOverride[]> | null = null;
+
+export function invalidateAchievementOverridesCache() {
+  overridesCache = null;
+}
+
 /** Every stored override, newest edit last. Empty when the database is off. */
 export async function getAchievementOverrides(): Promise<AchievementOverride[]> {
   if (!isDbConfigured()) return [];
-  try {
-    await connectDB();
-    const rows = (await AchievementOverrideModel.find({}).lean()) as unknown as StoredOverride[];
-    return rows.filter((row) => typeof row?.id === "string").map(toOverride);
-  } catch (error) {
-    // The catalogue must still render when the override read fails: the learner
-    // screen simply falls back to the authored definitions.
-    console.error("[lexio] achievement overrides read failed:", error);
-    return [];
+  if (overridesCache && Date.now() - overridesCache.at < OVERRIDES_TTL_MS) {
+    return overridesCache.value;
   }
+  if (overridesInflight) return overridesInflight;
+
+  overridesInflight = (async () => {
+    try {
+      await connectDB();
+      const rows = (await AchievementOverrideModel.find({}).lean()) as unknown as StoredOverride[];
+      const parsed = rows.filter((row) => typeof row?.id === "string").map(toOverride);
+      overridesCache = { value: parsed, at: Date.now() };
+      return parsed;
+    } catch (error) {
+      // The catalogue must still render when the override read fails: the learner
+      // screen simply falls back to the authored definitions.
+      console.error("[lexio] achievement overrides read failed:", error);
+      return overridesCache?.value ?? [];
+    } finally {
+      overridesInflight = null;
+    }
+  })();
+
+  return overridesInflight;
 }
 
 /** The catalogue learners see: code definitions with the admin edits merged in. */
@@ -164,6 +185,7 @@ export async function updateAdminAchievement(
   };
 
   await AchievementOverrideModel.updateOne({ id }, { $set: next }, { upsert: true });
+  invalidateAchievementOverridesCache();
 
   const overrides = await getAchievementOverrides();
   return buildAdminAchievements(overrides).find((row) => row.id === id) ?? null;

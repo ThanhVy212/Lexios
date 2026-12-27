@@ -133,6 +133,34 @@ function toUnlocked(claims: StoredClaim[]): Record<string, string> {
   return unlocked;
 }
 
+function buildSnapshot(
+  progress: Awaited<ReturnType<typeof getUserProgress>>,
+  games: GameProgress,
+  unlocked: Record<string, string>,
+  rawShowcase: string[],
+  catalogueDefs: ReturnType<typeof applyAchievementOverrides>,
+  dailyGoal: number
+): AchievementSnapshot {
+  const catalogue = toAchievementViews(catalogueDefs);
+  const visible = new Set(catalogue.map((view) => view.id));
+
+  const list = evaluateAchievements(
+    { logs: progress.logs, wordProgress: progress.wordProgress, games, dailyGoal },
+    unlocked,
+    catalogueDefs
+  );
+  const states: Record<string, AchievementState> = {};
+  for (const state of list) states[state.id] = state;
+
+  // Only claimed plates that still exist can be on show; stale ids are dropped
+  // from the reply (and from the next write) instead of reaching a profile.
+  const showcase = rawShowcase
+    .filter((id) => Boolean(unlocked[id]) && visible.has(id))
+    .slice(0, SHOWCASE_LIMIT);
+
+  return { states, games, showcase, catalogue };
+}
+
 /**
  * Recomputes the whole collection from the stored progress. Progress itself is
  * never cached: the account's document only records which goals were claimed,
@@ -149,7 +177,7 @@ export async function getAchievementSnapshot(userId: string, dailyGoal: number):
   try {
     await connectDB();
     const [progress, games, stored, overrides] = await Promise.all([
-      getUserProgress(userId),
+      getUserProgress(userId, { skipOrphanCleanup: true }),
       getGameProgress(userId),
       readAchievementDoc(userId),
       getAchievementOverrides(),
@@ -158,25 +186,8 @@ export async function getAchievementSnapshot(userId: string, dailyGoal: number):
     // Admin edits (renames, new targets, hidden plates) are merged before the
     // evaluation, so a deleted plate stops counting toward mythic goals too.
     const catalogueDefs = applyAchievementOverrides(ACHIEVEMENTS, overrides);
-    const catalogue = toAchievementViews(catalogueDefs);
-    const visible = new Set(catalogue.map((view) => view.id));
-
     const unlocked = toUnlocked(stored.claims);
-    const list = evaluateAchievements(
-      { logs: progress.logs, wordProgress: progress.wordProgress, games, dailyGoal },
-      unlocked,
-      catalogueDefs
-    );
-    const states: Record<string, AchievementState> = {};
-    for (const state of list) states[state.id] = state;
-
-    // Only claimed plates that still exist can be on show; stale ids are dropped
-    // from the reply (and from the next write) instead of reaching a profile.
-    const showcase = stored.showcase
-      .filter((id) => Boolean(unlocked[id]) && visible.has(id))
-      .slice(0, SHOWCASE_LIMIT);
-
-    return { states, games, showcase, catalogue };
+    return buildSnapshot(progress, games, unlocked, stored.showcase, catalogueDefs, dailyGoal);
   } catch (error) {
     console.error("[lexio] achievement snapshot failed:", error);
     return empty;
@@ -194,20 +205,39 @@ export async function claimAchievementForUser(
   achievementId: string,
   dailyGoal: number
 ): Promise<{ claimed: boolean; snapshot: AchievementSnapshot }> {
-  const snapshot = await getAchievementSnapshot(userId, dailyGoal);
+  const empty: AchievementSnapshot = {
+    states: {},
+    games: EMPTY_GAME_PROGRESS,
+    showcase: [],
+    catalogue: ACHIEVEMENT_VIEWS,
+  };
+  if (!isDbConfigured()) return { claimed: false, snapshot: empty };
+
+  await connectDB();
+  const [progress, games, stored, overrides] = await Promise.all([
+    getUserProgress(userId, { skipOrphanCleanup: true }),
+    getGameProgress(userId),
+    readAchievementDoc(userId),
+    getAchievementOverrides(),
+  ]);
+
+  const catalogueDefs = applyAchievementOverrides(ACHIEVEMENTS, overrides);
+  const unlocked = toUnlocked(stored.claims);
+  const snapshot = buildSnapshot(progress, games, unlocked, stored.showcase, catalogueDefs, dailyGoal);
+
   const state = snapshot.states[achievementId];
   const exists = snapshot.catalogue.some((view) => view.id === achievementId);
   if (!exists || !state?.completed) return { claimed: false, snapshot };
   if (state.unlockedAt) return { claimed: false, snapshot };
 
-  await connectDB();
+  const claimedAt = new Date();
   let claimed = false;
   try {
     const result = await UserAchievementModel.updateOne(
       // The filter matches only when this id is not stored yet.
       { userId, "claims.id": { $ne: achievementId } },
       {
-        $push: { claims: { id: achievementId, claimedAt: new Date() } },
+        $push: { claims: { id: achievementId, claimedAt } },
         $setOnInsert: { showcase: [] },
       },
       { upsert: true }
@@ -219,7 +249,18 @@ export async function claimAchievementForUser(
     if ((error as { code?: number }).code !== 11000) throw error;
   }
 
-  return { claimed, snapshot: await getAchievementSnapshot(userId, dailyGoal) };
+  if (!claimed) {
+    // Another parallel request may have just recorded the claim; refresh once.
+    return { claimed: false, snapshot: await getAchievementSnapshot(userId, dailyGoal) };
+  }
+
+  // Re-evaluate in memory with the newly claimed plate instead of repeating
+  // all progress/game/override database queries a second time.
+  const nextUnlocked = { ...unlocked, [achievementId]: claimedAt.toISOString() };
+  return {
+    claimed: true,
+    snapshot: buildSnapshot(progress, games, nextUnlocked, stored.showcase, catalogueDefs, dailyGoal),
+  };
 }
 
 /**

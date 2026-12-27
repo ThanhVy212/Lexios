@@ -156,8 +156,25 @@ async function existingWordIds(userId: string, records: StoredProgress[]) {
   return existing;
 }
 
+const ORPHAN_CHECK_TTL_MS = 5 * 60_000;
+const lastOrphanCheck = new Map<string, number>();
+
+function shouldCheckOrphans(userId: string) {
+  const last = lastOrphanCheck.get(userId);
+  if (last && Date.now() - last < ORPHAN_CHECK_TTL_MS) return false;
+  lastOrphanCheck.set(userId, Date.now());
+  if (lastOrphanCheck.size > 1000) {
+    const oldest = lastOrphanCheck.keys().next().value;
+    if (oldest !== undefined) lastOrphanCheck.delete(oldest);
+  }
+  return true;
+}
+
 /** Reads the whole Golden-review state and activity calendar of one account. */
-export async function getUserProgress(userId: string): Promise<ProgressState> {
+export async function getUserProgress(
+  userId: string,
+  options: { skipOrphanCleanup?: boolean } = {}
+): Promise<ProgressState> {
   if (!isDbConfigured()) return EMPTY;
   try {
     await connectDB();
@@ -168,10 +185,14 @@ export async function getUserProgress(userId: string): Promise<ProgressState> {
 
     // Drop rows whose word no longer exists, both from the payload and from the
     // stored schedule, so the review counts match the words that can load.
-    const existing = await existingWordIds(userId, records).catch((error) => {
-      console.error("[lexio] progress cleanup failed:", error);
-      return null;
-    });
+    // Throttled per account so frequent reads do not re-scan the catalogue.
+    const existing =
+      !options.skipOrphanCleanup && shouldCheckOrphans(userId)
+        ? await existingWordIds(userId, records).catch((error) => {
+            console.error("[lexio] progress cleanup failed:", error);
+            return null;
+          })
+        : null;
 
     const wordProgress: Record<string, WordProgress> = {};
     for (const record of records) {

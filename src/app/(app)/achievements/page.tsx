@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Eye, Loader2, Lock, ShieldCheck, Trophy } from "lucide-react";
-import { progressLine, rarityLabelKey, rarityVars, useAchievements } from "@/components/achievements";
+import {
+  preloadBadgeArt,
+  progressLine,
+  rarityLabelKey,
+  rarityVars,
+  useAchievements,
+} from "@/components/achievements";
 import { useSettings } from "@/components/providers";
 import { Skeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui";
@@ -186,6 +192,8 @@ export default function AchievementsPage() {
                   <button
                     type="button"
                     onClick={() => void claimNow(allStar.id)}
+                    onMouseEnter={() => preloadBadgeArt(allStar.group, allStar.slug, true)}
+                    onFocus={() => preloadBadgeArt(allStar.group, allStar.slug, true)}
                     disabled={claiming === allStar.id}
                     data-mythic="claim"
                     className="achv-mythic-btn min-h-[2.875rem] w-full max-w-[19rem] px-5 py-2.5 text-sm font-bold transition-transform active:scale-[0.98] disabled:opacity-80"
@@ -407,6 +415,8 @@ function AchievementPlate({
           <button
             type="button"
             onClick={onClaim}
+            onMouseEnter={() => preloadBadgeArt(def.group, def.slug, true)}
+            onFocus={() => preloadBadgeArt(def.group, def.slug, true)}
             disabled={busy}
             className={def.mythic ? mythic : solid}
             data-mythic={def.mythic ? "claim" : undefined}
